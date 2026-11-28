@@ -551,10 +551,18 @@
     const sy = sy0 + Math.max(0, (y1 - dy) * ky), sh = Math.min(ih - (sy - sy0), (y2 - y1) * ky);
     const sx = flip ? (dx + dw - x2) * kx : (x1 - dx) * kx, sw = Math.min(iw - sx, (x2 - x1) * kx);
     if (sw <= 0 || sh <= 0) return;
-    if (!flip) { ctx.drawImage(im, sx0 + Math.max(0, sx), sy, sw, sh, x1, y1, x2 - x1, y2 - y1); return; }
-    ctx.save(); ctx.translate(x1 + x2, 0); ctx.scale(-1, 1);
-    ctx.drawImage(im, sx0 + Math.max(0, sx), sy, sw, sh, x1, y1, x2 - x1, y2 - y1);
-    ctx.restore();
+    // V58.8.39: cerca de 1:1 (0,7–1,6 px de pantalla por px de imagen) el suavizado bilineal se ve igual que el alto, y
+    // evita que el navegador recalcule las reducciones del lienzo entero en cada cuadro (Centro Histórico: el panel
+    // pintado de 824 × 1343 costaba ~14 ms por cuadro en un equipo sin aceleración).
+    const r = Math.abs(ctx.getTransform().a) / kx, q0 = ctx.imageSmoothingQuality, near1 = r > 0.7 && r < 1.6;
+    if (near1) ctx.imageSmoothingQuality = 'low';
+    if (!flip) ctx.drawImage(im, sx0 + Math.max(0, sx), sy, sw, sh, x1, y1, x2 - x1, y2 - y1);
+    else {
+      ctx.save(); ctx.translate(x1 + x2, 0); ctx.scale(-1, 1);
+      ctx.drawImage(im, sx0 + Math.max(0, sx), sy, sw, sh, x1, y1, x2 - x1, y2 - y1);
+      ctx.restore();
+    }
+    if (near1) ctx.imageSmoothingQuality = q0;
   }
 
   /** Capa escalada a la altura de la franja (+8 % de margen) con paralaje; mosaico espejo si no cubre el ancho. */
@@ -597,6 +605,7 @@
       const bd = BACKDROPS[sc.id] || {};
       const own = sceneSource(sc);
       sc.missingArt = !own;
+      let featherBand = null;   // V58.8.39: la franja de la mitad pintada, para fundir después los bordes del panel
       for (const [a, b, layers] of [[y1, split, bd.top], [split, y2, bd.bottom]]) {
         if (b <= a || b < V.y1 || a > V.y2) continue;
         const band = { x1: B.x1 - 80, x2: B.x2 + 80, y1: a, y2: b };
@@ -607,19 +616,23 @@
         const clips = painted
           ? [{ x1: clip.x1, y1: clip.y1, x2: Math.min(clip.x2, sc.x0), y2: clip.y2 }, { x1: Math.max(clip.x1, sc.x0 + sc.drawW), y1: clip.y1, x2: clip.x2, y2: clip.y2 }].filter((c) => c.x2 > c.x1)
           : [clip];
-        let drawn = false;
-        if (layers) {
-          // Modo ligero: si el bucle ya bajó la resolución (equipo lento), todo el fondo es un solo plano fundido.
-          const lite = qScale < 0.7 && layers.length > 1;
-          const planes = lite ? [[planeImage(layers.flatMap(([srcs]) => srcs)), layers[layers.length - 1][1]]] : layers.map(([srcs, sp]) => [planeImage(srcs), sp]);
-          if (planes[0][0]) { for (const [im, sp] of planes) if (im) for (const c of clips) drawBandLayer(im, band, sp, camCx, camCy, c); drawn = true; }
-        }
-        // Un arte pintado con regiones `map.art` cubre el panel central. Si falla su capa parallax externa, no repetir
-        // la ilustración panorámica como arquitectura lateral: se deja el relleno neutro de abajo como respaldo.
-        if (!drawn && own && !(sc.artPainted && sc.map.art && sc.map.art.length)) { for (const c of clips) drawBandLayer(own, band, 0.12, camCx, camCy, c); drawn = true; }
-        if (!drawn) for (const c of clips) fillRect(c.x1, c.y1, c.x2 - c.x1, c.y2 - c.y1, sc.theme === 'escuela' ? '#233b4a' : '#342f36');
-        // Velo del tramo: separa la acción del fondo sin apagar el arte.
-        for (const c of clips) fillRect(c.x1, c.y1, c.x2 - c.x1, c.y2 - c.y1, hex(sc.wash), Math.min(0.42, sc.shade * 0.9 + 0.1));
+        const paint = (cs) => {
+          let drawn = false;
+          if (layers) {
+            // Modo ligero: si el bucle ya bajó la resolución (equipo lento), todo el fondo es un solo plano fundido.
+            const lite = qScale < 0.7 && layers.length > 1;
+            const planes = lite ? [[planeImage(layers.flatMap(([srcs]) => srcs)), layers[layers.length - 1][1]]] : layers.map(([srcs, sp]) => [planeImage(srcs), sp]);
+            if (planes[0][0]) { for (const [im, sp] of planes) if (im) for (const c of cs) drawBandLayer(im, band, sp, camCx, camCy, c); drawn = true; }
+          }
+          // Un arte pintado con regiones `map.art` cubre el panel central. Si falla su capa parallax externa, no repetir
+          // la ilustración panorámica como arquitectura lateral: se deja el relleno neutro de abajo como respaldo.
+          if (!drawn && own && !(sc.artPainted && sc.map.art && sc.map.art.length)) { for (const c of cs) drawBandLayer(own, band, 0.12, camCx, camCy, c); drawn = true; }
+          if (!drawn) for (const c of cs) fillRect(c.x1, c.y1, c.x2 - c.x1, c.y2 - c.y1, sc.theme === 'escuela' ? '#233b4a' : '#342f36');
+          // Velo del tramo: separa la acción del fondo sin apagar el arte.
+          for (const c of cs) fillRect(c.x1, c.y1, c.x2 - c.x1, c.y2 - c.y1, hex(sc.wash), Math.min(0.42, sc.shade * 0.9 + 0.1));
+        };
+        paint(clips);
+        if (painted) featherBand = { paint, y1: clip.y1, y2: clip.y2 };
         // Unión suave con la franja de arriba (cambio de arte entre tramos o entre mitades).
         if (a > y1 || i > 0) {
           const fade = Math.min(110, (b - a) * 0.2);
@@ -661,8 +674,46 @@
           }
           if (sc.shade > 0) fillRect(Math.max(dx, V.x1), Math.max(dy, V.y1), Math.min(dx + dw, V.x2) - Math.max(dx, V.x1), Math.min(dy + dh, V.y2) - Math.max(dy, V.y1), hex(sc.wash), sc.shade);
         }
+        // V58.8.39: el fondo de los lados entra unos px en el panel con un degradado (antes, un corte recto y duro).
+        // Cuesta ~3 ms por cuadro en un equipo sin aceleración: si el bucle bajó la calidad (equipo lento), se omite.
+        if (featherBand && qScale >= 0.85) {
+          const F = PANEL_FEATHER, xl = sc.x0, xr = sc.x0 + sc.drawW, fy1 = Math.max(featherBand.y1, V.y1), fy2 = Math.min(featherBand.y2, V.y2);
+          if (xl > V.x1 - F && xl < V.x2) featherStrip(xl, Math.min(xl + F, V.x2), fy1, fy2, true, featherBand.paint);
+          if (xr < V.x2 + F && xr > V.x1) featherStrip(Math.max(xr - F, V.x1), xr, fy1, fy2, false, featherBand.paint);
+        }
       }
     }
+  }
+
+  /* V58.8.39 · Bordes suaves del panel pintado. La franja del fondo (cielo, ciudad lejana y velo) se pinta en un lienzo
+     aparte sobre los PANEL_FEATHER u de borde del panel y se recorta con un degradado (opaco en el borde, transparente
+     hacia adentro); luego se compone encima. No repite el arte del panel a los lados (eso dejaría cornisas pintadas que
+     parecen pisos), solo suaviza la línea. */
+  const PANEL_FEATHER = 64;
+  let featherCv = null, featherCx = null;
+  function featherStrip(x1, x2, y1, y2, fromLeft, paint) {
+    if (x2 - x1 < 1 || y2 - y1 < 1 || typeof document === 'undefined') return;
+    const m = ctx.getTransform();
+    const dx1 = Math.floor(m.a * x1 + m.e), dx2 = Math.ceil(m.a * x2 + m.e), dy1 = Math.floor(m.d * y1 + m.f), dy2 = Math.ceil(m.d * y2 + m.f);
+    const w = dx2 - dx1, h = dy2 - dy1;
+    if (w < 2 || h < 2) return;
+    if (!featherCv) { featherCv = document.createElement('canvas'); featherCx = featherCv.getContext('2d'); }
+    if (featherCv.width < w || featherCv.height < h) { featherCv.width = Math.max(featherCv.width, w); featherCv.height = Math.max(featherCv.height, h); }
+    const fc = featherCx;
+    fc.setTransform(1, 0, 0, 1, 0, 0); fc.globalCompositeOperation = 'source-over'; fc.globalAlpha = 1; fc.clearRect(0, 0, w, h);
+    fc.setTransform(m.a, m.b, m.c, m.d, m.e - dx1, m.f - dy1);
+    fc.imageSmoothingEnabled = true; fc.imageSmoothingQuality = ctx.imageSmoothingQuality;
+    const main = ctx; ctx = fc;
+    try { paint([{ x1, y1, x2, y2 }]); } finally { ctx = main; }
+    // El borde del panel queda en x1 (izquierda) o x2 (derecha): ahí la franja es opaca y se desvanece hacia adentro.
+    const edge = fromLeft ? x1 : x2, inner = fromLeft ? x1 + PANEL_FEATHER : x2 - PANEL_FEATHER;
+    const g = fc.createLinearGradient(edge, 0, inner, 0);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.4, 'rgba(0,0,0,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    fc.globalCompositeOperation = 'destination-in'; fc.fillStyle = g; fc.fillRect(x1, y1, x2 - x1, y2 - y1);
+    fc.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    ctx.drawImage(featherCv, 0, 0, w, h, dx1, dy1, w, h);
+    ctx.restore();
   }
 
   /* ---------- V58 · Tirolesas ---------- */
@@ -929,7 +980,14 @@
       // Identidad independiente por tramo: señal que aparece solo cerca del inicio.
       const plaqueY = sc.startY + 57;
       if (plaqueY >= y1 - 32 && plaqueY <= y2 + 32) {
-        const x = sc.x0 + 12, w = Math.min(218, sc.drawW - 24);
+        const w = Math.min(218, sc.drawW - 24);
+        // V58.8.39: si el poste de la parada (inicio del tramo) cae bajo el letrero, el letrero se recorre a su derecha
+        // (antes, el icono verde del camión tapaba el nombre: «ECOS DEL C…»).
+        let x = sc.x0 + 12;
+        for (const cp of G.world.checkpoints || []) {
+          const cx = cp.x + (G.world.schoolMission ? -32 : 30);
+          if (cp.scene === sc.index && cx + 20 > x && cx - 20 < x + w && cp.y - 78 < plaqueY + 15 && cp.y > plaqueY - 15) x = Math.min(cx + 26, sc.x0 + sc.drawW - w - 12);
+        }
         fillRR(x, plaqueY - 15, w, 30, 6, '#09111d', 0.64);
         fillRect(x + 2, plaqueY - 11, 3, 22, p.accent, 0.9);
         text(p.tag, x + 12, plaqueY, 9, p.accent, 'left', 850);
@@ -3667,9 +3725,20 @@
       if(n>=24)break;
       if(p.got||p.type!=='gem'||p.x<V.x1||p.x>V.x2||p.y<V.y1||p.y>V.y2)continue;
       const pulse=.5+.5*Math.sin(T*3+p.x*.019+p.y*.011);
-      const rad=17+pulse*3;
-      circle(p.x,p.y,rad,a[2],.10+pulse*.06);
-      ring(p.x,p.y,rad,rad,a[2],.30+pulse*.15,1);
+      const rad=25+pulse*5;
+      // V58.8.39: resplandor suave (degradado radial) en lugar de disco plano con aro fino, que se veía como un
+      // círculo de depuración. Cada cristal titila a su ritmo con un destello de cuatro puntas.
+      const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,rad);
+      g.addColorStop(0,hexA(a[2],.62+pulse*.16)); g.addColorStop(.4,hexA(a[2],.34+pulse*.1)); g.addColorStop(.75,hexA(a[2],.11)); g.addColorStop(1,hexA(a[2],0));
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,rad,0,Math.PI*2); ctx.fill();
+      const tw=Math.sin(T*1.9+p.x*.071+p.y*.053);
+      if(tw>.78){
+        const k=(tw-.78)/.22, L=5+k*7, sx=p.x+7, sy=p.y-9;
+        ctx.save(); ctx.globalAlpha*=k; ctx.fillStyle='#ffffff';
+        ctx.beginPath(); ctx.moveTo(sx,sy-L); ctx.lineTo(sx+1.4,sy-1.4); ctx.lineTo(sx+L,sy); ctx.lineTo(sx+1.4,sy+1.4);
+        ctx.lineTo(sx,sy+L); ctx.lineTo(sx-1.4,sy+1.4); ctx.lineTo(sx-L,sy); ctx.lineTo(sx-1.4,sy-1.4); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
       n++;
     }
   }

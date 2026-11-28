@@ -82,7 +82,7 @@
     refreshCineMenu();
   });
   const FOE_TIPS = {
-    guardian: 'El guardián levanta el brazo antes de cargar. Salta o espera a que se canse.',
+    guardian: 'GUARDIÁN · levanta el brazo antes de cargar: salta o espera a que se canse',   // V58.8.39: mismo formato que los demás
     rat: 'RATA · cae encima, patéala o usa DASH',
     dog: 'PERRO · avisa antes de embestir: salta y contraataca',
     bravo: 'PERRO BRAVO · el DASH rebota: písalo o patéalo cuando se maree',

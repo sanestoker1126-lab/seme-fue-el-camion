@@ -802,3 +802,39 @@ Luna y los 3 de las cascadas.
 - **Chromium:**
   - Recorrí los 23 tramos sin errores ni archivos faltantes y las 43 escenas de la historia.
   - Revisé el menú en 13 tamaños, las portadas de los 6 mundos y los finales de 4 misiones.
+
+# V58.8.39 · Acabado visual premier, detalle a detalle
+
+Revisé con lupa (a 2×) el juego en escritorio, en teléfono horizontal y en teléfono vertical, y corregí lo que se veía
+poco pulido.
+- **Paneles pintados con borde suave.** En los tramos de Guadalajara, el panel ilustrado terminaba en un corte recto
+  y duro contra el cielo de los lados. Ahora el fondo de los lados entra 64 u en el panel con un degradado y la unión
+  se funde. No repite el arte del panel a los lados, porque sus cornisas parecerían pisos. Si el juego detecta un
+  equipo lento y baja la calidad, se omite.
+- **Brillo de los cristales.** Llevaban un disco plano con un aro fino que parecía de depuración. Ahora tienen un
+  resplandor suave del color del mundo y, de vez en cuando, cada uno titila a su ritmo con un destello de cuatro
+  puntas.
+- **Letrero de zona.** En 10 de los 13 tramos de Guadalajara, el poste verde de la parada tapaba el nombre de la zona
+  («ECOS DEL C…»). Ahora, si chocan, el letrero se recorre a la derecha del poste.
+- **Avisos en teléfono vertical.** El aviso de cada enemigo nuevo salía en una caja angosta de 3–4 renglones: con
+  `left:50%` el navegador solo le dejaba la mitad de la pantalla (195 de 390 px). Ahora mide lo que su texto, hasta
+  el 88 % de la pantalla.
+- **Acentos del HUD.** En teléfono, el recorte del objetivo se comía la tilde: «MISION» en vez de «MISIÓN». Ahora la
+  línea tiene aire arriba.
+- **Formato de los consejos.** El del guardián de las cascadas era una oración suelta. Ahora sigue el formato de los
+  demás: «GUARDIÁN · levanta el brazo antes de cargar: salta o espera a que se canse».
+- **Panel pintado más ligero.** El panel se dibuja casi a tamaño real (0,9–1,4 px de pantalla por px). Ahí el
+  suavizado bilineal se ve igual que el alto (diferencia p99 de 5 sobre 255) y evita trabajo extra en cada cuadro.
+  Tiempo por cuadro en el Centro Histórico, mediana de 200 cuadros contra la 58.8.38:
+  - Teléfono vertical: 44 → 32 ms (27 % menos).
+  - Teléfono horizontal y escritorio: igual que antes, aunque ahora también se pintan el difuminado y el brillo.
+
+**QA**
+- **Node:** 163/163. La prueba de suavizado fija la regla nueva (solo cerca de 1:1, y se restaura).
+- **Chromium:**
+  - Recorrí los 23 tramos sin errores ni archivos faltantes.
+  - Comparé las capturas contra la 58.8.38 con mapa de diferencias: solo cambian el borde del panel, el letrero y el
+    brillo de los cristales.
+  - Revisé teléfono horizontal y vertical a 2×, y las pantallas de pausa, derrota, opciones, guía y mejoras.
+- **Medición honesta.** El bucle real variaba ±5 cuadros/s entre corridas, así que medí el tiempo de pintar cada
+  cuadro, alternando variantes. Así encontré qué ahorra y qué cuesta cada cambio, en vez de adivinar.

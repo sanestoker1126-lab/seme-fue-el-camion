@@ -158,3 +158,10 @@ body.chaseMode #bubble{display:none}
 @media(orientation:landscape){#menu .menuFoot{flex-wrap:nowrap}#menu .menuFoot .opt{flex:1 1 0}}
 @media(orientation:landscape) and (max-height:550px){#menu #missions .mission{min-height:46px}#menu #missions .mission[data-m=parafalls]{min-height:42px}#menu .worldHero{min-height:72px}}
 @media(orientation:landscape) and (max-height:380px){#menu .menuBrand .eyebrow{display:none}#menu .menuBrand h1{font-size:22px}#menu #missions .mission{min-height:41px}#menu #missions .mission[data-m=parafalls]{min-height:37px}#menu .worldHero{min-height:62px}#menu #start{min-height:32px}}
+/* V58.8.39 · El objetivo del HUD recorta el texto largo con «…»; con la línea justa, ese recorte se comía los acentos
+   de las mayúsculas («MISION» en vez de «MISIÓN»). Un poco de aire arriba los deja enteros sin mover el diseño. */
+#hud .objective{line-height:1.45;padding-top:1px;margin-top:-1px}
+/* V58.8.39 · Aviso de enemigos en teléfono vertical: con left:50% en posición absoluta, el navegador le daba solo la
+   mitad derecha de la pantalla para acomodarse (195 de 390 px) y el texto salía en 3–4 renglones angostos. Ahora mide
+   lo que su texto (hasta el 88 % de la pantalla que ya tenía de máximo). */
+#toast{width:max-content}

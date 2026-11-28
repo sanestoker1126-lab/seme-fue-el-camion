@@ -21,8 +21,11 @@ test('capas difusas marcadas como suaves (cascadas y canal) y no las nítidas (L
 
 test('el suavizado ligero solo se aplica con condición y se restaura', () => {
   const lows = src.match(/imageSmoothingQuality = 'low'/g) || [];
-  assert.strictEqual(lows.length, 3, 'tres usos: mosaicos suaves, planos suaves y fondos a escala ≥ 0,8');
+  assert.strictEqual(lows.length, 4, 'cuatro usos: mosaicos suaves, planos suaves, fondos a escala ≥ 0,8 y recortes cerca de 1:1');
   assert.match(src, /if \(g\.soft\) ctx\.imageSmoothingQuality = 'low';\s+\/\/ V58\.8\.35: plancton/);
   assert.match(src, /if \(g\.soft\) ctx\.imageSmoothingQuality = 'low';\s+\/\/ V58\.8\.35: ver SOFT_FX\s+ctx\.drawImage\(g\.canvas[^\n]+\n\s+ctx\.imageSmoothingQuality = q0;/);
   assert.match(src, /\* 1\.08 >= 0\.8\) ctx\.imageSmoothingQuality = 'low';\s+drawBandTiles\([^)]*\);\s+ctx\.imageSmoothingQuality = q0;/);
+  // V58.8.39: blitCrop usa el bilineal solo cerca de 1:1 (0,7–1,6) y restaura la calidad al terminar.
+  assert.match(src, /near1 = r > 0\.7 && r < 1\.6;\s+if \(near1\) ctx\.imageSmoothingQuality = 'low';/);
+  assert.match(src, /if \(near1\) ctx\.imageSmoothingQuality = q0;\s+\}/);
 });
