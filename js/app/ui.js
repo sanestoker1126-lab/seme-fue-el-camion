@@ -74,10 +74,45 @@
 
     function show(id) {
       activePanel = id || null;
-      for (const p of panels) { const el = $(p); if (el) el.hidden = p !== id; }
+      for (const p of panels) {
+        const el = $(p); if (!el) continue;
+        // V58.8.43: un panel que se abre empieza arriba (antes conservaba el desplazamiento de la vez anterior y, p. ej.,
+        // el resultado nuevo aparecía a la mitad de su texto).
+        if (p === id && el.hidden) el.scrollTop = 0;
+        el.hidden = p !== id;
+      }
       if (id) clearOverlays(); // ningún aviso del juego queda encima o detrás de un panel
       document.body.classList.toggle('bossCineOn', id === 'bossCinematic');
+      document.body.classList.toggle('panelOn', !!id); // V58.8.43: oscurece el juego detrás de menús y resultados
+      document.body.dataset.panel = id || '';
       setPlaying(!id);
+      if (id && keyMode) focusPrimary(id);
+      else if (!id && document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
+    }
+    /* V58.8.43 · Teclado: ENTER activa el botón principal del panel abierto (jugar, continuar, reintentar, siguiente
+       escena…). Si se está jugando con teclado, ese botón además recibe el foco al abrir el panel (se ve el anillo y TAB
+       sigue de ahí); con toques o ratón no se enfoca nada, así no aparece un anillo en el teléfono. Espacio y las
+       flechas siguen siendo del juego (input.js los toma): saltar justo cuando aparece un resultado no pulsa nada. */
+    const PRIMARY = { menu: 'start', pausePanel: 'resumeBtn', optionsPanel: 'optBack', guide: 'guidePlay', shopPanel: 'shopBack',
+      cinematic: 'cineNext', bossCinematic: 'bossCineNext', intro: 'introNext' };
+    let keyMode = false;
+    const usable = (el) => !!el && !el.hidden && !el.disabled;
+    function primaryOf(id) { return id === 'result' ? [$('nextSchoolMission'), $('postCredits'), $('retry')].find(usable) : $(PRIMARY[id]); }
+    function focusPrimary(id) {
+      const b = primaryOf(id);
+      if (usable(b) && b.focus) { try { b.focus({ preventScroll: true }); } catch (_) { /* navegadores viejos */ } }
+    }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('pointerdown', () => { keyMode = false; }, true);
+      window.addEventListener('keydown', (e) => {
+        keyMode = true;
+        if (e.key !== 'Enter' || e.repeat || !activePanel) return;
+        if (NS.ToxiPlayer && NS.ToxiPlayer.active) return; // el prólogo o el epílogo van encima: ENTER es suyo (siguiente línea)
+        const panel = $(activePanel), a = document.activeElement;
+        if (panel && a && a !== document.body && panel.contains(a)) return; // ENTER sobre un botón enfocado: lo activa el navegador
+        const b = primaryOf(activePanel);
+        if (usable(b)) { e.preventDefault(); b.click(); }
+      }, true);
     }
     const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
     // El banner de tramo y la tarjeta de objeto comparten la franja superior: se muestran de uno en uno.
@@ -434,6 +469,25 @@
       bossCinematicFinish();
     }
 
+    /** V58.8.43 · La pausa dice dónde vas y qué te toca en este tramo (la misión y su opcional, con su avance), en vez
+        de solo explicar que existe la línea MISIÓN. En la Calzada, el tramo de la persecución y qué pasa en él. */
+    function paintPause(G, S) {
+      const box = $('pauseMission'); if (!box) return;
+      let where = '', goal = '', bonus = '';
+      if (S && S.SECTIONS) {
+        const i = Math.max(0, Math.min(S.SECTIONS.length - 1, S.section | 0)), sec = S.SECTIONS[i];
+        where = 'LA CALZADA · TRAMO ' + (i + 1) + ' / ' + S.SECTIONS.length; goal = sec.title; bonus = sec.line || '';
+      } else if (G && G.run && G.world) {
+        where = (worldNames[G.missionId] || '') + ' · ' + ($('hudTramo').textContent || '');
+        const cc = G.run.contract, CTS = NS.Contracts, live = cc && CTS && !G.room;
+        goal = live ? CTS.goalText(cc) : ($('objective').textContent || '');
+        bonus = live && cc.bonus ? CTS.bonusText(cc) : '';
+      }
+      $('pauseWhere').textContent = where; $('pauseGoal').textContent = goal; $('pauseBonus').textContent = bonus;
+      $('pauseBonus').hidden = !bonus; box.hidden = !goal;
+      $('pauseHelp').hidden = !!goal; // la explicación general solo si no hay misión que mostrar
+    }
+
     /* ---------- Resultados ---------- */
     function itemsList(found) {
       return '<div class="itemsRow">' + ST.ITEMS.map((it, i) => '<span class="it' + (found.includes(i) ? ' got' : '') + '">' + (found.includes(i) ? esc(it.name) : '???') + '</span>').join('') + '</div>';
@@ -441,6 +495,7 @@
     function showGameOver(e, G) {
       const s = e.summary, tr = e.checkpointScene + 1;
       $('nextSchoolMission').hidden=true;
+      $('retry').classList.remove('secondary'); // V58.8.43: aquí reintentar es la acción principal
       if (e.contract) {
         // V58.8.24: misión del tramo sin cumplir. No cuesta vidas: se reintenta desde la última parada.
         $('resultTag').textContent = 'TRAMO ' + (s.tramo + 1) + ' · MISIÓN DEL TRAMO';
@@ -469,6 +524,7 @@
       const nextButton = $('nextSchoolMission');
       const next = e.nextMission === 'calzada' ? CHASE : MISSIONS[e.nextMission];
       nextButton.hidden = !next;
+      $('retry').classList.toggle('secondary', !!(next || e.postCredits)); // V58.8.43: una sola acción principal (CONTINUAR o la escena post-créditos)
       if (next) {
         nextButton.dataset.mission = String(e.nextMission);
         nextButton.textContent = 'CONTINUAR · ' + missionName(next);
@@ -503,6 +559,7 @@
       const line = 'Tiempo ' + fmtTime(s.t || 0) + ' · ' + (s.score || 0) + ' pts · ' + plural(s.takedowns || 0, 'derribo', 'derribos') + ' · ' + plural(s.jumps || 0, 'salto', 'saltos') + ' · ' + plural(s.gems || 0, 'cristal', 'cristales');
       if (e.won) {
         nextButton.hidden = false; nextButton.dataset.mission = '2'; nextButton.textContent = 'CONTINUAR · EL SUBMARINO';
+        $('retry').classList.add('secondary');
         $('resultTag').textContent = 'MISIÓN ESPECIAL · LA CALZADA';
         $('resultTitle').innerHTML = '¡CALZADA<br><span>SUPERADA!</span>';
         $('resultText').innerHTML = esc('El Maestro Enojón se quedó sin moto, la Señora de la Cuchara sin scooter, el tráiler de Los Zopilotes quedó atrás y la moto de mamá voló sobre la barranca. La corriente de la presa llevó a Sofía, Luna y Morita hasta el mar.') + '<br><br>' + line +
@@ -513,6 +570,7 @@
         if (e.best && e.best.lastRank) $('resultText').innerHTML += '<br><span class="rankBadge r' + e.best.lastRank + '">' + e.best.lastRank + '</span> <b>CALIFICACIÓN ' + e.best.lastRank + '</b>';
       } else {
         nextButton.hidden = true;
+        $('retry').classList.remove('secondary');
         const why = { traffic: 'Chocaste con el tráfico', barrier: 'Te estrellaste contra una valla', ram: 'Una patrulla te embistió', crash: 'Te cerraron el paso', gap: 'Caíste a la zanja', crate: 'Una caja del tráiler te detuvo', barrel: 'Un barril de Los Zopilotes te detuvo', spikes: 'Las tachuelas te poncharon la llanta', truck: 'Chocaste con el tráiler blindado', piedra: 'Una piedra del niño te detuvo', regla: 'El Maestro te alcanzó con la regla', dash: 'El Maestro te embistió', caballito: 'El Maestro te cayó encima en caballito', cuchara: 'La Señora de la Cuchara te alcanzó con su cuchara', scooter: 'La Señora de la Cuchara te embistió con su scooter', salto: 'La Señora de la Cuchara te cayó encima con su scooter' }[e.reason] || 'La moto ya no aguanta';
         $('resultTag').textContent = 'LA CALZADA · TRAMO ' + ((s.section | 0) + 1) + ' · ' + (SEC[s.section | 0] ? SEC[s.section | 0].title : '');
         $('resultTitle').innerHTML = '¡TE<br><span>DETUVIERON!</span>';
@@ -529,6 +587,7 @@
       const b = $('start'); b.textContent = text; b.disabled = !ready;
       playable = !!ready && text === 'JUGAR HISTORIA';
       paintStart();
+      if (ready && activePanel === 'menu' && keyMode) focusPrimary('menu'); // el menú se muestra antes de terminar de cargar
     }
 
     /* ---------- Cableado de botones ---------- */
@@ -620,7 +679,7 @@
       }, true);
     })();
 
-    return { show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showShop, setLoading, setPlaying, fmtTime };
+    return { show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showShop, setLoading, setPlaying, fmtTime, paintPause };
   }
 
   NS.UI = { createUI };

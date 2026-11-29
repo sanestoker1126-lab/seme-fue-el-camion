@@ -342,14 +342,16 @@
     ui.paintMenu(G, opt); ui.show('menu');
   }
   const sceneTheme = (i) => { const sc = G.world && G.world.scenes[i]; return sc ? (sc.bg === 'metro' ? 'metro' : sc.theme) : 'guadalajara'; };
+  // V58.8.43: la pausa muestra la misión del tramo actual (o el tramo de la Calzada).
+  function showPause() { ui.paintPause(chase ? null : G, chase); ui.show('pausePanel'); }
   function togglePause() {
     if (chase) {
       if (chase.state === 'paused') { chase.state = 'playing'; input.releaseAll(); ui.show(null); audio.resume(); }
-      else if (chase.state === 'playing') { chase.state = 'paused'; input.releaseAll(); audio.pause(); ui.show('pausePanel'); }
+      else if (chase.state === 'playing') { chase.state = 'paused'; input.releaseAll(); audio.pause(); showPause(); }
       return;
     }
     if (G.state === 'paused') { G.resume(); input.releaseAll(); ui.show(null); audio.resume(); }
-    else if (G.state === 'playing' || G.state === 'transition') { G.pause(); input.releaseAll(); audio.pause(); ui.show('pausePanel'); }
+    else if (G.state === 'playing' || G.state === 'transition') { G.pause(); input.releaseAll(); audio.pause(); showPause(); }
   }
 
   // Avisos de combate útiles, limitados para no llenar la pantalla en móviles.
@@ -627,8 +629,8 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       input.releaseAll();
-      if (chase && chase.state === 'playing') { chase.state = 'paused'; ui.show('pausePanel'); }
-      else if (!chase && (G.state === 'playing' || G.state === 'transition')) { G.pause(); ui.show('pausePanel'); }
+      if (chase && chase.state === 'playing') { chase.state = 'paused'; showPause(); }
+      else if (!chase && (G.state === 'playing' || G.state === 'transition')) { G.pause(); showPause(); }
       audio.suspend();
     } else { last = performance.now(); acc = 0; qAcc = 0; qN = 0; }
   });

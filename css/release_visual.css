@@ -177,3 +177,56 @@ body.chaseMode #bubble{display:none}
 #shopPanel h1,#shopPanel .shopBank{padding-right:88px}
 @media(max-height:520px){#shopPanel{padding:12px 16px}#shopPanel h1{font-size:30px;margin:2px 0}#shopPanel .shopBank{margin:0}#shopPanel .shopBank b{font-size:20px}
  #shopPanel .shopHelp{font-size:10px;margin-bottom:5px}#shopPanel .shopMsg{min-height:0;margin:3px 0}#shopPanel .shopKeeper{height:76px;top:24px}#shopPanel h1,#shopPanel .shopBank,#shopPanel .shopHelp{padding-right:62px}}
+
+/* V58.8.43 · Interfaz: nada importante queda cortado ni escondido.
+   1) El objetivo del HUD ya no se corta con «…» («MISIÓN: RECUPERA AUDÍFONOS (ZO…»): si no cabe, pasa a un segundo
+      renglón (máximo dos). El <br> que lo seguía sobra porque ahora es un bloque. */
+#hud .objective{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;text-overflow:clip;max-width:100%;overflow:hidden;overflow-wrap:anywhere}
+#hud .objective+br{display:none}
+/* 2) Los botones de cada panel van en un pie fijo: aunque el texto sea largo (resultado, opciones, guía), siempre se
+      ven sin desplazarse. El degradado de arriba avisa que hay más texto debajo. */
+.panel .panelActions{position:sticky;bottom:0;z-index:2;margin-top:6px;padding:6px 0 14px;background:linear-gradient(180deg,#111c2e00,#111c2ef7 14px)}
+/* El navegador fija el pie dentro del relleno del panel: sin relleno abajo, el pie queda pegado al borde y el texto
+   ya no se asoma por debajo de los botones; el pie pone su propio margen inferior. */
+#guide.panel,#optionsPanel.panel,#result.panel{padding-bottom:0}
+.panel .panelActions.pair{display:flex;gap:8px}
+.panel .panelActions.pair .primary{flex:1 1 0;min-width:0;font-size:13px;padding-left:8px;padding-right:8px}
+/* 3) El juego se oscurece detrás de los menús y resultados: el panel destaca y no se ve el letrero de la escuela
+      recortado en las orillas. Sin filtros ni desenfoque (caros en teléfonos). */
+body.panelOn:not(.world-arrival) #wrap:after{background:radial-gradient(ellipse at 50% 45%,#050a1566 0%,#050a15a6 62%,#02040bdd 125%)}
+/* En la portada (menú principal) el oscurecimiento es más suave: el mundo de fondo es parte de la presentación. */
+body.panelOn[data-panel=menu]:not(.world-arrival) #wrap:after{background:radial-gradient(ellipse at 50% 45%,#050a1524 0%,#050a1566 62%,#02040bc4 125%)}
+/* Pausa: la misión del tramo actual en una tarjeta (dónde vas, la misión con su avance y el opcional). */
+#pausePanel .pauseMission{display:flex;flex-direction:column;gap:3px;margin:8px 0 6px;padding:9px 12px;border-radius:10px;background:#0b1626d9;border:1px solid #9bb4ca33;border-left:3px solid #ffd580;text-align:left}
+#pausePanel .pauseMission[hidden]{display:none}
+#pausePanel .pmWhere{font-size:9px;font-weight:900;letter-spacing:.14em;color:#8fe3ef}
+#pausePanel #pauseGoal{font-size:13px;font-weight:900;letter-spacing:.02em;color:#fff4dd;line-height:1.25}
+#pausePanel #pauseBonus{font-size:11px;font-weight:700;color:#c9d6e2;line-height:1.3}
+/* Pausa: los cuatro botones rápidos en una cuadrícula pareja (antes 3 + 1 en escritorio). */
+#pausePanel .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#pausePanel .row .opt{width:100%;min-height:40px}
+/* 4) Teléfono horizontal: los títulos de los paneles en un renglón (sobra ancho y falta alto), el resultado más ancho
+      con sus botones en fila, y los botones de parada y dificultad del menú con tamaño de dedo (antes 28 y 24 px). */
+@media(orientation:landscape) and (max-height:520px){
+ #pausePanel .row{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #pausePanel .pauseMission{margin:4px 0 2px;padding:6px 10px;gap:2px}#pausePanel #pauseGoal{font-size:12px}#pausePanel #pauseBonus{font-size:10px}
+ #pausePanel .row .opt{font-size:10.5px;padding:6px 4px;white-space:nowrap}
+ #pausePanel .pauseActions{display:flex;gap:8px;margin-top:8px}#pausePanel .pauseActions .primary{flex:1 1 0;min-width:0;margin-top:0;padding:9px 6px;font-size:12px;line-height:1.15}#pausePanel .row{margin:8px 0 2px}
+ .panel h1 br{display:none}.panel h1 br+span::before{content:' '}
+ .panel h1{font-size:clamp(24px,4.4vw,34px);line-height:1}
+ #result.panel{width:min(92vw,720px)}
+ #resultStars{font-size:22px;margin:0}
+ #result .resultActions{display:flex;gap:8px}
+ #result .resultActions .primary{flex:1 1 0;min-width:0;margin-top:0;padding:9px 8px;font-size:12px;line-height:1.15}
+}
+@media(orientation:landscape) and (max-height:550px){#menu .tramo{height:34px}#menu .chip{min-height:32px;padding:4px 9px}}
+/* En teléfonos horizontales bajitos (≤380 px: 640×360, 667×375, 740×360) el menú se pasaba 5–19 px desde antes: con el
+   contador de objetos en una línea, sin el renglón secundario de las tarjetas («3 PARADAS») y con la descripción del
+   mundo en un renglón, cabe sin desplazarse. */
+@media(orientation:landscape) and (max-height:380px){#menu .menuStat{grid-auto-flow:column;align-items:center;gap:6px;padding:4px 8px}#menu .mission .mMeta{display:none}#worldDesc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden}#menu[data-selection=escuela] .worldHeroCopy{max-width:61%}}
+/* 6) Cinemáticas (la del jefe y la de historia) en teléfonos horizontales bajitos (≤440 px): la escena tenía una
+      altura mínima (310 y 280 px) y, con las franjas y el pie, no cabía: en 640×360 los botones SALTAR/SIGUIENTE
+      quedaban fuera o cortados. Ahora la escena se ajusta al alto disponible y el pie es un poco más delgado. */
+@media(orientation:landscape) and (max-height:440px){.bossCineScene,.cineScene{min-height:0}.bossCineFooter,.cineFooter{padding:6px 12px}.bossCineButtons .primary,.bossCineButtons .opt{padding:8px 14px}}
+/* 5) En pantallas anchas el resultado es un poco más ancho: el texto ocupa menos renglones y cabe sin desplazarse. */
+@media(min-width:760px) and (min-height:521px){#result.panel{width:min(92vw,600px)}}

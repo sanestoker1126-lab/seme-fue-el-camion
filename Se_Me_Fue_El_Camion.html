@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="css/game.css?v=58.8.1">
 <link rel="stylesheet" href="css/toxifamilia_style.css?v=58.8.17">
 <link rel="stylesheet" href="css/toxifamilia.css?v=58.8.40">
-<link rel="stylesheet" href="css/release_visual.css?v=58.8.40">
+<link rel="stylesheet" href="css/release_visual.css?v=58.8.43">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -111,8 +111,7 @@
  <p class="guideControls"><b>Peligros del mar y de la Luna:</b> en el mar hay <b>corrientes fuertes</b>: cuando ves flechas en el agua, te arrastran de lado más rápido de lo que nadas; sal nadando hacia arriba o abajo, o con DASH. En la Luna caen <b>asteroides</b>: una mira roja con «!» marca dónde caerá la roca; quítate de ahí antes de un segundo.</p>
  <p class="guideControls"><b>GATAS (C / E · botón 🐾):</b> si hay un enemigo cerca, Luna se lanza contra él; si no, Morita te trae los cristales cercanos. Se recargan en unos segundos.</p>
  <p class="guideControls"><b>PC:</b> A/D o ←/→ mover · Espacio/W saltar · X/U patear · Shift/J dash · S/↓ bajar · C/E gatas · P pausa.<br><b>Móvil:</b> joystick para moverte (empújalo hacia ARRIBA para saltar) y botones SALTAR, PATEAR, DASH, BAJAR y GATAS; puedes tocar varios a la vez.</p>
- <button class="primary" id="guidePlay">JUGAR HISTORIA</button>
- <button class="primary secondary" id="guideBack">VOLVER AL MENÚ</button>
+ <div class="panelActions pair"><button class="primary" id="guidePlay">JUGAR HISTORIA</button><button class="primary secondary" id="guideBack">VOLVER AL MENÚ</button></div>
 </div>
 
 <div id="intro" class="panel" hidden>
@@ -125,10 +124,9 @@
 <div id="pausePanel" class="panel" hidden>
  <div class="eyebrow">PAUSA</div>
  <h1>¿UN<br><span>RESPIRO?</span></h1>
- <p>Cada tramo es una misión: mira la línea MISIÓN del marcador. Cúmplela antes de bajar al tramo siguiente y alcanza el camión. Los objetos y los opcionales dan medallas.</p>
- <button class="primary" id="resumeBtn">CONTINUAR</button>
- <button class="primary secondary" id="restartBtn">VOLVER A LA ÚLTIMA PARADA</button>
- <button class="primary secondary" id="quitBtn">MENÚ PRINCIPAL</button>
+ <div class="pauseMission" id="pauseMission" hidden><span class="pmWhere" id="pauseWhere"></span><b id="pauseGoal"></b><small id="pauseBonus" hidden></small></div>
+ <p id="pauseHelp">Cada tramo es una misión: mira la línea MISIÓN del marcador. Cúmplela antes de bajar al tramo siguiente y alcanza el camión. Los objetos y los opcionales dan medallas.</p>
+ <div class="pauseActions"><button class="primary" id="resumeBtn">CONTINUAR</button><button class="primary secondary" id="restartBtn">VOLVER A LA ÚLTIMA PARADA</button><button class="primary secondary" id="quitBtn">MENÚ PRINCIPAL</button></div>
  <div class="row"><button class="opt" id="poptMusic"></button><button class="opt" id="poptSfx"></button><button class="opt" id="poptVib"></button><button class="opt" id="poptMore">⚙ OPCIONES</button></div>
 </div>
 
@@ -155,7 +153,7 @@
  <div class="optRow"><span>Controles para zurdos <small>(joystick a la derecha)</small></span><button class="opt" data-opt="lefty"></button></div>
  <div class="optRow"><span>Mostrar FPS</span><button class="opt" data-opt="fps"></button></div>
  <button class="primary secondary danger" id="optReset">BORRAR PROGRESO</button>
- <button class="primary" id="optBack">LISTO</button>
+ <div class="panelActions"><button class="primary" id="optBack">LISTO</button></div>
 </div>
 <div id="fpsMeter" aria-hidden="true"></div>
 
@@ -165,9 +163,11 @@
  <div id="resultStars"></div>
  <p id="resultText"></p>
  <div id="resultItems"></div>
- <button class="primary" id="nextSchoolMission" hidden>CONTINUAR · GUADALAJARA</button>
- <button class="primary" id="retry">VOLVER A INTENTAR</button>
- <button class="primary secondary" id="back">MENÚ</button>
+ <div class="panelActions resultActions">
+  <button class="primary" id="nextSchoolMission" hidden>CONTINUAR · GUADALAJARA</button>
+  <button class="primary" id="retry">VOLVER A INTENTAR</button>
+  <button class="primary secondary" id="back">MENÚ</button>
+ </div>
 </div>
 
 <div id="touch">
@@ -183,7 +183,7 @@
 
 <!-- Núcleo sin DOM (probado con node --test) -->
 <script src="js/core/util.js?v=58.8.1"></script>
-<script src="js/core/config.js?v=58.8.42"></script>
+<script src="js/core/config.js?v=58.8.43"></script>
 <script src="js/core/parafalls_data.js?v=58.8.13"></script>
 <script src="js/core/levels.js?v=58.8.42"></script>
 <script src="js/core/story.js?v=58.8.42"></script>
@@ -209,8 +209,8 @@
 <script src="js/app/chase_render.js?v=58.8.42"></script>
 <script src="js/app/input.js?v=58.8.1"></script>
 <script src="js/app/audio.js?v=58.8.31"></script>
-<script src="js/app/ui.js?v=58.8.42"></script>
-<script src="js/app/main.js?v=58.8.39"></script>
+<script src="js/app/ui.js?v=58.8.43"></script>
+<script src="js/app/main.js?v=58.8.43"></script>
 <script src="js/app/toxifamilia_cinematic.js?v=58.8.40"></script>
 </body>
 </html>

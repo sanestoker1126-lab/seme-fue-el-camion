@@ -1025,3 +1025,84 @@ La hoja que mandaste trae 21 poses (no 20).
   - La Calzada completa en horizontal y vertical, sin errores.
   - Cada pose de la moto en su estado y la cinemática del vuelo.
   - Los 23 tramos sin errores ni archivos faltantes; el precache completo (305 archivos).
+
+# V58.8.43 · Interfaz: nada cortado ni escondido, y la pausa dice tu misión
+
+Recorrí 20 pantallas de la interfaz en 5 tamaños: escritorio 1280×720, teléfono vertical 390×844 y teléfonos
+horizontales 844×390, 667×375 y 640×360. Una auditoría automática buscó en cada captura textos recortados, botones
+fuera de la pantalla o escondidos, y botones de menos de 30 px. Esto es lo que encontró y cómo quedó.
+
+## 1. Nada importante se corta ni se esconde
+- **El objetivo del HUD ya no se corta con «…»**. Antes se leía «MISIÓN: RECUPERA AUDÍFONOS (ZO…», «VENCE AL
+  EMPERADOR MAR…» o «VENCE A POSEIDÓN, REY…». Si no cabe, ahora pasa a un segundo renglón (máximo dos).
+- **Los botones de cada resultado siempre se ven**: victoria, derrota, misión fallida y la Calzada.
+  - En teléfono horizontal (844×390) quedaban debajo del texto y había que desplazar el panel para encontrarlos.
+  - Ahora el título va en un renglón, el panel es más ancho y los botones van en fila.
+  - En cualquier tamaño, el pie con los botones queda fijo abajo aunque el texto sea largo.
+  - En escritorio, el resultado es un poco más ancho y cabe sin desplazarse.
+- **La pausa cabe entera**, de 640×360 a 1280×720. Antes, en horizontal, la fila de música, efectos, vibración y
+  opciones quedaba cortada.
+  - En horizontal, los tres botones van en fila.
+  - Las opciones rápidas van en una cuadrícula pareja: 2×2 en escritorio y vertical, y una fila de 4 en horizontal.
+- **Opciones y guía**: «LISTO», «JUGAR HISTORIA» y «VOLVER AL MENÚ» quedan fijos abajo mientras la lista se desplaza.
+  Un degradado avisa que hay más texto debajo. «BORRAR PROGRESO» sigue dentro de la lista, lejos de «LISTO».
+- **Cinemáticas en teléfonos horizontales bajitos** (la del jefe y la de historia). En 640×360 sus botones
+  «SALTAR / SIGUIENTE» quedaban fuera de la pantalla o cortados, porque la escena exigía 310 y 280 px de alto. Ahora la
+  escena se ajusta al alto disponible.
+- **El menú cabe sin desplazarse** en 640×360, 667×375, 740×360 y 812×375. Ya se pasaba de 5 a 19 px desde antes de
+  esta versión. Lo que cambió en pantallas de 380 px de alto o menos:
+  - El contador de objetos va en una línea.
+  - Las tarjetas de mundo ya no llevan el renglón secundario («3 PARADAS»).
+  - La descripción del mundo va en un renglón, con «…».
+- **Cada panel abre desde arriba**. Antes conservaba el desplazamiento de la vez anterior.
+
+## 2. La pausa dice tu misión
+- Antes solo explicaba que existe la línea MISIÓN. Ahora muestra el tramo actual con datos concretos:
+  - Dónde vas, por ejemplo «CASCADAS DEL CIELO · TRAMO 1/3».
+  - La misión con su avance, por ejemplo «MISIÓN: CRISTALES 7/30».
+  - El opcional, por ejemplo «OPCIONAL: SIN RECIBIR DAÑO».
+- En la Calzada muestra el tramo de la persecución y qué pasa en él.
+- Si no hay misión que mostrar, vuelve la explicación general.
+
+## 3. Más claro y más cómodo
+- **Una sola acción principal por pantalla**. Cuando hay «CONTINUAR · …» (o la escena post-créditos), «JUGAR OTRA VEZ»
+  pasa a botón secundario. Antes los dos eran amarillos.
+- **Botones de dedo en el menú horizontal**: los de parada miden 34 px de alto (antes 28) y el de dificultad 32 px
+  (antes 24).
+- **El juego se oscurece detrás de los paneles**, así el panel destaca y no se ve el letrero de la escuela recortado
+  en las orillas. Medido en las orillas de la pantalla: un 55 % más oscuro detrás de los paneles y un 31 % detrás del
+  menú principal, donde el mundo es parte de la portada. Sin desenfoque ni filtros, que son caros en teléfonos.
+- **Teclado (PC)**:
+  - ENTER activa el botón principal del panel abierto: jugar, continuar, reintentar o siguiente escena.
+  - Si juegas con teclado, ese botón muestra el anillo de foco y TAB sigue desde ahí. Con toques o ratón no aparece
+    ningún anillo.
+  - Espacio y las flechas siguen siendo del juego: saltar justo cuando aparece un resultado no pulsa nada.
+  - Con el prólogo o el epílogo de la Toxifamilia encima, ENTER sigue siendo de esa cinemática (siguiente línea).
+    No pulsa el botón que queda debajo.
+
+**QA**
+- **Node:** 181/181. Prueba nueva `interfaz_v58_8_43`:
+  - El marcado de los pies de acciones y de la tarjeta de la pausa.
+  - Los estilos clave.
+  - El comportamiento con un DOM mínimo:
+    - La tarjeta de la pausa con una partida real y con una Calzada real.
+    - El oscurecimiento y que el panel abra desde arriba.
+    - La jerarquía de botones.
+    - ENTER sí; Espacio, la tecla repetida y ENTER con la cinemática de la Toxifamilia encima, no.
+    - El foco solo con teclado.
+  - En el DOM mínimo, ENTER no sigue el mismo camino que en el navegador. Por eso lo comprobé también en Chromium.
+- **Chromium:**
+  - El recorrido de la interfaz: 20 pantallas en 5 tamaños, sin errores.
+    - No quedan objetivos recortados, botones de menos de 30 px, ni botones escondidos en la pausa o en los
+      resultados.
+    - Lo único que se desplaza son las listas largas (opciones, guía y tienda), con su botón de salida siempre a la
+      vista.
+  - Teclado:
+    - ENTER juega desde el menú y ESC pausa con el foco en «CONTINUAR».
+    - Espacio no pulsa nada y ENTER continúa.
+    - En un resultado, Espacio da 0 clics y ENTER da 1.
+    - Con el prólogo abierto sobre el menú, 4 veces ENTER avanzan el prólogo y el juego no arranca detrás.
+  - Los 23 tramos sin errores ni archivos faltantes.
+  - El precache completo: 417 rutas escritas más 3 que se arman en código (las del Emperador); todas existen. Los 31
+    scripts y estilos del HTML tienen la misma versión en el service worker.
+- **No probado**: teléfonos reales. Las capturas son de Chromium con teléfonos simulados.
