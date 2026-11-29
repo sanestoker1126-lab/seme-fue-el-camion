@@ -47,13 +47,13 @@
     { title: 'ANDÉN DEL TREN LIGERO', line: 'El tren se va; Sofía usa el andén como atajo hacia la ruta 6.', driver: '¡La terminal está muy cerca!' },
     { title: 'PLAZA DE LAS JACARANDAS', line: 'El último guardián espera en la plaza. Después, solo queda llegar a la terminal.', driver: '¡Corre, el camión está por arrancar!' },
     // V53 · Misiones nuevas (16 submarino, 17 espacial).
-    { title: 'ISLA DEL CANAL', line: 'La ruta hacia el fondo marino empieza arriba, en la isla. Baja al canal, cruza el bosque de algas y llega a la fosa de Poseidón.', driver: 'Burbujas y un claxon lejano bajo el agua…' },
+    { title: 'LA ISLA', line: 'La ruta hacia el fondo marino empieza arriba, en la isla. Baja por sus cascadas y escaleras hasta la roca grande y salta al mar.', driver: 'Burbujas y un claxon lejano bajo el agua…' },
     { title: 'LUNA HUECA', line: 'Ni el espacio la detiene: baja de la estación por las cavernas de cristal. Al fondo, el Emperador Marciano custodia el módulo de regreso.', driver: 'La estación avisa: el módulo de regreso espera en la base.' },
     { title: 'CASCADAS DEL CIELO · INICIO', line: 'La primera repisa marca el comienzo del descenso. Usa los apoyos de roca que ya forman parte del paisaje.', driver: 'El rugido del agua cubre los sonidos de la ciudad.' },
     { title: 'CASCADAS DEL CIELO · TRAMO MEDIO', line: 'La ruta baja entre cascadas y plataformas de piedra. La bandera señala el siguiente punto seguro.', driver: 'La corriente cae entre los acantilados.' },
     { title: 'CASCADAS DEL CIELO · LLEGADA', line: 'Sigue las repisas visibles hasta la plataforma circular de llegada.', driver: 'El agua se abre alrededor de la plataforma final.' },
-    {title:'BOSQUE DE ALGAS',line:'Sigue las luces entre las algas y desciende a la fosa.',driver:'Las corrientes empujan entre las ruinas.'},
-    {title:'FOSA AZUL',line:'Desciende al santuario. Poseidón guarda la escotilla de rescate.',driver:'Un tridente brilla en la oscuridad.'}
+    {title:'LA CIUDAD HUNDIDA',line:'Bucea junto a la casa-piña, cruza las brechas de los puentes de coral y baja hacia las cúpulas.',driver:'Las corrientes empujan entre las ruinas.'},
+    {title:'EL ABISMO',line:'Baja junto a la estatua de Poseidón y los barcos hundidos hasta su santuario: él guarda la escotilla de rescate.',driver:'Un tridente brilla en la oscuridad.'}
   ];
 
   /* Objetos perdidos: uno por tramo, en su zona inferior. */
@@ -96,7 +96,7 @@
       'FONDO MARINO: USA ↓ PARA BUCEAR. LAS PIRAÑAS ATACAN SOLO EN AGUA Y AVISAN ANTES.',
       'ESTACIÓN ORBITAL: LOS DRONES MARCAN SU DISPARO; ESQUIVA O ROMPE EL PLASMA CON DASH.',
       'CASCADAS DEL CIELO', 'CASCADAS DEL CIELO', 'CASCADAS DEL CIELO',
-      'BOSQUE DE ALGAS: SIGUE LOS CRISTALES.', 'FOSA AZUL: ESQUIVA EL TRIDENTE Y CONTRAATACA.'
+      'CIUDAD HUNDIDA: BUCEA POR LAS BRECHAS DE LOS PUENTES.', 'EL ABISMO: ESQUIVA EL TRIDENTE Y CONTRAATACA.'
     ],
     // V58 · Letreros de la parada intermedia (inicio de la mitad nueva de cada nivel).
     mid: [
@@ -134,7 +134,7 @@
 
   /* V58.8.30 · Cierre de cada misión sin objetos de mochila: enlaza con la cinemática de la siguiente. */
   const MISSION_END = {
-    submarino: 'Poseidón se hunde en la fosa y la escotilla de rescate se abre. Adentro no hay salida a la superficie: hay una cápsula de la Toxifamilia.',
+    submarino: 'Poseidón se hunde en el abismo y la escotilla de rescate se abre. Adentro no hay salida a la superficie: hay una cápsula de la Toxifamilia.',
     espacial: 'El Emperador Marciano cae y el módulo de regreso enciende sus motores. Sofía, Luna y Morita despegan rumbo a la Tierra.',
     parafalls: 'Los guardianes de las cascadas vuelven a ser niños y el portal se apaga. Papito Estoker se adelanta: «Te espero en la reja de Puente Grande, princesa. Llega antes de la medianoche.»'
   };

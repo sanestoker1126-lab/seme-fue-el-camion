@@ -35,8 +35,9 @@ test('la transición escuela–Guadalajara valida escenas breves, visuales y sin
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   for (const asset of scenes[1].backgrounds) assert.ok(sw.includes(asset), `Service Worker no precarga ${asset}`);
   for (const asset of ['00_cielo_atardecer.webp', '01_ciudad_lejana_franja.webp']) assert.ok(sw.includes(`assets/parallax/guadalajara_v584/${asset}`), `Service Worker no precarga ${asset}`);
-  for (const asset of ['canal_inundado_redisenio.webp', 'bosque_algas.webp', 'fosa_azul.webp']) {
-    assert.ok(sw.includes(`assets/scenes/underwater/v59/${asset}`), `Service Worker no precarga el fondo V59 ${asset}`);
+  // V58.8.42: el mar volvió a sus láminas (isla, ciudad hundida y abismo) más la arena del santuario.
+  for (const asset of ['01_marino_base_isla.webp', '02_marino_base_ciudad.webp', '03_marino_base_abismo.webp', '04_santuario_poseidon.webp']) {
+    assert.ok(sw.includes(`assets/parallax/marino/abyss_v7/${asset}`), `Service Worker no precarga la lámina del mar ${asset}`);
   }
   for (const asset of T.assetsOf(scenes)) assert.ok(fs.existsSync(path.join(ROOT, asset)), `falta asset ${asset}`);
   assert.equal(T.SOURCE.status, 'adapted_from_chat_script');

@@ -747,12 +747,19 @@
       const i = sc.index, scope = 't' + i, rng = U.makeRng(U.hashSeed(seed, 'secreto', i));
       // La grieta va en la cornisa seca más cercana al punto marcado, en un hueco libre (sin obstáculo ni puerta).
       const dist = (p) => Math.hypot(U.clamp(Z.entry.x, p.x1, p.x2) - Z.entry.x, p.y - Z.entry.y);
-      const near = W.platforms.filter((p) => p.region === 'main' && p.scene === i && p.kind === 'floor' && !p.underwater &&
-        !p.transition && !p.start && !p.exit && !p.mid && p.w >= 90).sort((a, b) => dist(a) - dist(b))[0] || (Z.id==='santuario'&&sc.startPlatform.shore?sc.startPlatform:null);
+      const cands = W.platforms.filter((p) => p.region === 'main' && p.scene === i && p.kind === 'floor' && !p.underwater &&
+        !p.transition && !p.start && !p.exit && !p.mid && p.w >= 90).sort((a, b) => dist(a) - dist(b));
+      const spotsOn = (pl) => {
+        const out = [];
+        for (let x = pl.x1 + 38; x <= pl.x2 - 38; x += 6)
+          if (x - 30 >= pl.x1 + 8 && x + 30 <= pl.x2 - 8 && pl.occupied.every(([o1, o2]) => x + 30 <= o1 || x - 30 >= o2)) out.push(x);
+        return out;
+      };
+      // V58.8.42: la cornisa más cercana con un hueco libre (si la más cercana ya tiene la trampilla de la zona
+      // escondida, antes la grieta caía encima de esa puerta).
+      let near = cands.find((p) => spotsOn(p).length) || cands[0] || (Z.id==='santuario'&&sc.startPlatform.shore?sc.startPlatform:null);
       if (!near) continue;
-      const free = (x) => x - 30 >= near.x1 + 8 && x + 30 <= near.x2 - 8 && near.occupied.every(([o1, o2]) => x + 30 <= o1 || x - 30 >= o2);
-      const spots = [];
-      for (let x = near.x1 + 38; x <= near.x2 - 38; x += 6) if (free(x)) spots.push(x);
+      const spots = spotsOn(near);
       const doorX = spots.length ? spots.sort((a, b) => Math.abs(a - Z.entry.x) - Math.abs(b - Z.entry.x))[0] : near.shore ? near.x2-40 : (near.x1 + near.x2) / 2;
       reserve(near, doorX - 30, doorX + 30);
       // Al salir se regresa a la misma cornisa, a un paso de la grieta (sin quedar encima de ella).

@@ -954,3 +954,74 @@ la misión 1.
   - Una captura con cada pieza cercana.
   - Los 23 tramos sin errores ni archivos faltantes.
   - El precache completo: 316 rutas, ninguna falta.
+
+# V58.8.42 · El mar vuelve a sus escenarios y Sofía maneja la moto azul
+
+## 1. El mar (misión 3) con la isla, la ciudad hundida y el abismo
+Las tres imágenes que mandaste ya estaban en el proyecto, idénticas byte por byte: carpeta
+`assets/parallax/marino/abyss_v7`. El menú las usa como portada de la misión. Se usaron como niveles hasta la V58.9;
+la compilación «Santuario de Poseidón» (V58.8.23) las cambió por el canal inundado, el bosque de algas y la fosa azul.
+Ahora vuelven:
+- **Un tramo por imagen**: **La isla** (cascadas, escaleras, puente de cuerda, mirador y palmeras), **La ciudad
+  hundida** (la orilla, el mar abierto, la casa-piña con sus puentes de coral y las cúpulas) y **El abismo** (la
+  estatua de Poseidón, columnas, los barcos hundidos con su cadena, cuevas y arrecifes). Se apilan sin cortes: la isla
+  baja al agua y la estatua sigue de una imagen a la otra.
+- **El trazado original** de esas imágenes (V58.1–V58.9), repartido por tramo:
+  - Repisas, las 17 escaleras de piedra y el puente de cuerda.
+  - Las dos tirolesas (del mirador a las palmeras y de la repisa baja a la roca grande) y la liana.
+  - La roca grande y la meseta son sólidas, con sus dos brechas.
+  - Carriles de nado y estelas de cristales.
+  - Antes de usarlo, lo comprobé encima de cada imagen.
+- **La isla se camina** (sin agua): cangrejos y el niño de las piedras. El mar empieza en la orilla de la roca grande.
+  - El tramo 2 empieza sobre esa roca.
+  - El tramo 3 empieza en el pedestal del tridente. El hombro de Poseidón quedaba a 14 px del borde y el juego creía
+    que Sofía seguía en el tramo 2.
+- **Poseidón sigue en su arena**: al fondo del abismo va el santuario de la compilación V58.8.23, recortado al tamaño
+  de estas imágenes. Una bruma oscura une el arrecife con la arena.
+- **Textos**: el HUD, los objetivos, la historia, los contratos y la presentación del jefe dicen «La isla», «La ciudad
+  hundida» y «El abismo».
+- **Corrección**: en la isla, la grieta del santuario secreto caía encima de la trampilla de la zona escondida (dos
+  puertas en el mismo punto). Ahora va a la cornisa libre más cercana.
+- **Rendimiento**: el plancton y las burbujas van solo en el agua clara bajo la superficie, pintados a media
+  resolución. Medido en un teléfono simulado sin aceleración gráfica, frente a la versión anterior:
+  - La isla: 12–14 ms (antes, el canal: 19 ms).
+  - El abismo: 11–13 ms (antes, la fosa: 14 ms).
+  - La ciudad hundida junto a la superficie: unos 22 ms (antes, el bosque: 15–16 ms). La diferencia viene de que ahí
+    se ve la superficie del mar y el bosque nunca la mostraba. Con aceleración gráfica (la mayoría de los teléfonos) es
+    mínima, y la calidad automática se ajusta sola si hace falta.
+
+## 2. Sofía en la moto azul (La Calzada): 21 poses
+La hoja que mandaste trae 21 poses (no 20).
+- **Recorte**: quité el fondo naranja y también el filo naranja que la hoja trae pegado a cada figura. Los huecos entre
+  los rayos de las llantas quedaron transparentes, el rin dorado se conserva y las chispas y el humo también.
+- **Alineación**: las poses van en un atlas, alineadas por sus llantas, para que la moto no brinque al cambiar de
+  pose. Medí cada llanta sobre su arco de abajo; los rines tienen unos 7 rayos atrás y 8 adelante.
+- **Cuándo sale cada pose**:
+  - Arranque quemando llanta, con humo.
+  - Manejo normal, animado.
+  - A toda velocidad, con llantas barridas.
+  - El nitro arranca en caballito y sigue con el barrido fuerte.
+  - Giro hacia el carril de abajo.
+  - Bamboleo.
+  - Golpe con chispas y luego cara de dolor.
+  - En el aire.
+  - El gran salto final a la presa, en caballito.
+  - Al perder, la moto se cae.
+- **Llantas**: siguen girando en las poses de lado; en las barridas solo queda la estela de giro.
+- **Golpe**: el destello de daño ahora es una silueta roja de la pose, no el óvalo rojo de antes.
+- **Gatas**: Luna y Morita van en la cola de la moto.
+- **Cinemática**: «El vuelo» usa la misma pose de caballito que el salto final del juego.
+- **Pose sin usar**: la pose de frente que gira a la izquierda iría contra el sentido de la carrera.
+
+**QA**
+- **Node:** 178/178. Pruebas nuevas o renovadas:
+  - El mar: imágenes y medidas, trazado por tramo, la isla sin agua, la arena, que cada inicio quede en su tramo y que
+    dos puertas no se encimen.
+  - Un robot juega el mar completo en fácil, normal y difícil: baja la isla, bucea, vence a Poseidón y abre la
+    escotilla (en unos 70 s de juego).
+  - La moto: datos de las 21 poses y sus llantas, y qué pose va en cada estado.
+- **Chromium:**
+  - Capturas de la isla, la ciudad hundida, el abismo, la arena y las uniones entre imágenes.
+  - La Calzada completa en horizontal y vertical, sin errores.
+  - Cada pose de la moto en su estado y la cinemática del vuelo.
+  - Los 23 tramos sin errores ni archivos faltantes; el precache completo (305 archivos).

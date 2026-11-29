@@ -44,7 +44,9 @@ for (const [missionIndex, mission] of N.LEVELS.MISSIONS.entries()) {
           if (mission.id === 'parafalls') assert.ok(f.kind === 'guardian' && f.plat.guardianPost && !f.plat.start && !f.plat.exit);
         }
         for (let tick = 0; tick < 36; tick++) G.step(1/60,input());
-        if(mission.id==='submarino'&&sector>0){assert.ok(G.P.water&&G.P.submerged);assert.equal(G.P.ground,null);}else assert.equal(G.P.ground,surface);
+        // V58.8.42: en el mar, el inicio sobre una repisa sumergida (el abismo) se nada; en seco (la isla y la roca grande
+        // junto al agua) se pisa.
+        if(mission.id==='submarino'&&scene.startPlatform.underwater){assert.ok(G.P.water&&G.P.submerged);assert.equal(G.P.ground,null);}else assert.equal(G.P.ground,surface);
       }
     });
   }
@@ -62,14 +64,21 @@ test('cinco cinemáticas terminan en el checkpoint de su propia misión y usan a
 });
 
 test('Submarino empieza en seco, permite caminar al borde y equipa el buceo al entrar al mar', () => {
+  // V58.8.42: la misión empieza arriba de la isla (en seco); el tramo 2 empieza en la roca grande, junto al agua.
   const G=N.Game.createGame({});
   G.newRun({mission:2});
-  const W=G.world, p=G.P, cp=G.checkpoint, z=W.waters.find(w=>w.sea);
-  assert.ok(cp.plat.shore && !p.water && cp.plat.y < z.y);
+  const W=G.world, p=G.P, cp=G.checkpoint, z=W.waters.find(w=>w.sea&&!w.room&&(w.region||'main')==='main');
+  assert.ok(!p.water && cp.plat.y < z.y && cp.scene === 0);
   for(let n=0;n<120;n++)G.step(1/60,input());
   assert.equal(p.ground,cp.plat);assert.ok(!p.water);
-  for(let n=0;n<300 && !p.submerged;n++)G.step(1/60,input({right:true,downHeld:true}));
-  assert.equal(p.water,z);assert.ok(p.submerged);assert.ok(p.x > cp.plat.x2 - 12);
+  const H=N.Game.createGame({});
+  H.newRun({mission:2,startTramo:1,practice:true});
+  const q=H.P, rock=H.checkpoint.plat, sea=H.world.waters.find(w=>w.sea&&!w.room&&(w.region||'main')==='main');
+  assert.ok(!q.water && rock.y < sea.y && H.checkpoint.scene === 1, 'la roca grande queda sobre el agua');
+  for(let n=0;n<120;n++)H.step(1/60,input());
+  assert.equal(q.ground,rock);
+  for(let n=0;n<400 && !q.submerged;n++)H.step(1/60,input({left:true,downHeld:true}));
+  assert.equal(q.water,sea);assert.ok(q.submerged);assert.ok(q.x < rock.x1 + 12);
 });
 
 test('el guardián de bloques patrulla, avisa y solo causa contacto al cargar en su propia sala', () => {

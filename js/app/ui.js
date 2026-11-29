@@ -48,9 +48,9 @@
         ]
       },
       poseidon: {
-        kind: 'poseidon', saveIndex: 2, stage: 'TRAMO 3 · LA FOSA AZUL', boss: 'JEFE FINAL · POSEIDÓN, REY DEL MAR',
+        kind: 'poseidon', saveIndex: 2, stage: 'TRAMO 3 · EL ABISMO', boss: 'JEFE FINAL · POSEIDÓN, REY DEL MAR',
         scenes: [
-          { tag: 'UN RESPLANDOR EN LA FOSA', word: '…', title: 'EL MAR SE QUEDA EN SILENCIO', text: 'Tras bajar desde la isla y cruzar el bosque de algas, Sofía llega a la parte más oscura del abismo. El agua empieza a vibrar frente a la escotilla.', cue: 'LAS BURBUJAS GIRAN HACIA EL FONDO.' },
+          { tag: 'UN RESPLANDOR EN EL ABISMO', word: '…', title: 'EL MAR SE QUEDA EN SILENCIO', text: 'Tras bajar desde la isla y cruzar la ciudad hundida, Sofía pasa junto a la estatua de Poseidón y llega al santuario del fondo. El agua empieza a vibrar frente a la escotilla.', cue: 'LAS BURBUJAS GIRAN HACIA EL FONDO.' },
           { tag: 'EL GUARDIÁN DEL ABISMO', word: '¡GLUUM!', title: 'POSEIDÓN APARECE', text: 'Una figura enorme emerge con su tridente y cierra el paso. Poseidón custodia la salida del fondo marino y no piensa dejarla pasar sin luchar.', cue: 'TRIDENTE EN ALTO = ATAQUE IMPULSIVO.' },
           { tag: 'PLAN DE BATALLA', word: '¡ESQUIVA!', title: 'GOLPEA TRAS SU CARGA', text: 'Espera su avance, aléjate del tridente y contraataca cuando termine su embestida. Si lo mareas, aprovecha para seguir golpeando antes de buscar la escotilla.', cue: 'AVISO → ESQUIVA → CONTRAATAQUE' }
         ]
@@ -70,7 +70,7 @@
     const hudCache = {};
     // V58.8.38: la tarjeta, la portada y el HUD usan el mismo nombre de cada mundo; cada texto dice el objetivo y el jefe.
     const worldNames = {escuela:'LA ESCUELA',guadalajara:'GUADALAJARA',calzada:'LA CALZADA',submarino:'EL SUBMARINO',espacial:'EL ESPACIO',parafalls:'CASCADAS DEL CIELO'};
-    const worldDescriptions = {escuela:'La campana sonó. Baja por la escuela y alcanza la Ruta 6.',guadalajara:'Del centro a la Plaza de las Jacarandas: cruza la ciudad y alcanza la Ruta 6.',calzada:'Sofía arranca la moto de su mamá en el Parque Agua Azul, vence al Maestro y a la Señora de la Cuchara y derriba el tráiler blindado.',submarino:'Regresa a la isla, cruza el bosque de algas y desciende a la fosa de Poseidón.',espacial:'Cruza la Luna hueca y vence al Emperador Marciano para volver a la Tierra.',parafalls:'Parafalls: cruza el portal en versión cúbica y libera a los guardianes de las cascadas.'};
+    const worldDescriptions = {escuela:'La campana sonó. Baja por la escuela y alcanza la Ruta 6.',guadalajara:'Del centro a la Plaza de las Jacarandas: cruza la ciudad y alcanza la Ruta 6.',calzada:'Sofía arranca la moto de su mamá en el Parque Agua Azul, vence al Maestro y a la Señora de la Cuchara y derriba el tráiler blindado.',submarino:'Baja por la isla, bucea por la ciudad hundida y desciende al abismo de Poseidón.',espacial:'Cruza la Luna hueca y vence al Emperador Marciano para volver a la Tierra.',parafalls:'Parafalls: cruza el portal en versión cúbica y libera a los guardianes de las cascadas.'};
 
     function show(id) {
       activePanel = id || null;
@@ -180,14 +180,15 @@
       else if(G.room&&G.room.schoolName){set('hudTramo',G.room.schoolName);const idx=G.room.schoolObjective;set('objective',idx===null||G.run.items.includes(idx)?'OBJETIVO RECUPERADO · BUSCA LA SALIDA':'RECUPERA '+(NS.STORY.ITEMS[idx]?.name||'EL OBJETO'));}
       else if(G.room && G.room.theme === 'gruta') { set('hudTramo','GRUTA DE LAS CASCADAS'); set('objective','BUSCA LA SALIDA ENTRE LAS REPISAS'); }
       else if(theme==='submarino'){
-        const marineStages = ['ISLA DEL CANAL', 'BOSQUE DE ALGAS', 'FOSA AZUL'];
+        const marineStages = ['LA ISLA', 'LA CIUDAD HUNDIDA', 'EL ABISMO'];
         const stage = marineStages[Math.max(0, Math.min(marineStages.length - 1, G.tramo))];
         const close=boss&&Math.abs(P.y-boss.y)<G.view.h*.72;
-        const onIsland = G.tramo === 0 && !P.water;
-        set('hudTramo',(onIsland?'ISLA · ':'MAR · ')+stage);
-        if (G.tramo === 0) set('objective', onIsland ? 'BAJA DESDE LA ISLA HACIA EL CANAL' : 'DESCIENDE HASTA EL BOSQUE DE ALGAS');
-        else if (G.tramo === 1) set('objective', close ? 'JEFE: '+boss.bossName : 'ATRAVIESA EL BOSQUE DE ALGAS');
-        else set('objective', showBoss ? 'VENCE A POSEIDÓN · ESCOTILLA SELLADA' : close ? 'JEFE: '+boss.bossName : boss ? 'ENCUENTRA A POSEIDÓN EN LA FOSA' : 'LOCALIZA LA ESCOTILLA ABIERTA');
+        // V58.8.42: la isla se camina y desde la roca grande se bucea (ciudad hundida y abismo).
+        const dry = !P.water;
+        set('hudTramo',(G.tramo === 0 ? 'ISLA · ' : 'MAR · ')+stage);
+        if (G.tramo === 0) set('objective', 'BAJA POR LA ISLA HASTA EL MAR');
+        else if (G.tramo === 1) set('objective', close ? 'JEFE: '+boss.bossName : dry ? 'SALTA AL AGUA DESDE LA ROCA GRANDE' : 'BUCEA POR LA CIUDAD HUNDIDA');
+        else set('objective', showBoss ? 'VENCE A POSEIDÓN · ESCOTILLA SELLADA' : close ? 'JEFE: '+boss.bossName : boss ? 'BAJA AL SANTUARIO DE POSEIDÓN' : 'LOCALIZA LA ESCOTILLA ABIERTA');
       } else if(G.world.schoolMission&&!G.room){
         const sc=G.world.scenes[G.tramo],names=['AZOTEAS Y AULAS','PATIO ESCOLAR','CONSERJERÍA'],atExit=P.y>G.world.bounds.streetY-210;
         set('hudTramo','0'+(G.tramo+1)+' · '+names[G.tramo]);

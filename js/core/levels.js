@@ -673,48 +673,128 @@
     anden_tren_ligero:    { pieces: ['vehicle', 'belt', 'zip', 'bounce'], vehicle: 'tren' },
     plaza_jacarandas:     { pieces: ['zip', 'crumble', 'belt', 'vehicle', 'bounce'], vehicle: 'camion' }
   };
-  /* ============ V59 · Canal inundado → bosque de algas → fosa azul ============
-     Tres fondos WebP verticales de 768 × 1152 px, apilados sin reescalar ni repetir arquitectura. El mapa usa las
-     mismas coordenadas de píxel y una ruta submarina continua: repisas laterales y arco del canal; salientes de roca
-     del bosque; repisas de ambos bordes y arena final de la fosa. Todo el trayecto está bajo el agua; el jugador nada
-     desde el comienzo. Las colisiones pintadas se mantienen fuera del dibujo y se ocultan al renderizar.
-     Coordenadas en px de las ilustraciones; y = línea de los pies. */
+  /* ============ V58.8.42 · El mar vuelve a sus escenarios: la isla → la ciudad hundida → el abismo ============
+     Las tres láminas de 971 × 976 px de la portada de la misión (carpeta abyss_v7) se apilan sin reescalar ni cortar:
+     · la isla: cascadas, escaleras de piedra, puente de cuerda, mirador y palmeras (se camina);
+     · la ciudad hundida: la orilla, el mar abierto, la meseta de la casa-piña con sus puentes y las cúpulas del fondo;
+     · el abismo: la estatua de Poseidón, columnas, los barcos hundidos con su cadena, cuevas y arrecifes.
+     La isla baja al agua y la estatua sigue de una lámina a la otra sin corte. El trazado es el original de V58.1–V58.9,
+     hecho sobre estas mismas láminas (repisas, escaleras, puente de cuerda, tirolesas, liana, relieve sólido, brechas y
+     carriles de nado), repartido en un tramo por lámina. Del agua junto a la roca grande hacia abajo, se nada. Al fondo
+     del abismo sigue el santuario de Poseidón (la arena del jefe), recortado al ancho de estas láminas.
+     Coordenadas en px del arte; y = línea de los pies. El mapa usa MARINE_PX unidades por px (× 0,82 en el mundo). */
   const MARINE_PX = 2.1;
   const MARINE_ART = Object.freeze({
-    // El canal está a 1536×2304 nativos (2×); bosque y fosa siguen a 768×1152, normalizados por el renderer.
-    dir: 'assets/scenes/underwater/v59/', width: 768, height: 3456, px: MARINE_PX,
-    pages: ['canal_inundado_redisenio.webp', 'bosque_algas.webp', 'fosa_azul.webp'], pageH: 1152
+    dir: 'assets/parallax/marino/abyss_v7/', width: 971, height: 2928, px: MARINE_PX,
+    pages: ['01_marino_base_isla.webp', '02_marino_base_ciudad.webp', '03_marino_base_abismo.webp'], pageH: 976
+  });
+  /* Arena de Poseidón: 4.ª lámina, el santuario de la compilación V58.8.23 (filas 760–2304 de su original de
+     1536 × 2304, llevado a 971 × 976 para que mida lo mismo que las otras). Coordenadas en px de esa lámina. */
+  const MARINE_SANCTUARY = Object.freeze({
+    page: '04_santuario_poseidon.webp', floor: [76, 895],
+    arena: Object.freeze({ x1: 114, x2: 857, top: 360, bottom: 885, entryY: 240 })
   });
   const MARINE_TRACE = {
-    shore: { file: 'assets/cinematica/llegadas/isla_canal.webp', width: 971, height: 417,
-      left: 154, right: 575, landing: 300, floor: 272, freeboard: 94 },
-    // [x1, x2, y, opciones]
+    // [x1, x2, y, opciones] · `tramoStart`/`tramoExit`: inicio y salida del tramo de esa lámina (ver marineSceneTrace).
     surfaces: [
-      [75, 165, 224, { start: true, startX: 90 }],                // cornisa de inicio sobre el arco izquierdo
-      [0, 190, 346],                                              // repisa corrida del muro izquierdo
-      [0, 205, 625],                                              // saliente coralino izquierdo
-      [645, 768, 814],                                            // cornisa visible de la ruina derecha
-      [210, 510, 1080, { mid: true, midX: 360 }],                 // transición al bosque de algas
-      [0, 225, 1280], [520, 768, 1465],                           // salientes del bosque, lado a lado
-      [0, 230, 1660], [520, 768, 1845],                           // ruta alternante entre frondas
-      [0, 240, 2050], [265, 520, 2260],                           // salida inferior del bosque
-      [0, 218, 2420], [548, 768, 2600],                           // cornisas de la fosa
-      [0, 220, 2790], [540, 768, 2980],
-      [0, 225, 3180], [185, 590, 3380, { exit: true }]            // arena final y salida de la misión
+      [135, 600, 270, { start: true, startX: 215 }],   // sendero de la cima y mirador
+      [0, 135, 292],      // sendero izquierdo
+      [255, 448, 440],    // repisa al pie de la escalera
+      [452, 722, 497],    // repisa derecha alta
+      [0, 105, 500],      // repisa de las flores
+      [182, 482, 638, { mid: true, midX: 300 }],   // repisa media (entrada del puente de cuerda): parada intermedia
+      [706, 950, 668],    // repisa de las palmeras
+      [448, 690, 712],    // repisa sobre la cueva
+      [112, 212, 718],    // roca de la cascada
+      [100, 200, 795],    // repisa baja de la cascada
+      [280, 480, 808],    // repisa baja izquierda
+      [550, 722, 896],    // peldaños de roca hacia el mar
+      [685, 808, 958, { tramoExit: true }],          // último peldaño de la isla: salida del tramo 1
+      [770, 932, 1012],
+      [616, 696, 1045],   // roca del hongo naranja
+      [700, 900, 1073, { tramoStart: true, startX: 760 }],   // roca grande junto al agua: inicio del tramo 2
+      [45, 100, 1004],    // rocas de la orilla, junto a la cascada
+      [140, 215, 999],
+      // Ciudad hundida (bajo el fondo del mar)
+      [250, 372, 1770, { mid: true, midX: 300 }],   // repisa bajo la meseta: parada intermedia
+      [88, 200, 1800, { tramoExit: true }],          // arco en ruinas: salida del tramo 2
+      [40, 82, 1845],     // columna rota
+      [0, 100, 1962],     // repisa de los peces
+      [125, 258, 1966],   // hombro de Poseidón
+      // pedestal del tridente: inicio del tramo 3 (el hombro queda a 14 px del borde de la lámina: parada ahí, el centro
+      // de Sofía seguiría en el tramo 2 y el juego le devolvería su objetivo)
+      [110, 216, 2045, { tramoStart: true, startX: 163 }],
+      [410, 470, 2050],   // capitel
+      [688, 758, 2032],   // proa del barco
+      [758, 845, 2055],   // cubierta del barco
+      [862, 971, 2022],   // techo de la cabina
+      [800, 971, 2136],   // repisa bajo el barco
+      [0, 200, 2165],     // repisa alta izquierda
+      [200, 300, 2188],   // sendero de piedra
+      [300, 420, 2218],
+      [470, 570, 2177],   // repisa de la columna
+      [592, 760, 2181],   // roca flotante central
+      [470, 700, 2310, { mid: true, midX: 585 }],   // repisa larga: parada intermedia
+      [228, 296, 2264],   // capitel de la cueva
+      [0, 470, 2392],     // piso de la cueva izquierda
+      [830, 971, 2334],   // repisa de los corales
+      [680, 830, 2386],   // fin de la cadena
+      [640, 760, 2434],   // repisa pequeña
+      [620, 800, 2515],   // repisa derecha baja
+      [800, 971, 2500],   // repisa de los hongos
+      [0, 400, 2628],     // repisa del barco hundido
+      [400, 500, 2650],   // repisa del cofre
+      [298, 490, 2688],   // escalones del arrecife
+      [115, 332, 2758],
+      [520, 630, 2750],   // roca media
+      [722, 900, 2766],   // piso de la cueva derecha
+      [540, 792, 2826],   // arrecife del fondo (de aquí se baja al santuario)
+      [470, 540, 2848]
     ],
-    // El recorrido entero es acuático; las superficies son apoyos de roca visibles, no plataformas flotantes.
-    sea: { y: -60, toStreet: true },
-    swimLanes: [[310, 180, 650], [520, 170, 610], [740, 180, 670], [960, 150, 620],
-      [1300, 180, 650], [1530, 180, 650], [1770, 170, 670], [2010, 160, 640], [2200, 180, 650],
-      [2470, 170, 650], [2700, 170, 650], [2910, 170, 650], [3140, 170, 650], [3310, 170, 650]],
-    // Trazos de cristales guían los tramos de nado libre sin bloquear el paso por arcos ni paredes.
+    // Escaleras de piedra de la isla (peldaños: se bajan caminando).
+    stairs: [
+      [210, 240, 333], [211, 262, 347], [215, 280, 363], [231, 296, 377], [244, 311, 392], [260, 327, 406], [270, 342, 421],
+      [427, 485, 727], [411, 470, 742], [399, 460, 756], [389, 450, 769], [376, 442, 782],
+      [470, 514, 822], [485, 532, 836], [500, 551, 852], [520, 570, 866], [539, 589, 879]
+    ],
+    planks: [[482, 545, 650], [545, 655, 664], [655, 708, 656]],   // puente de cuerda (se baja con BAJAR)
+    // El mar es todo lo que queda bajo la isla: del agua junto a la roca grande hasta el santuario de Poseidón, donde
+    // está la escotilla de rescate (la salida). Solo la isla se camina; lo demás se nada.
+    sea: { y: 1155, toStreet: true },
+    // Brechas dibujadas en los puentes de la meseta (se bucea a través de ellas).
+    breaches: [[262, 312, 1636, 1690], [632, 688, 1664, 1690]],
+    // Carriles de nado de peces, tiburones y pulpos: [y, x1, x2] (libres de roca).
+    swimLanes: [[1230, 20, 620], [1360, 20, 540], [1470, 220, 560], [1580, 20, 560], [1760, 380, 960], [1900, 280, 680],
+      [2060, 480, 960], [2240, 20, 460], [2440, 300, 800], [2560, 20, 620], [2700, 620, 960], [2870, 20, 520]],
+    // V58.2: liana para columpiarse en la isla (de la repisa de las flores hacia abajo).
+    ropes: [{ x: 131.8, y: 347.9, len: 75.5, look: 'liana' }],
+    // Relieve sólido del mar (no se dibuja: es la roca y la meseta pintadas).
+    blocks: [
+      [700, 900, 1080, 1160], [640, 971, 1160, 1300], [560, 880, 1300, 1440],   // roca grande y su base sumergida
+      [0, 205, 1503, 1532],                                                       // repisa del arco
+      [200, 262, 1636, 1690], [312, 560, 1636, 1690],                             // meseta de la casa-piña
+      [560, 632, 1664, 1690], [688, 760, 1668, 1690],                             // puente de arco (brecha al medio)
+      [750, 870, 1668, 1690], [840, 971, 1614, 1640], [870, 971, 1664, 1690]       // repisa del caracol y de los hongos
+    ],
+    movers: [
+      { x1: 300, x2: 382, y: 1152, range: 120, vertical: 2, speed: 0.7, look: 'bote' }      // barca en la superficie
+    ],
+    zips: [
+      { x1: 600, y1: 229, x2: 905, y2: 636, look: 'cuerda' },     // del mirador a las palmeras
+      { x1: 472, y1: 767, x2: 720, y2: 1040, look: 'cuerda' }     // de la repisa baja a la roca grande
+    ],
+    // Estelas de cristales en el mar abierto: puntos de paso y cuántos cristales se reparten a lo largo.
     seaTrails: [
-      [[[210, 520], [360, 570], [515, 650], [420, 760], [300, 900]], 8],
-      [[[250, 1350], [430, 1490], [315, 1640], [480, 1790], [300, 1960], [420, 2160]], 10],
-      [[[250, 2470], [470, 2600], [300, 2760], [470, 2930], [300, 3110], [390, 3300]], 10]
+      [[[610, 1190], [520, 1262], [420, 1360], [330, 1480], [287, 1600]], 10],   // de la roca grande a la brecha izquierda
+      [[[940, 1470], [860, 1520], [760, 1560], [660, 1625]], 7],                  // bajo la roca, hacia la brecha del puente
+      [[[40, 1240], [180, 1290], [320, 1250], [470, 1300], [600, 1262]], 9],      // ola bajo la cascada
+      [[[215, 1590], [300, 1500], [385, 1468], [470, 1500], [555, 1590]], 7],     // arco sobre la casa-piña
+      [[[30, 1478], [180, 1478]], 3],                                             // sobre la repisa del arco
+      [[[70, 1572], [130, 1572]], 2]                                              // dentro del arco
     ],
-    exitX: 390
+    exitX: 666
   };
+
   /** Puntos repartidos a lo largo de una polilínea (por longitud). */
   function alongPath(pts, n) {
     const seg = [];
@@ -1174,56 +1254,80 @@
   });
 
   /* Niveles nuevos (misiones 3 y 4). storyIndex 16/17: su capítulo y letrero están en story.js. */
-  /* V59 · El mundo marino usa tres páginas verticales continuas (canal, bosque, fosa), sin sectores laterales. */
-  // `art: 'painted'`: las repisas visibles en las tres páginas definen las colisiones; no se duplican como tarimas.
-  const marineSceneTrace = ({ id, page, startY, endY, label, shore = false, finale = false }) => {
-    const cut = (q) => q[2] >= startY && q[2] <= endY;
-    const rows = MARINE_TRACE.surfaces.filter(cut).map((q) => [q[0], q[1], q[2] - startY, Object.assign({}, q[3] || {})]);
-    rows.forEach((r) => { delete r[3].start; delete r[3].startX; delete r[3].exit; });
-    if (rows.length) {
-      rows[0][3].start = true;
-      rows[0][3].startX = Math.round((rows[0][0] + rows[0][1]) / 2);
-      rows[rows.length - 1][3].exit = true;
+  /* V58.8.42 · El mundo marino: un tramo por lámina (isla, ciudad hundida, abismo), sin sectores laterales.
+     Cada tramo toma del trazado completo lo que cae en su lámina y lo lleva a sus coordenadas. Inicio: el del trazado
+     (la cima de la isla) o la repisa marcada `tramoStart`; salida: la marcada `tramoExit` o la más baja. El agua empieza
+     en la orilla de la roca grande (lámina 2) y sigue sin fondo hasta el santuario: la isla no lleva agua.
+     `art: 'painted'`: las repisas trazadas sobre el dibujo definen las colisiones y no se dibujan encima. */
+  const marineSceneTrace = ({ id, page, startY, endY, finale = false }) => {
+    const T0 = MARINE_TRACE, inP = (y) => y >= startY && y < endY, dy = (y) => y - startY, PH = MARINE_ART.pageH;
+    const rows = T0.surfaces.filter((q) => inP(q[2])).map((q) => [q[0], q[1], dy(q[2]), Object.assign({}, q[3] || {})]);
+    const start = rows.find((r) => r[3].start) || rows.find((r) => r[3].tramoStart) || rows[0];
+    const exit = rows.find((r) => r[3].tramoExit) || rows.reduce((a, r) => (r[2] > a[2] ? r : a), rows[0]);
+    for (const r of rows) {
+      delete r[3].tramoStart; delete r[3].tramoExit; delete r[3].exit;
+      if (r !== start) { delete r[3].start; delete r[3].startX; }
     }
-    const lanes = (MARINE_TRACE.swimLanes || []).filter((q) => q[0] >= startY && q[0] <= endY).map((q) => [q[0] - startY, q[1], q[2]]);
-    const trails = (MARINE_TRACE.seaTrails || []).map(([pts, n]) => [pts.filter((p) => p[1] >= startY && p[1] <= endY).map((p) => [p[0], p[1] - startY]), n]).filter(([pts]) => pts.length >= 2);
-    if (finale) {
-      delete rows[rows.length - 1][3].exit;
-      rows.push([60,708,1152+1080,{exit:true,noGems:true}]);
-    }
-    const A = { dir: MARINE_ART.dir, width: MARINE_ART.width, height: MARINE_ART.pageH*(finale?2:1), pageH: MARINE_ART.pageH, px: MARINE_ART.px, pages: finale?[page,'santuario_poseidon_v23.webp']:[page] };
+    start[3].start = true;
+    if (start[3].startX === undefined) start[3].startX = Math.round((start[0] + start[1]) / 2);
+    const SA = MARINE_SANCTUARY;
+    if (finale) rows.push([SA.floor[0], SA.floor[1], PH + SA.arena.bottom, { exit: true, noGems: true }]);   // piso de la arena
+    else exit[3].exit = true;
+    const lines = (list) => (list || []).filter((q) => inP(q[2])).map((q) => [q[0], q[1], dy(q[2])]);
+    const boxes = (list) => (list || []).filter((q) => inP(q[2])).map((q) => [q[0], q[1], dy(q[2]), dy(q[3])]);
+    const seaY = T0.sea.y, wet = seaY < endY, H = PH * (finale ? 2 : 1);
     const T = {
       surfaces: rows,
-      sea: finale ? { y: -60, toStreet: true } : { y: -60, y2: MARINE_ART.pageH },
-      swimLanes: lanes,
-      seaTrails: trails,
-      exitX: Math.round((rows[rows.length - 1][0] + rows[rows.length - 1][1]) / 2)
+      stairs: lines(T0.stairs),
+      planks: lines(T0.planks),
+      blocks: boxes(T0.blocks),
+      breaches: boxes(T0.breaches),
+      ropes: (T0.ropes || []).filter((r) => inP(r.y)).map((r) => Object.assign({}, r, { y: dy(r.y) }, r.base !== undefined ? { base: dy(r.base) } : {})),
+      movers: (T0.movers || []).filter((m) => inP(m.y)).map((m) => Object.assign({}, m, { y: dy(m.y) })),
+      // Una tirolesa pertenece al tramo donde empieza (la de la repisa baja termina en la roca grande, ya en la lámina 2).
+      zips: (T0.zips || []).filter((z) => inP(z.y1)).map((z) => Object.assign({}, z, { y1: dy(z.y1), y2: dy(z.y2) })),
+      swimLanes: (T0.swimLanes || []).filter((q) => inP(q[0])).map((q) => [dy(q[0]), q[1], q[2]]),
+      seaTrails: (T0.seaTrails || []).map(([pts, n]) => [pts.filter((p) => inP(p[1])).map((p) => [p[0], dy(p[1])]), n]).filter(([pts]) => pts.length >= 2),
+      exitX: finale ? Math.round((SA.floor[0] + SA.floor[1]) / 2) : Math.round((exit[0] + exit[1]) / 2)
     };
-    if (shore) T.shore = MARINE_TRACE.shore;
-    const map=buildPaintedMap(id,T,A);
-    if(finale) map.poseidonArena={x1:90*MARINE_PX,x2:678*MARINE_PX,top: (1152+665)*MARINE_PX,bottom:(1152+1080)*MARINE_PX,entryY:(1152+570)*MARINE_PX};
+    if (wet) T.sea = finale ? { y: Math.max(-60, dy(seaY)), toStreet: true } : { y: Math.max(-60, dy(seaY)), y2: PH };
+    const A = {
+      dir: MARINE_ART.dir, width: MARINE_ART.width, height: H, pageH: PH, px: MARINE_ART.px,
+      pages: finale ? [page, SA.page] : [page],
+      // Plancton y burbujas: franja de agua clara bajo la superficie (fracciones del alto del tramo). La isla no lleva y
+      // lo hondo tampoco: cubrir todo el mar costaba 7–16 ms por cuadro en un teléfono sin aceleración.
+      fxZone: !wet ? null : finale ? [0, 0.16] : [Math.max(0, dy(seaY)) / H, Math.max(0, dy(seaY)) / H + 0.26],
+      joinNext: !finale,                              // la lámina sigue sin corte en la del tramo siguiente
+      seams: finale ? [{ page: 1, color: '#081f4f' }] : null   // el arrecife del abismo se hunde en la oscuridad del santuario
+    };
+    const map = buildPaintedMap(id, T, A);
+    if (finale) {
+      const a = SA.arena;
+      map.poseidonArena = { x1: a.x1 * MARINE_PX, x2: a.x2 * MARINE_PX, top: (PH + a.top) * MARINE_PX, bottom: (PH + a.bottom) * MARINE_PX, entryY: (PH + a.entryY) * MARINE_PX };
+    }
     return map;
   };
-  const SUBMARINO_ISLA_MAP = marineSceneTrace({ id: 'submarino_isla', page: 'canal_inundado_redisenio.webp', startY: 0, endY: 1152, label: 'ISLA DEL CANAL', shore: true });
-  const SUBMARINO_BOSQUE_MAP = marineSceneTrace({ id: 'submarino_bosque', page: 'bosque_algas.webp', startY: 1152, endY: 2304, label: 'BOSQUE DE ALGAS' });
-  const SUBMARINO_FOSA_MAP = marineSceneTrace({ id: 'submarino_fosa', page: 'fosa_azul.webp', startY: 2304, endY: 3456, label: 'FOSA AZUL', finale: true });
+  const SUBMARINO_ISLA_MAP = marineSceneTrace({ id: 'submarino_isla', page: MARINE_ART.pages[0], startY: 0, endY: 976 });
+  const SUBMARINO_BOSQUE_MAP = marineSceneTrace({ id: 'submarino_bosque', page: MARINE_ART.pages[1], startY: 976, endY: 1952 });
+  const SUBMARINO_FOSA_MAP = marineSceneTrace({ id: 'submarino_fosa', page: MARINE_ART.pages[2], startY: 1952, endY: 2928, finale: true });
 
   const SUBMARINO_LEVEL_ISLA = {
-    id: 'submarino_isla', seamlessPainted: true, label: 'ISLA DEL CANAL', file: 'assets/scenes/underwater/v59/canal_inundado_redisenio.webp', map: SUBMARINO_ISLA_MAP, skin: 'stone_moss', isNew: true,
+    id: 'submarino_isla', seamlessPainted: true, label: 'LA ISLA', file: MARINE_ART.dir + MARINE_ART.pages[0], map: SUBMARINO_ISLA_MAP, skin: 'stone_moss', isNew: true,
     art: 'painted', stairsPainted: true,
     tint: 0x9fd8e6, wash: 0x0a2e48, shade: 0.12, theme: 'submarino', room: 'alcantarilla', storyIndex: 16, sideWidth: 0,
-    foes: ['crab', 'piranha', 'kid', 'pulpo', 'piranha'], obstacles: ['spark', 'crate'], foeBudget: 14, obstacleBudget: 2, sideFoes: 0,
+    // V58.8.42: la isla se camina (no hay agua): cangrejos y el niño de las piedras en las repisas secas.
+    foes: ['crab', 'kid', 'crab', 'kid'], obstacles: ['spark', 'crate'], foeBudget: 5, obstacleBudget: 2, sideFoes: 0,
     music: 12, secret: 'santuario'
   };
   const SUBMARINO_LEVEL_BOSQUE = {
-    id: 'submarino_bosque', seamlessPainted: true, label: 'BOSQUE DE ALGAS', file: 'assets/scenes/underwater/v59/bosque_algas.webp', map: SUBMARINO_BOSQUE_MAP, skin: 'stone_moss', isNew: true,
+    id: 'submarino_bosque', seamlessPainted: true, label: 'LA CIUDAD HUNDIDA', file: MARINE_ART.dir + MARINE_ART.pages[1], map: SUBMARINO_BOSQUE_MAP, skin: 'stone_moss', isNew: true,
     art: 'painted', stairsPainted: true,
     tint: 0x90d7db, wash: 0x083448, shade: 0.12, theme: 'submarino', room: 'alcantarilla', storyIndex: 21, sideWidth: 0,
     foes: ['piranha', 'kid', 'pulpo', 'shark', 'crab', 'piranha'], obstacles: ['spark', 'crate'], foeBudget: 16, obstacleBudget: 3, sideFoes: 0,
     music: 12
   };
   const SUBMARINO_LEVEL_FOSA = {
-    id: 'submarino_fosa', seamlessPainted: true, label: 'FOSA AZUL', file: 'assets/scenes/underwater/v59/fosa_azul.webp', map: SUBMARINO_FOSA_MAP, skin: 'stone_moss', isNew: true,
+    id: 'submarino_fosa', seamlessPainted: true, label: 'EL ABISMO', file: MARINE_ART.dir + MARINE_ART.pages[2], map: SUBMARINO_FOSA_MAP, skin: 'stone_moss', isNew: true,
     art: 'painted', stairsPainted: true,
     tint: 0x78bfd0, wash: 0x071d34, shade: 0.16, theme: 'submarino', room: 'alcantarilla', storyIndex: 22, sideWidth: 0,
     foes: ['pulpo', 'shark', 'piranha', 'kid', 'pulpo'], obstacles: ['spark', 'crate'], foeBudget: 12, obstacleBudget: 3, sideFoes: 0,
@@ -1320,6 +1424,6 @@
     PATIO_MAP, PASILLOS_MAP, NOCHE_MAP, CATEDRAL_MAP, BASILICA_MAP, TERMINAL_MAP, MERCADO_MAP, PARQUE_MAP, ANDEN_MAP, PLAZA_MAP,
     SUBMARINO_MAP, ESPACIAL_MAP, SUBMARINO_V54_MAP, ESPACIAL_V54_MAP, SUBMARINO_BASE_MAP, ESPACIAL_BASE_MAP,
     SUBMARINO_LEVEL, SUBMARINO_LEVEL_ISLA, SUBMARINO_LEVEL_BOSQUE, SUBMARINO_LEVEL_FOSA, SUBMARINO_ISLA_MAP, SUBMARINO_BOSQUE_MAP, SUBMARINO_FOSA_MAP, ESPACIAL_LEVEL, MISSIONS, LEVEL_SEQUENCE, SECRET_ROOMS, mirror, buildV58, V58_CFG, HAND,
-    MARINE_ART, MARINE_PX, buildMarineMap, LUNAR_ART, WATERFALL_MAPS, WATERFALL_LEVELS, PARAFALLS_DATA,
+    MARINE_ART, MARINE_PX, MARINE_SANCTUARY, buildMarineMap, LUNAR_ART, WATERFALL_MAPS, WATERFALL_LEVELS, PARAFALLS_DATA,
     buildPaintedMap, SCHOOL_ART, SCHOOL_MAPS };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

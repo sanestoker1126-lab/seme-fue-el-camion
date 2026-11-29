@@ -158,7 +158,7 @@
     { id: 'm5_templo', tag: 'RECUERDO · EL TEMPLO DEL FONDO DEL MAR', title: 'POSEIDÓN, REY DEL MAR', layout: 'dialogo',
       background: MAR + 'fondo_santuario.webp', fx: ['recuerdo', 'burbujas'], text: '',
       cast: [
-        // V58.8.30: arte nuevo de Poseidón (paquete «RECURSOS_CURADOS_V1»), el mismo con el que se pelea en la fosa.
+        // V58.8.30: arte nuevo de Poseidón (paquete «RECURSOS_CURADOS_V1»), el mismo con el que se pelea en el abismo.
         { name: 'POSEIDÓN', frames: seq('poseidon_rey', 6), x: 54, bottom: 8, scale: 2.6, float: true, entrance: 'enter-rise', loop: true,
           anim: [{ f: [0], ms: 1600 }, { f: [1, 2], fps: 5, ms: 800 }, { f: [3, 4], fps: 5, ms: 800 }, { f: [5], ms: 700 }] },
         { name: 'NIÑO BUZO', frames: [...['idle_01', 'idle_02', 'idle_03', 'idle_04', 'throw_prepare', 'throw_windup', 'throw_release', 'throw_projectile', 'throw_recovery'].map((n) => KID + n + '.webp')],
@@ -271,7 +271,8 @@
      «la moto de mi mamá»); el retén usa el panorama de Mi Macro Calzada (assets/calzada/fondos). Al final la moto
      salta la barranca y cae a la presa: la corriente la lleva a la isla donde empieza la misión 3 («¿Dónde estoy?»). */
   const BUS_SIDE = 'assets/vehicles/camion_frame_02.png';
-  const CZ = 'assets/calzada/', MOTO_RIDE = CZ + 'moto/moto_12.webp';
+  // V58.8.42: el vuelo sobre la barranca usa la pose de caballito de la moto azul (la misma que en el salto final del juego).
+  const CZ = 'assets/calzada/', MOTO_RIDE = CZ + 'moto/sofia_moto_azul_vuelo.webp';
   const panel = (n) => CZ + 'cine/moto_mama_' + String(n).padStart(2, '0') + '.webp';
   // Cada cuadro de la animación aportada se muestra completo (backgroundFit: 'contain').
   const CALZADA = [
@@ -324,7 +325,7 @@
   const CALZADA_FIN = [
     { id: 'czf_vuelo', tag: 'LA CALZADA · EL PUENTE DE LA BARRANCA', title: 'EL VUELO', layout: 'dialogo', text: '',
       background: MAR + 'fondo_costa.webp', fx: 'niebla',
-      cast: [{ name: 'SOFÍA EN LA MOTO', frames: [MOTO_RIDE], label: false, x: -20, bottom: 40, scale: 1.1, entrance: 'enter-left', anim: [{ f: [0], ms: 3400, to: 70, toB: 6 }, { f: [0], ms: 60000 }] }],
+      cast: [{ name: 'SOFÍA EN LA MOTO', frames: [MOTO_RIDE], label: false, x: -20, bottom: 40, scale: 0.95, entrance: 'enter-left', anim: [{ f: [0], ms: 3400, to: 70, toB: 6 }, { f: [0], ms: 60000 }] }],
       lines: [
         { who: 'NARRADOR', tone: 'narra', text: 'La moto de mamá vuela sobre la barranca… y cae al agua de la presa.' },
         { who: 'SOFÍA', tone: 'sofia', text: '¡Luna! ¡Morita! ¡No se suelten!' }

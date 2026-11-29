@@ -1,12 +1,13 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const {load,input}=require('./helpers'),N=load();
 function marine(difficulty='normal'){const G=N.Game.createGame({assist:{relaxed:true}});G.setView(844,390);G.newRun({mission:2,difficulty,seed:821});return G;}
-test('mar continuo, fosa original, arena propia y ausencia de amenazas secundarias',()=>{
+test('mar continuo, abismo original, arena propia y ausencia de amenazas secundarias',()=>{
  for(const diff of ['facil','normal','dificil']){
   const G=marine(diff),W=G.world,a=W.poseidonArena,b=W.foes.find(f=>f.id===a.bossId);
   assert.equal(W.scenes.length,3);assert.equal(W.waters.filter(z=>z.sea&&!z.room).length,1);
-  assert.deepEqual(W.scenes[2].map.worldArt.pages,['fosa_azul.webp','santuario_poseidon_v23.webp']);
-  assert.ok(fs.existsSync('assets/scenes/underwater/v59/santuario_poseidon_v23.webp'));
+  // V58.8.42: el abismo (la lámina original) y debajo la arena del santuario, recortada a 971 × 976.
+  assert.deepEqual(W.scenes[2].map.worldArt.pages,['03_marino_base_abismo.webp','04_santuario_poseidon.webp']);
+  assert.ok(fs.existsSync('assets/parallax/marino/abyss_v7/04_santuario_poseidon.webp'));
   assert.ok(!W.solids.some(s=>s.bottom&&s.kind==='bank'&&s.region==='main'));
   assert.equal(b.waterZone,W.waters[0]);assert.ok(b.y>a.top&&b.y<a.bottom);assert.ok(b.w>=92);
   assert.ok(W.foes.every(f=>f.region!=='main'||f.isBoss||f.y<a.entryY-90));

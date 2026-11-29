@@ -29,7 +29,10 @@ test('el suavizado ligero solo se aplica con condición y se restaura', () => {
   assert.match(src, /ctx\.globalAlpha = 1; ctx\.imageSmoothingQuality = q0;\s+if \(qScale < 0\.8\) return;/);
   assert.match(src, /lx\.clearRect\(0, 0, w, h\); lx\.imageSmoothingQuality = 'low';/);
   assert.match(src, /c\.clearRect\(0, 0, pw, ph\);\s+c\.imageSmoothingQuality = 'low';/);
-  assert.match(src, /if \(g\.soft\) ctx\.imageSmoothingQuality = 'low';\s+\/\/ V58\.8\.35: plancton/);
+  // V58.8.42: los mosaicos se pintan en el contexto que se les pase (el mar, en la capa de luz a media resolución).
+  assert.match(src, /if \(g\.soft\) c\.imageSmoothingQuality = 'low';\s+\/\/ V58\.8\.35: plancton/);
+  assert.match(src, /function drawDepthTiles\(g, G, sc, B, xx1, xx2, yy1, yy2, c = ctx\) \{/);
+  assert.match(src, /if \(lx\) blitLightRows\(yy1, yy2\);/);
   assert.match(src, /if \(g\.soft\) ctx\.imageSmoothingQuality = 'low';\s+\/\/ V58\.8\.35: ver SOFT_FX\s+ctx\.drawImage\(g\.canvas[^\n]+\n\s+ctx\.imageSmoothingQuality = q0;/);
   assert.match(src, /\* 1\.08 >= 0\.8\) ctx\.imageSmoothingQuality = 'low';\s+drawBandTiles\([^)]*\);\s+ctx\.imageSmoothingQuality = q0;/);
   // V58.8.39: blitCrop usa el bilineal solo cerca de 1:1 (0,7–1,6) y restaura la calidad al terminar.

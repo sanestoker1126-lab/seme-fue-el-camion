@@ -130,16 +130,9 @@ test('campaña: un perfil nuevo completa las cuatro misiones en modo relajado y 
     G.setView(1280, 720);
     G.newRun({ mission: i, difficulty: 'normal' });
     if(mission.id==='submarino'){
-      const a=G.world.poseidonArena,b=G.world.foes.find(f=>f.id===a.bossId),P=G.P,visited=new Set();
-      for(let i=0;i<20000&&G.state==='playing';i++){
-        const x=P.water?(P.y<a.entryY?0:b.dead?a.x:b.x-66):400;
-        const y=b.dead?a.bottom-50:P.y<a.entryY?a.entryY+100:b.y;
-        const dx=x-P.x,dy=y-P.y;
-        G.step(dt,input({right:dx>10,left:dx< -10,downHeld:!P.water||dy>12,upHeld:dy< -12,
-          kickPressed:!b.dead&&Math.abs(P.x-b.x)<120,dashPressed:!b.dead&&b.state==='dizzy'&&Math.abs(dx)<80&&Math.abs(dy)<55}));
-        visited.add(G.tramo);
-      }
-      assert.deepEqual([...visited],[0,1,2]);assert.ok(b.dead,'combate real antes de llegar a la salida');
+      // V58.8.42: la isla se baja caminando y el mar se nada por la ruta más corta (ver sea_route.js).
+      const {visited,boss}=require('./sea_route.js').playSea(G,input,dt);
+      assert.deepEqual(visited,[0,1,2]);assert.ok(boss.dead,'combate real antes de llegar a la salida');
     } else playRoute(G, routes[mission.id]);
     assert.equal(G.state, 'victory', mission.id);
     for (let frame = 0; frame < 155; frame++) G.step(dt, input());

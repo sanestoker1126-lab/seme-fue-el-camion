@@ -338,17 +338,16 @@
     ],
     above: '#2684d3', below: '#10384b'
   });
-  /* ---------- V59 · Mundo submarino de tres láminas ----------
-     Canal inundado, bosque de algas y fosa azul son páginas completas fijas al mundo. La geometría se traza sobre
-     el arte; las repisas visibles son la ruta física. Solo se reutilizan partículas transparentes V4, sin arquitectura.
-     La geometría (ancho, alto, px por unidad de mapa) viene del mapa (worldArt). */
+  /* ---------- V58.8.42 · El mar de tres láminas: la isla, la ciudad hundida y el abismo ----------
+     Páginas completas fijas al mundo (abyss_v7) con el trazado original encima; las repisas pintadas son la ruta
+     física. Ambiente: solo partículas transparentes (plancton y burbujas) y solo bajo el agua: cada tramo dice desde
+     dónde (`worldArt.fxFrom`; la isla no lleva). La geometría (ancho, alto, px por unidad) viene del mapa (worldArt). */
   const DEPTH_ART = {
     submarino: {
-      // Solo ambiente transparente (sin duplicar ruinas/corales ya pintados en V59); ambos efectos se limitan al canal.
       dir: PXD + 'marino/depth_v4/',
       fx: [
-        { f: 0.24, zone: [0, 1 / 3], tile: 520, soft: true, layers: [['layers/05_plancton_flotante.png', 0.5]] },
-        { f: 0.76, zone: [0, 1 / 3], tile: 680, soft: true, layers: [['layers/06_burbujas_ligeras.png', 0.42]] }
+        { f: 0.24, zone: [0, 1], tile: 520, soft: true, layers: [['layers/05_plancton_flotante.png', 0.5]] },
+        { f: 0.76, zone: [0, 1], tile: 680, soft: true, layers: [['layers/06_burbujas_ligeras.png', 0.42]] }
       ],
       above: '#438efa', below: '#093d7c'
     },
@@ -406,17 +405,18 @@
     return null;
   }
   /* Plano de ambiente en mosaico, solo dentro de su zona (fracciones del alto del tramo), con paralaje propio. */
-  function drawDepthTiles(g, G, sc, B, xx1, xx2, yy1, yy2) {
+  // `c`: contexto donde se pinta (V58.8.42: el mar pinta sus capas suaves en la capa de luz a media resolución).
+  function drawDepthTiles(g, G, sc, B, xx1, xx2, yy1, yy2, c = ctx) {
     const zy1 = sc.startY + sc.drawH * g.zone[0], zy2 = sc.startY + sc.drawH * g.zone[1];
     const y1 = Math.max(yy1, zy1), y2 = Math.min(yy2, zy2);
     if (y2 <= y1 || xx2 <= xx1) return;
     const tw = g.tile, th = tw * g.canvas.height / g.canvas.width;
     const ox = B.x1 + (G.cam.x - B.x1) * (1 - g.f), oy = zy1 + (G.cam.y - zy1) * (1 - g.f);
     const sx = xx1 - ((((xx1 - ox) % tw) + tw) % tw), sy = y1 - ((((y1 - oy) % th) + th) % th);
-    ctx.save(); ctx.beginPath(); ctx.rect(xx1, y1, xx2 - xx1, y2 - y1); ctx.clip();
-    if (g.soft) ctx.imageSmoothingQuality = 'low';   // V58.8.35: plancton/burbujas ampliados ×4 (ver SOFT_FX)
-    for (let y = sy; y < y2; y += th) for (let x = sx; x < xx2; x += tw) ctx.drawImage(g.canvas, x, y, tw + 0.5, th + 0.5);
-    ctx.restore();
+    c.save(); c.beginPath(); c.rect(xx1, y1, xx2 - xx1, y2 - y1); c.clip();
+    if (g.soft) c.imageSmoothingQuality = 'low';   // V58.8.35: plancton/burbujas ampliados ×4 (ver SOFT_FX)
+    for (let y = sy; y < y2; y += th) for (let x = sx; x < xx2; x += tw) c.drawImage(g.canvas, x, y, tw + 0.5, th + 0.5);
+    c.restore();
   }
   /* Grietas en la roca pintada (luna): pozo oscuro con bordes quebrados, brillo de cristal y polvo que cae. */
   function drawCracks(G, V, T) {
@@ -489,13 +489,27 @@
         g.addColorStop(0, hexA(cfg.below, 0)); g.addColorStop(1, hexA(cfg.below, 1));
         ctx.fillStyle = g; ctx.fillRect(V.x1, sc.endY - 90, V.x2 - V.x1, 90);
       }
-      const groups = ropt.depthFx === false || !cfg.fx.length ? null : depthFx(sc.theme, cfg);
+      // V58.8.42: unión entre dos láminas del mismo tramo que no continúan (el abismo y el santuario): bruma oscura.
+      for (const sm of A.seams || []) {
+        const yb = sc.startY + sm.page * dhPage;
+        if (yb < V.y1 - 160 || yb > V.y2 + 160) continue;
+        const g = ctx.createLinearGradient(0, yb - 120, 0, yb + 150);
+        g.addColorStop(0, hexA(sm.color, 0)); g.addColorStop(0.45, hexA(sm.color, 0.9)); g.addColorStop(1, hexA(sm.color, 0));
+        ctx.fillStyle = g; ctx.fillRect(V.x1, yb - 120, V.x2 - V.x1, 270);
+      }
+      const groups = ropt.depthFx === false || !cfg.fx.length || A.fxZone === null ? null : depthFx(sc.theme, cfg);
       if (groups && groups.length && qScale >= 0.78) {   // modo ligero: el arte solo (las capas de ambiente cuestan dibujo)
-        const v = G.view, xx1 = Math.max(V.x1, B.x1), xx2 = Math.min(V.x2, B.x2), yy1 = Math.max(V.y1, sc.startY), yy2 = Math.min(V.y2, sc.endY);
+        // V58.8.42: `fxZone` (fracciones del alto del tramo) limita el ambiente; en el mar, la franja clara bajo la superficie.
+        const fz = A.fxZone || [0, 1], v = G.view, xx1 = Math.max(V.x1, B.x1), xx2 = Math.min(V.x2, B.x2);
+        const yy1 = Math.max(V.y1, sc.startY + sc.drawH * fz[0]), yy2 = Math.min(V.y2, sc.startY + sc.drawH * fz[1]);
         const width = B.x2 - B.x1, vw = Math.min(width, v.w), vh = Math.min(sc.drawH, v.h);
         const xTravel = Math.max(0, width - vw), yTravel = Math.max(0, sc.drawH - vh);
         const xP = Math.max(0, Math.min(xTravel, G.cam.x - B.x1)), yP = Math.max(0, Math.min(yTravel, G.cam.y - sc.startY));
+        // V58.8.42: en el mar, plancton y burbujas (suaves) van a la capa de luz a media resolución y se componen una vez
+        // (pintados directo costaban 7–10 ms por cuadro en un teléfono sin aceleración; así, una cuarta parte).
+        let lx = null;
         for (const g of groups) {
+          if (g.tile && g.soft && sc.theme === 'submarino') { if (!lx) lx = lightLayer(); drawDepthTiles(g, G, sc, B, xx1, xx2, yy1, yy2, lx); continue; }
           if (g.tile) { drawDepthTiles(g, G, sc, B, xx1, xx2, yy1, yy2); continue; }
           const dw = xTravel * g.f + vw + 220, dh = yTravel * g.f + vh + 180;
           const dx = B.x1 + xP * (1 - g.f) - 110, dy = sc.startY + yP * (1 - g.f) - 90;
@@ -506,12 +520,14 @@
           ctx.drawImage(g.canvas, (x1 - dx) * iw / dw, (y1 - dy) * ih / dh, (x2 - x1) * iw / dw, (y2 - y1) * ih / dh, x1, y1, x2 - x1, y2 - y1);
           ctx.imageSmoothingQuality = q0;
         }
+        if (lx) blitLightRows(yy1, yy2);
       }
     }
     // Unión entre dos láminas apiladas (misión 1): bruma corta del color del cielo de la siguiente, sin corte seco.
     for (let i = 0; i + 1 < W.scenes.length; i++) {
       const a = W.scenes[i], b = W.scenes[i + 1], cb = depthCfg(b);
       if (!depthCfg(a) || !cb || Math.abs(a.endY - b.startY) > 1 || a.endY < V.y1 - 90 || a.endY > V.y2 + 60) continue;
+      if (a.map.worldArt.joinNext) continue;   // V58.8.42: el mar es una sola ilustración: sus láminas se unen sin corte
       const g = ctx.createLinearGradient(0, a.endY - 90, 0, a.endY + 50);
       g.addColorStop(0, hexA(cb.above, 0)); g.addColorStop(0.64, hexA(cb.above, 0.62)); g.addColorStop(1, hexA(cb.above, 0));
       ctx.fillStyle = g; ctx.fillRect(V.x1, a.endY - 90, V.x2 - V.x1, 140);
@@ -1656,6 +1672,15 @@
     lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, w, h); lx.imageSmoothingQuality = 'low';
     const M = ctx.getTransform(); lx.setTransform(M.a / 2, M.b / 2, M.c / 2, M.d / 2, M.e / 2, M.f / 2);
     return lx;
+  }
+  // Compone solo las filas de la capa que cubren la franja de mundo [y1, y2] (sin giro de cámara: el mar no se inclina).
+  function blitLightRows(y1, y2) {
+    const M = ctx.getTransform(), h = lightCv.height, w = lightCv.width;
+    let r0 = Math.floor((M.d * y1 + M.f) / 2) - 2, r1 = Math.ceil((M.d * y2 + M.f) / 2) + 2;
+    r0 = Math.max(0, Math.min(h, r0)); r1 = Math.max(0, Math.min(h, r1));
+    if (r1 <= r0) return;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(lightCv, 0, r0, w, r1 - r0, 0, r0 * 2, w * 2, (r1 - r0) * 2); ctx.restore();
   }
   // frac: parte de arriba del cuadro que tiene luz (la composición cuesta por píxel: no se compone lo vacío).
   function blitLight(frac = 1) {

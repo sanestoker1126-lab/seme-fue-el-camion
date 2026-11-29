@@ -59,9 +59,9 @@
       why: 'La Ruta 6 espera en la Plaza de las Jacarandas. Solo falta el Guardián… y las patrullas ya vienen.' },
     // MISIÓN 3 · EL SUBMARINO
     submarino_isla: { main: { type: 'cristales', n: 15 }, bonus: { type: 'secreto' }, mod: null,
-      why: 'La corriente te dejó en la isla. Junta cristales para encender las balizas del canal y bajar al mar.' },
+      why: 'La corriente te dejó en la isla. Junta cristales para encender las balizas y bajar al mar.' },
     submarino_bosque: { main: { type: 'caceria', n: 4 }, bonus: { type: 'intacto' }, mod: null,
-      why: 'Las pirañas del bosque de algas no dejan pasar. Ahuyenta a cuatro para abrir el camino a la fosa.' },
+      why: 'Las pirañas de la ciudad hundida no dejan pasar. Ahuyenta a cuatro para abrir el camino al abismo.' },
     submarino_fosa: { main: { type: 'jefe' }, bonus: { type: 'intacto' }, mod: null,
       why: 'Poseidón guarda la escotilla de rescate. Vence al rey del mar para salir.' },
     // MISIÓN 4 · EL ESPACIO

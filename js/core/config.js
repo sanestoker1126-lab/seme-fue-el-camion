@@ -6,8 +6,8 @@
   const NS = root.CAMION = root.CAMION || {};
 
   NS.CONFIG = {
-    version: '58.8.41',
-    build: 'v58-8-41-escuela-25d',
+    version: '58.8.42',
+    build: 'v58-8-42-mar-y-moto',
 
     sim: {
       fixedDt: 1 / 60,      // paso fijo de simulación (60 Hz), independiente de la tasa de refresco

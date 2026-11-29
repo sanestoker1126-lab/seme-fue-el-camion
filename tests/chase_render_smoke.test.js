@@ -49,22 +49,36 @@ test('La Calzada se dibuja de principio a fin (con jefes, saltos y final) sin er
 });
 
 test('llantas que giran: datos para cada cuadro, dentro del cuadro y del mismo tamaño en cada moto', () => {
-  const { MOTO_WHEELS, RIDER_WHEELS, MJEFE_WHEELS, MOTO } = NS.ChaseRender.WHEELS;
-  const pair = (W, name) => {
+  const { RIDER_WHEELS, MJEFE_WHEELS } = NS.ChaseRender.WHEELS;
+  const pair = (W, name, rMin = 24, rMax = 46) => {
     assert.equal(W.length, 2, name);
     const [rear, front] = W;
     assert.ok(rear[0] < front[0], name + ': la trasera va a la izquierda');
     assert.ok(Math.abs(rear[2] - front[2]) <= 4, name + ': llantas del mismo tamaño');
-    for (const w of W) assert.ok(w[2] >= 24 && w[2] <= 46 && w[0] - w[2] >= -3 && w[1] - w[2] >= 0, name + ': llanta dentro del cuadro');
+    for (const w of W) assert.ok(w[2] >= rMin && w[2] <= rMax && w[0] - w[2] >= -3 && w[1] - w[2] >= 0, name + ': llanta dentro del cuadro');
   };
-  for (const src of [MOTO.ride, MOTO.boost, MOTO.air]) {
-    const W = MOTO_WHEELS[src]; pair(W, src);
+  // V58.8.42 · Sofía en la moto azul (hoja de 21 poses): llantas de cada pose de lado, dentro de su celda.
+  const SM = NS.ChaseRender.SOFIA_MOTO, [CW, CH] = SM.cell, [aw, ah] = webpSize(SM.src);
+  assert.equal(SM.frames.length, 21);
+  assert.equal(SM.wheels.length, 21);
+  SM.frames.forEach(([x, y], i) => assert.ok(x >= 0 && y >= 0 && x + CW <= aw && y + CH <= ah, 'pose ' + i + ' dentro de la hoja'));
+  const ground = [1, 2, 3, 4, 6, 7, 8, 9, 16, 17, 19], bases = [];
+  SM.wheels.forEach((W, i) => {
+    if (!W) { assert.ok([10, 11, 12, 15, 20].includes(i), 'sin llantas solo de frente, con humo o en el choque: ' + i); return; }
+    pair(W, 'sofía ' + i, 16, 28);
     for (const w of W) {
-      const [, , , a1, a2, per] = w;
-      assert.ok(a1 >= 0 && a2 <= 180 && a2 - a1 >= per, src + ': la mitad limpia alcanza al menos un periodo de rayos');
-      assert.ok(per >= 30 && per <= 95, src + ': periodo de rayos plausible');
+      const [cx, cy, r, a1, a2, per] = w;
+      assert.ok(cx + r <= CW + 3 && cy + r <= CH + 3, 'sofía ' + i + ': llanta dentro de la celda');
+      assert.ok(a1 >= 0 && a2 <= 180 && a2 - a1 >= per && per >= 30 && per <= 95, 'sofía ' + i + ': rayos plausibles');
     }
-  }
+    if (ground.includes(i)) {
+      bases.push(W[1][0] - W[0][0]);
+      // apoyada en el suelo: el punto medio entre llantas cae en el ancla (no brinca al cambiar de pose)
+      assert.ok(Math.abs((W[0][0] + W[1][0]) / 2 - SM.anchor[0]) <= 1.5, 'sofía ' + i + ': centrada entre las llantas');
+      assert.ok(Math.abs(Math.max(W[0][1] + W[0][2], W[1][1] + W[1][2]) - SM.anchor[1]) <= 1.5, 'sofía ' + i + ': llantas sobre el suelo');
+    }
+  });
+  assert.ok(Math.max(...bases) - Math.min(...bases) <= 12, 'sofía: distancia entre ejes estable ' + Math.min(...bases) + '–' + Math.max(...bases));
   for (const rider of ['nino', 'maestro']) {
     for (const row of '1234') for (const col of '123') pair(RIDER_WHEELS[rider][row + col], rider + row + col);
     // Anclar por las llantas quita el corrimiento entre cuadros: los puntos de apoyo quedan a la misma distancia.
@@ -101,4 +115,23 @@ test('la Señora de la Cuchara: cuadros dentro de su hoja y llantas del scooter 
   });
   assert.ok(Math.max(...bases) - Math.min(...bases) <= 22, 'distancia entre ejes estable: ' + Math.min(...bases) + '–' + Math.max(...bases));
   assert.equal(SENORA_WHEELS[15][0][3], 0, 'en el aterrizaje la trasera (tapada por el polvo) no dibuja giro');
+});
+
+// V58.8.42 · Qué pose de Sofía va en cada momento de la persecución.
+test('Sofía en la moto: la pose sigue al estado (arranque, manejo, nitro, golpe, aire y choque)', () => {
+  const SM = NS.ChaseRender.SOFIA_MOTO, pose = NS.ChaseRender.sofiaPose, TU = NS.Chase.TUNE;
+  const P = (o = {}) => Object.assign({ v: TU.cruise, hurtT: 0, ramT: 0, wobbleT: 0, air: false, boostT: 0, tilt: 0, vz: 0 }, o);
+  const S = (o = {}) => Object.assign({ state: 'playing', t: 5, finale: null }, o);
+  assert.equal(pose(S({ t: 0.3 }), P(), 1), SM.burnout, 'arranca quemando llanta');
+  assert.ok(SM.ride.includes(pose(S(), P(), 1.23)), 'manejo normal');
+  assert.ok(SM.fast.includes(pose(S(), P({ v: TU.vMax }), 2)), 'a toda velocidad, llantas barridas');
+  assert.equal(pose(S(), P({ boostT: TU.boostTime - 0.05 }), 1), SM.wheelie[0], 'el nitro arranca en caballito');
+  assert.ok(SM.boost.includes(pose(S(), P({ boostT: 0.6 }), 1)), 'con nitro, barrido fuerte');
+  assert.equal(pose(S(), P({ air: true }), 1), SM.air);
+  assert.equal(pose(S(), P({ hurtT: 0.44 }), 1), SM.impact, 'golpe con chispas');
+  assert.equal(pose(S(), P({ hurtT: 0.1 }), 1), SM.hurt, 'después, cara de dolor');
+  assert.ok(SM.wobble.includes(pose(S(), P({ wobbleT: 0.5 }), 1)));
+  assert.equal(pose(S(), P({ tilt: 0.12 }), 1), SM.turnDown, 'gira hacia el carril de abajo');
+  assert.equal(pose(S({ state: 'lost' }), P(), 1), SM.crash, 'al perder, la moto se cae');
+  assert.equal(pose(S({ state: 'finale', finale: { splash: false } }), P({ air: true }), 1), SM.wheelie[1], 'gran salto en caballito');
 });

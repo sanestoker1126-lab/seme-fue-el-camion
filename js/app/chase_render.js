@@ -9,9 +9,20 @@
 (function (root) {
   'use strict';
   const NS = root.CAMION = root.CAMION || {};
-  const MOTO_DIR = 'assets/calzada/moto/';
-  const MOTO = { ride: MOTO_DIR + 'moto_12.webp', boost: MOTO_DIR + 'moto_11.webp', air: MOTO_DIR + 'moto_10.webp' };
-  const MOTO_BOX = { x: 77, y: 0, w: 277, h: 241 };   // píxeles opacos de Sofía en la moto dentro del cuadro de 354 × 251
+  /* V58.8.42 · Sofía en la moto azul: la hoja de 21 poses del autor (assets/calzada/moto/sofia_moto_azul.webp), recortada
+     del fondo naranja (sin el filo naranja del borde y con los huecos entre rayos transparentes). Celdas de 205 × 151
+     alineadas por las llantas: el punto medio entre ellas, sobre el suelo, cae en `anchor` (en el caballito, la trasera
+     más media distancia entre ejes; de frente y en el choque, el centro de abajo), así cambiar de pose no hace brincar la
+     moto. `ref`: px de la celda que mide la moto en el juego (TUNE.busLen; con 145 la distancia entre ejes queda igual
+     que con la moto anterior). Llantas por pose: [cx, cy, r, a1, a2, periodo de rayos] en px de la celda (medidas sobre
+     el arco de abajo de cada llanta; 7 rayos atrás y 8 adelante); null = sin giro (de frente, humo del arranque, choque).
+     Papeles: manejo 1–4 · rápido 7 y 5 (llantas barridas) · nitro 8–9 (barrido fuerte) · caballito 13–14 · arranque con
+     humo 15 · bamboleo 16–17 · golpe con chispas 18 · dolor 19 · choque 20 · en el aire 6 · al carril de abajo 12. */
+  const SOFIA_MOTO = Object.freeze({ src: 'assets/calzada/moto/sofia_moto_azul.webp', cell: [205, 151], anchor: [120, 143], ref: 145,
+    frames: [[0,0],[205,0],[410,0],[615,0],[820,0],[1025,0],[1230,0],[0,151],[205,151],[410,151],[615,151],[820,151],[1025,151],[1230,151],[0,302],[205,302],[410,302],[615,302],[820,302],[1025,302],[1230,302]],
+    wheels: [[[73.1,122.1,21.3,20,160,51],[167.4,120.8,22.5,20,160,45]],[[72.8,122.0,21.3,20,160,51],[166.8,121.5,21.9,20,160,45]],[[73.3,121.5,21.8,20,160,51],[167.2,121.3,22.1,20,160,45]],[[72.8,121.9,21.4,20,160,51],[167.0,121.1,22.3,20,160,45]],[[72.8,121.9,21.5,20,160,51],[166.5,121.2,22.3,20,160,45]],[[73.1,121.4,21.5,20,160,51],[166.7,119.9,22.4,20,160,45]],[[72.0,121.4,21.9,20,160,51],[167.5,120.6,22.7,20,160,45]],[[71.4,118.6,24.0,20,160,51],[168.6,122.7,20.1,20,160,45]],[[72.1,120.2,22.4,20,160,51],[168.2,117.9,24.6,20,160,45]],[[71.9,120.5,22.9,20,160,51],[168.0,120.1,23.4,20,160,45]],null,null,null,[[73.0,121.9,21.4,20,160,51],[161.9,89.7,21.5,20,160,45]],[[73.2,121.6,21.5,20,160,51],[161.7,83.2,21.5,20,160,45]],null,[[68.8,120.1,23.1,20,160,51],[170.9,114.8,23.3,20,160,45]],[[68.7,119.8,23.5,20,160,51],[171.1,120.4,22.4,20,160,45]],[[75.8,103.7,21.2,20,160,51],[165.0,119.2,23.4,20,160,45]],[[68.9,121.0,22.0,20,160,51],[171.0,119.5,22.7,20,160,45]],null],
+    ride: [1, 2, 3, 4], fast: [7, 5], boost: [8, 9], wheelie: [13, 14], turnDown: 12, burnout: 15, wobble: [16, 17],
+    impact: 18, hurt: 19, crash: 20, air: 6, blurred: [5, 7, 8, 9], rack: [[58, 97], [75, 93]] });
   const LUNA = 'assets/companions/luna.png', MORITA = 'assets/companions/morita.png';
   const SOFIA = 'assets/player/sofia/idle_01.png';
   /* Panoramas de 1916 × 821: la guarnición amarilla termina en la fila 624; de ahí para abajo es su propia calle,
@@ -35,12 +46,11 @@
      semiopaco: se recortó por su contorno negro. No es Doña Tóxica (aclaración del autor). */
   const SENORA = { src: 'assets/calzada/enemigos/senora_cuchara_scooter.webp', ride: 214,
     frames: [[0,0,214,261,-107,-130],[218,0,212,260,-106,-130],[434,0,213,260,-106,-130],[651,0,213,262,-106,-131],[868,0,238,254,-119,-127],[1110,0,212,252,-106,-126],[0,266,241,250,-120,-125],[245,266,263,246,-132,-123],[512,266,231,262,-116,-131],[747,266,217,262,-108,-131],[968,266,241,234,-120,-117],[1213,266,265,233,-132,-116],[0,532,232,221,-116,-110],[236,532,234,245,-117,-122],[474,532,241,247,-120,-124],[719,532,271,225,-136,-112],[994,532,213,238,-106,-119],[1211,532,221,245,-110,-122],[0,783,214,224,-107,-112],[218,783,310,152,-155,-76]] };
-  const urls = () => [MOTO.ride, MOTO.boost, MOTO.air, LUNA, MORITA, SOFIA, ...FONDOS, ...RIDER_URLS, MJEFE.src, SENORA.src];
+  const urls = () => [SOFIA_MOTO.src, LUNA, MORITA, SOFIA, ...FONDOS, ...RIDER_URLS, MJEFE.src, SENORA.src];
   /* V58.8.30 · Llantas que giran. [cx, cy, r] de cada llanta (trasera, delantera) en píxeles del cuadro, medidas sobre el
      arte (anillo oscuro con transparencia afuera; ver CHANGELOG). La moto de Sofía tiene rines de rayos: se arma una vez una
      textura limpia del rin con su mitad de abajo (sin escape ni bota) repitiendo el periodo de los rayos (°), y se gira solo
      en esa mitad [a1, a2] (°). Los jinetes y el Maestro tienen rines lisos: giran las marcas de la llanta y un brillo. */
-  const MOTO_WHEELS = { [MOTO.ride]: [[132,195,40,25,160,53],[312,193,42,20,162,90]], [MOTO.boost]: [[134,194,40,25,160,54],[313,192,42,20,162,46]], [MOTO.air]: [[139,194,39,55,165,54],[315,193,40,20,162,47]] };
   const RIDER_WHEELS = { nino: {"11":[[115,226,34],[291,224,36]],"12":[[115,226,34],[291,224,36]],"13":[[115,226,34],[291,224,36]],"21":[[119,226,34],[296,224,36]],"22":[[120,226,34],[296,224,36]],"23":[[121,226,34],[297,224,36]],"31":[[107,225,34],[284,223,36]],"32":[[106,225,34],[283,223,36]],"33":[[110,225,34],[289,223,36]],"41":[[129,221,36],[313,222,38]],"42":[[130,219,38],[316,222,38]],"43":[[134,219,39],[326,219,41]]}, maestro: {"11":[[72,221,41],[265,217,43]],"12":[[61,221,41],[254,217,43]],"13":[[51,220,41],[245,217,43]],"21":[[72,219,42],[265,218,44]],"22":[[62,219,42],[255,217,43]],"23":[[52,219,42],[246,218,43]],"31":[[73,221,41],[265,218,43]],"32":[[59,220,41],[255,218,43]],"33":[[50,219,42],[246,218,43]],"41":[[72,221,41],[265,218,43]],"42":[[62,220,42],[256,219,43]],"43":[[51,221,41],[248,219,43]]} };
   const MJEFE_WHEELS = [[[37,225,31],[167,228,29]],[[37,230,31],[167,234,29]],[[37,222,30],[167,225,28]],[[36,218,31],[168,221,29]],[[66,208,29],[190,216,28]],[[66,206,29],[193,212,29]],[[79,200,30],[210,208,29]],[[88,192,29],[222,200,29]],[[48,224,29],[182,226,28]],[[60,219,29],[192,221,28]],[[53,204,29],[183,208,27]],[[43,196,28],[171,199,27]],[[77,213,29],[194,172,30]],[[92,207,29],[200,155,28]],[[94,199,27],[204,151,29]],[[90,209,29],[216,196,29]],[[40,214,30],[167,218,28]],[[36,204,30],[162,208,28]],null,null];
   // V58.8.37: llantas del scooter. La trasera la tapa la carrocería arriba: centro x y borde de abajo medidos, con el radio
@@ -649,10 +659,40 @@
   }
   function shadow(x, y, rx, ry) { ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); }
 
+  // Silueta roja de la hoja de Sofía (una vez): el destello de daño pinta solo la pose, no un óvalo.
+  let redSheet = null;
+  function redAtlas(im) {
+    if (redSheet !== null || !ok(im) || typeof document === 'undefined') return redSheet || null;
+    try {
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ff3a3a'; g.fillRect(0, 0, c.width, c.height);
+      redSheet = c;
+    } catch (e) { redSheet = false; }
+    return redSheet || null;
+  }
+  /* V58.8.42 · Qué pose de la hoja va en cada momento (solo dibujo: no toca la simulación). */
+  function sofiaPose(S, P, T) {
+    const SM = SOFIA_MOTO, TU = NS.Chase.TUNE, loop = (list, fps) => list[Math.floor(T * fps) % list.length];
+    if (S.state === 'lost') return SM.crash;                                           // la moto se cae
+    if (S.state === 'finale' && !(S.finale && S.finale.splash)) return SM.wheelie[1];  // el gran salto a la presa
+    if (P.hurtT > 0) return P.hurtT > 0.3 ? SM.impact : SM.hurt;                       // golpe con chispas → dolor
+    if (P.ramT > 0) { const p = 1 - P.ramT / TU.ramTime; if (p > 0.25 && p < 0.8) return SM.impact; }   // embestida
+    if (P.wobbleT > 0) return loop(SM.wobble, 10);
+    if (P.air) return SM.air;
+    if (P.boostT > 0) {                                                                // nitro: arranca en caballito
+      const t = TU.boostTime - P.boostT;
+      return t < 0.14 ? SM.wheelie[0] : t < 0.42 ? SM.wheelie[1] : loop(SM.boost, 14);
+    }
+    if (S.state === 'playing' && (S.t || 0) < 0.9) return SM.burnout;                  // arranque quemando llanta
+    if (P.tilt > 0.07) return SM.turnDown;                                             // gira hacia el carril de abajo
+    const r = (P.v - TU.vMin) / (TU.vMax - TU.vMin);
+    return r > 0.82 ? loop(SM.fast, 12) : loop(SM.ride, 7);
+  }
   function bus(S, L, T) {   // Sofía en la moto de su mamá
-    const P = S.P, sc = L.laneS(P.ly), k = L.k * sc;
-    const len = NS.Chase.TUNE.busLen * k, im = img(P.air ? MOTO.air : P.boostT > 0 ? MOTO.boost : MOTO.ride);
-    const h = len * MOTO_BOX.h / MOTO_BOX.w;
+    const P = S.P, sc = L.laneS(P.ly), k = L.k * sc, SM = SOFIA_MOTO;
+    const pose = sofiaPose(S, P, T), [fx, fy] = SM.frames[pose], [CW, CH] = SM.cell, [AX, AY] = SM.anchor;
+    const len = NS.Chase.TUNE.busLen * k, s = len / SM.ref, im = img(SM.src);
+    const h = (AY - 20) * s;   // alto de Sofía sobre el suelo (para la estela, el viento y el destello de daño)
     const x = L.sx(P.x), ground = L.laneY(P.ly) + 26 * L.k * sc;
     const y = ground - P.z * L.k * 0.55;
     shadow(x, ground, len * (0.45 - Math.min(0.22, P.z / 1600)), 8 * k * (1 - Math.min(0.6, P.z / 800)));
@@ -675,7 +715,7 @@
     // V58.8.30: con nitro, estela fantasma de la moto (tres copias que se desvanecen hacia atrás).
     if (ok(im) && P.boostT > 0) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (let i = fxQ >= 0.8 ? 3 : 1; i >= 1; i--) { ctx.globalAlpha = (blink ? 0.45 : 1) * [0, 0.2, 0.12, 0.06][i]; ctx.drawImage(im, MOTO_BOX.x, MOTO_BOX.y, MOTO_BOX.w, MOTO_BOX.h, -len / 2 - i * 16 * k * Math.min(1.4, P.v / 900), -h + bob, len, h); }
+      for (let i = fxQ >= 0.8 ? 3 : 1; i >= 1; i--) { ctx.globalAlpha = (blink ? 0.45 : 1) * [0, 0.2, 0.12, 0.06][i]; ctx.drawImage(im, fx, fy, CW, CH, -AX * s - i * 16 * k * Math.min(1.4, P.v / 900), -AY * s + bob, CW * s, CH * s); }
       ctx.restore();
     }
     // Viento: líneas que salen de la espalda de Sofía a alta velocidad.
@@ -688,23 +728,33 @@
       }
     }
     if (ok(im)) {
-      ctx.drawImage(im, MOTO_BOX.x, MOTO_BOX.y, MOTO_BOX.w, MOTO_BOX.h, -len / 2, -h + bob, len, h);
+      ctx.drawImage(im, fx, fy, CW, CH, -AX * s, -AY * s + bob, CW * s, CH * s);
       // V58.8.30: llantas girando con la velocidad (en el aire siguen girando: la moto no frena en el salto).
-      const src = P.air ? MOTO.air : P.boostT > 0 ? MOTO.boost : MOTO.ride, WH = MOTO_WHEELS[src], s = len / MOTO_BOX.w;
-      const st = spinOf('sofia', P.v * k, WH, s);
-      for (let i = 0; i < 2; i++) {
-        const w = WH[i], X = -len / 2 + (w[0] - MOTO_BOX.x) * s, Y = -h + bob + (w[1] - MOTO_BOX.y) * s;
-        const tex = wheelTexture(src, im, w);
-        if (tex) spinTexture(tex, X, Y, s, st.a[i], st.blur[i]);
-        spinTread(X, Y, w[2] * s, st.a[i], st.blur[i], w[3] * RAD, w[4] * RAD);
+      // V58.8.42: con la hoja nueva, por pose; en las poses ya barridas (rápido, nitro) solo la estela de giro.
+      const WH = SM.wheels[pose];
+      if (WH && S.state !== 'lost') {
+        const st = spinOf('sofia', P.v * k, WH, s), swept = SM.blurred.includes(pose);
+        for (let i = 0; i < 2; i++) {
+          const w = WH[i], X = (w[0] - AX) * s, Y = (w[1] - AY) * s + bob;
+          const tex = swept ? null : wheelTexture(SM.src, im, [fx + w[0], fy + w[1], w[2], w[3], w[4], w[5]]);
+          if (tex) spinTexture(tex, X, Y, s, st.a[i], st.blur[i]);
+          spinTread(X, Y, w[2] * s, st.a[i], st.blur[i], w[3] * RAD, w[4] * RAD);
+        }
       }
     } else { ctx.fillStyle = '#2140c8'; rr(-len / 2, -h * 0.5, len, h * 0.4, 8 * k); ctx.fill(); }
-    // Luna y Morita viajan en el portabultos, sobre la llanta trasera (encima del sprite para que se vean).
-    const lu = img(LUNA), mo = img(MORITA), cs = 28 * k;
-    if (ok(mo)) ctx.drawImage(mo, -len * 0.56, -h * 0.5 - cs * 0.72 + bob, cs, cs);
-    if (ok(lu) && !(S.cats.t > 0)) ctx.drawImage(lu, -len * 0.44, -h * 0.46 - cs * 0.72 + bob, cs, cs);
+    // Luna y Morita viajan en el portabultos, sobre la llanta trasera (encima del sprite para que se vean). V58.8.42: en
+    // la cola de la moto nueva (punto de apoyo medido en la celda); en el choque y de frente no van.
+    const lu = img(LUNA), mo = img(MORITA), cs = 28 * k, seat = pose !== SM.crash && pose !== SM.turnDown;
+    const [[mx, my], [lx, ly]] = SM.rack;
+    if (seat && ok(mo)) ctx.drawImage(mo, (mx - AX) * s - cs / 2, (my - AY) * s - cs * 0.9 + bob, cs, cs);
+    if (seat && ok(lu) && !(S.cats.t > 0)) ctx.drawImage(lu, (lx - AX) * s - cs / 2, (ly - AY) * s - cs * 0.9 + bob, cs, cs);
     ctx.globalAlpha = 1;
-    if (P.hurtT > 0) { ctx.fillStyle = 'rgba(255,40,40,' + (P.hurtT * 0.6) + ')'; ctx.beginPath(); ctx.ellipse(0, -h * 0.5, len * 0.5, h * 0.5, 0, 0, 7); ctx.fill(); }
+    // V58.8.42: destello de daño con la silueta de la pose (antes, un óvalo rojo encima de toda la moto).
+    if (P.hurtT > 0) {
+      const red = redAtlas(im);
+      if (red) { ctx.globalAlpha = Math.min(0.5, P.hurtT * 1.1); ctx.drawImage(red, fx, fy, CW, CH, -AX * s, -AY * s + bob, CW * s, CH * s); ctx.globalAlpha = 1; }
+      else { ctx.fillStyle = 'rgba(255,40,40,' + (P.hurtT * 0.6) + ')'; ctx.beginPath(); ctx.ellipse(0, -h * 0.5, len * 0.5, h * 0.5, 0, 0, 7); ctx.fill(); }
+    }
     ctx.restore();
     // Embestida: ondas de choque al costado.
     if (P.ramT > 0) {
@@ -965,5 +1015,5 @@
     if (S.flashT > 0) { ctx.fillStyle = 'rgba(255,250,235,' + Math.min(0.6, S.flashT * 2.4) + ')'; ctx.fillRect(0, 0, L.W, L.H); }
   }
 
-  NS.ChaseRender = { init, draw, setOptions, urls, WHEELS: { MOTO_WHEELS, RIDER_WHEELS, MJEFE_WHEELS, SENORA_WHEELS, MOTO }, SENORA };
+  NS.ChaseRender = { init, draw, setOptions, urls, sofiaPose, WHEELS: { RIDER_WHEELS, MJEFE_WHEELS, SENORA_WHEELS }, SENORA, SOFIA_MOTO };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
