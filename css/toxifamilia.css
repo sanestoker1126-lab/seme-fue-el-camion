@@ -10,6 +10,8 @@
 .toxi-actor .toxi-bob{display:flex;justify-content:center;max-width:100%;transform-origin:50% 100%;animation:toxiBreathe 2.3s ease-in-out infinite alternate}
 .toxi-actor img{max-width:100%;height:auto;max-height:48vh;object-fit:contain;image-rendering:auto}
 .toxi-actor.fit-width img{width:100%}
+/* V58.8.40: sin esto la caja interna se encogía al tamaño natural de la imagen y «fitWidth» no tenía efecto. */
+.toxi-actor.fit-width .toxi-bob{width:100%}
 .toxi-actor span{font-size:clamp(10px,2vw,15px);font-weight:850;letter-spacing:.1em;padding:4px 10px;border-radius:100px;background:rgba(7,13,29,.78);border:1px solid rgba(255,255,255,.22);white-space:nowrap;text-shadow:0 1px 2px #000}
 .toxi-actor.enter-left{animation:toxiFromLeft .95s cubic-bezier(.14,.88,.23,1) both}
 .toxi-actor.enter-right{animation:toxiFromRight .95s cubic-bezier(.14,.88,.23,1) both}
@@ -203,3 +205,15 @@ body.world-arrival > :not(#wrap):not(.toxi-overlay){visibility:hidden!important}
    arriba para el cuadro de diálogo. */
 .toxi-stage.toxi-contain{background-color:#0b1322;background-size:contain!important;background-position:center bottom!important;background-origin:content-box;padding-top:clamp(84px,18vh,170px);box-sizing:border-box;animation:none}
 .toxi-stage.toxi-contain::before{background:linear-gradient(180deg,rgba(5,7,18,.85),rgba(5,7,18,.2) 22%,transparent 40%)}
+
+/* V58.8.40 · Retratos: el que no habla se atenúa. Por radio (Doña Tóxica): marco rosa, líneas de transmisión y la
+   etiqueta RADIO, que se enciende mientras ella habla. */
+.toxi-actor.toxi-portrait{transition:opacity .35s ease,filter .35s ease,box-shadow .35s ease}
+.toxi-actor.toxi-portrait.listening{opacity:.58;filter:saturate(.55)}
+.toxi-actor.toxi-radio{border-color:#ff77bd;box-shadow:0 0 0 1px #ff77bd55,0 6px 18px #0009}
+.toxi-actor.toxi-radio::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px)}
+.toxi-actor.toxi-radio::before{content:'RADIO';position:absolute;bottom:6px;left:50%;transform:translateX(-50%);z-index:3;font-size:9px;font-weight:900;letter-spacing:.18em;padding:2px 7px;border-radius:4px;background:#2a0f22e0;color:#ff9fd2}
+.toxi-actor.toxi-radio.speaking{box-shadow:0 0 0 1px #ff77bd,0 0 24px #ff77bd99}
+.toxi-actor.toxi-radio.speaking::before{background:#ff3b8e;color:#fff;animation:toxiOnAir 1.2s ease-in-out infinite alternate}
+@keyframes toxiOnAir{from{opacity:.75}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.toxi-actor.toxi-radio.speaking::before{animation:none}}

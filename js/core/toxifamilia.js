@@ -14,8 +14,21 @@
   const NS = root.CAMION = root.CAMION || {};
   const ST = 'assets/player/sofia/', CAT = 'assets/companions/', CINE = 'assets/cinematica/';
   const GDL = 'assets/parallax/guadalajara/';
-  const ESTOKER = { name: 'ESTOKER (FELIPE)', sprite: CINE + 'estoker.svg', x: 28, bottom: 14, scale: 1.25, entrance: 'enter-left' };
-  const TOXICA = { name: 'DOÑA TÓXICA (VIRIDIANA)', sprite: CINE + 'dona_toxica.svg', x: 74, bottom: 14, scale: 1.25, entrance: 'enter-right' };
+  // V58.8.40: Estoker y Doña Tóxica con su arte real (antes, siluetas SVG provisionales). Doña Tóxica: hoja del autor de
+  // 30 poses, recortada en lienzos comunes con la cadera al centro y los pies en la misma línea (no saltan entre cuadros).
+  const ESTOKER = { name: 'ESTOKER (FELIPE)', sprite: 'assets/cinematica/llegadas/estoker_original.webp', x: 28, bottom: 14, scale: 1.15, entrance: 'enter-left' };
+  const TOX = 'assets/cinematica/toxica/toxica_';
+  const TOX_PIE = [0, 1, 2, 3].map((i) => TOX + 'pie_0' + i + '.webp');          // reposo, reposo, parpadeo, sonrisa de medio lado
+  const TOX_COMBO = [0, 1, 2, 3, 4, 5].map((i) => TOX + 'combo_0' + i + '.webp');  // guardia, patada alta, patada lateral, puñetazo, defensa, reposo
+  const TOX_RETRATO = [TOX + 'retrato_00.webp', TOX + 'retrato_01.webp'];
+  // De pie: reposo, una sonrisa con los ojos cerrados (en la hoja esa pose inclina la cabeza: se sostiene como gesto,
+  // no como parpadeo rápido, que se vería como un tirón) y su sonrisa de medio lado.
+  const TOX_REPOSO = [{ f: [0], ms: 2600 }, { f: [2], ms: 1100 }, { f: [1], ms: 2100 }, { f: [3], ms: 1900 }];
+  const TOXICA = { name: 'DOÑA TÓXICA (VIRIDIANA)', frames: TOX_PIE, anim: TOX_REPOSO, loop: true, fitWidth: true, x: 74, bottom: 14, scale: 1.29, entrance: 'enter-right' };
+  /** Doña Tóxica por radio: su retrato en la esquina mientras dura la llamada (se atenúa cuando habla otro). Los dos
+      cuadros del retrato tienen la cabeza alineada (registro sobre el pelo), así el parpadeo no mueve la cabeza. */
+  const TOXICA_RADIO = { name: 'DOÑA TÓXICA', voice: 'DOÑA TÓXICA', portrait: true, radio: true, label: false, frames: TOX_RETRATO,
+    anim: [{ f: [0], ms: 3200 }, { f: [1], ms: 170 }], loop: true, x: 13, bottom: 0, scale: 1.0, entrance: 'enter-fade' };
   const SOFIA = (o) => Object.assign({ name: 'SOFÍA · LA NIÑA TÓXICA', sprite: ST + 'idle_01.png', x: 50, bottom: 16, scale: 1.2, entrance: 'enter-rise' }, o || {});
   const LUNA = (o) => Object.assign({ name: 'LUNA', sprite: CAT + 'luna.png', x: 22, bottom: 58, scale: 0.6, entrance: 'enter-left' }, o || {});
   const MORITA = (o) => Object.assign({ name: 'MORITA', sprite: CAT + 'morita.png', x: 80, bottom: 60, scale: 0.6, entrance: 'enter-right' }, o || {});
@@ -29,8 +42,8 @@
        hablan (subtítulos abajo) y quien habla se ilumina. Las frases son las del guion, partidas por oraciones. */
     { id: 'e1_sombras', tag: 'ARCHIVO 01 · GUADALAJARA · BASE DE LA TOXI FAMILIA', title: 'LA CUENTA REGRESIVA', layout: 'sombras', text: '',
       background: 'assets/scenes/generated/guadalajara_colonia_noche.webp', fx: ['monitores', 'niebla'], introMs: 3200,
-      cast: [Object.assign({}, ESTOKER, { x: 32, bottom: 0, scale: 1.9, entrance: 'enter-fade', label: false, voice: 'ESTOKER' }),
-        Object.assign({}, TOXICA, { x: 68, bottom: 0, scale: 1.9, entrance: 'enter-fade', label: false, voice: 'DOÑA TÓXICA' })],
+      cast: [Object.assign({}, ESTOKER, { x: 32, bottom: 0, scale: 1.7, fitWidth: true, entrance: 'enter-fade', label: false, voice: 'ESTOKER' }),
+        Object.assign({}, TOXICA, { x: 68, bottom: 0, scale: 1.8, entrance: 'enter-fade', label: false, voice: 'DOÑA TÓXICA' })],
       lines: [
         { who: 'ESTOKER', tone: 'estoker', text: 'El bloque C de Puente Grande está a punto de caer, pero si iniciamos el motín sin los códigos de anulación, será una masacre.' },
         { who: 'ESTOKER', tone: 'estoker', text: 'Los custodios tienen orden de tirar a matar.' },
@@ -62,14 +75,17 @@
     { id: 'pc_reja', tag: 'ESCENA POST-CRÉDITOS · A 500 METROS DEL MURO DE PUENTE GRANDE', title: 'JUSTO A TIEMPO', layout: 'dialogo',
       text: 'Sofía llega exhausta, cubierta de rasguños, a la entrada del alcantarillado. Al fondo, Doña Tóxica despacha a dos guardias de élite con un combo devastador. Estoker abre una pesada reja de acero y recibe la mochila.\nESTOKER: «Justo a tiempo, niña tóxica.»',
       background: [GDL + 'barrios_inferiores/02_arquitectura_anclada.webp', GDL + 'barrios_inferiores/00_cielo_degradado.webp'],
-      // V58.8.30: Estoker con su arte real (el mismo Papito Estoker de Parafalls y del recuerdo del mar). Doña Tóxica
-      // sigue en silueta hasta integrar su arte (pendiente por decisión del autor).
-      durationMs: 11000, fx: 'lluvia', cast: [Object.assign({}, ESTOKER, { sprite: 'assets/cinematica/llegadas/estoker_original.webp', scale: 1.15 }), SOFIA({ looks: CALLE('land_01'), x: 52 }), TOXICA] },
+      // V58.8.30: Estoker con su arte real (el mismo Papito Estoker de Parafalls y del recuerdo del mar).
+      // V58.8.40: al fondo, Doña Tóxica remata a los guardias con su combo (guardia, patada alta, patada lateral, puñetazo).
+      durationMs: 11000, fx: 'lluvia', cast: [ESTOKER, SOFIA({ looks: CALLE('land_01'), x: 52 }),
+        Object.assign({}, TOXICA, { frames: TOX_COMBO, x: 82, scale: 1.8, loop: true,
+          anim: [{ f: [0], ms: 650 }, { f: [1], ms: 230 }, { f: [2], ms: 300 }, { f: [0], ms: 320 }, { f: [3], ms: 280 }, { f: [4], ms: 520 }, { f: [5], ms: 900 }] })] },
     { id: 'pc_apagon', tag: 'EL PANEL MAESTRO', title: 'SE ABRIERON LAS JAULAS', layout: 'dialogo',
       text: 'Estoker conecta las seis USB en el panel maestro. Un estruendo sordo hace temblar todo. Las luces de emergencia de Puente Grande se apagan a la vez y la fortaleza queda en absoluta oscuridad. Desde adentro, los gritos de victoria de los reclusos.\nDOÑA TÓXICA (sonriendo de medio lado): «Se abrieron las jaulas. Ahora nos toca a nosotros.»',
       background: [GDL + 'barrios_inferiores/02_arquitectura_anclada.webp', GDL + 'barrios_inferiores/00_cielo_degradado.webp'],
-      // V58.8.38: Estoker con su arte real, igual que en la escena anterior (antes volvía a ser la silueta provisional).
-      durationMs: 12000, fx: 'apagon', cast: [Object.assign({}, ESTOKER, { sprite: 'assets/cinematica/llegadas/estoker_original.webp', scale: 1.15, entrance: 'enter-rise' }), Object.assign({}, TOXICA, { entrance: 'enter-rise' })] },
+      // V58.8.38: Estoker con su arte real; V58.8.40: Doña Tóxica también, con su sonrisa de medio lado del guion.
+      durationMs: 12000, fx: 'apagon', cast: [Object.assign({}, ESTOKER, { entrance: 'enter-rise' }),
+        Object.assign({}, TOXICA, { entrance: 'enter-rise', anim: [{ f: [3], ms: 2600 }, { f: [2], ms: 900 }, { f: [3], ms: 2200 }, { f: [0], ms: 900 }] })] },
     { id: 'pc_legend', tag: '¡SE ME FUE EL CAMIÓN! → …', title: 'LEGEND OF PRESOS',
       text: 'LA VERDADERA BATALLA COMIENZA AHORA…', background: null, durationMs: 9000, fx: 'legend', cast: [] }
   ];
@@ -272,7 +288,7 @@
       ] },
     { id: 'cz_reten', tag: 'MISIÓN ESPECIAL · MI MACRO CALZADA', title: 'EL RETÉN', layout: 'dialogo', text: '',
       background: CZ + 'fondos/macro_calzada.webp', backgroundMotion: 'travel',
-      cast: [],   // Doña Tóxica habla por radio: no aparece en cuadro
+      cast: [TOXICA_RADIO],   // Doña Tóxica habla por radio: V58.8.40, su retrato en la esquina
       lines: [
         { who: 'EL CHOFER', tone: 'narra', text: '¡Hasta aquí llego! Con ese retén la Ruta 6 no pasa. ¡Bájense!' },
         { who: 'DOÑA TÓXICA', tone: 'toxica', text: 'Niña tóxica, te habla Doña Tóxica. La Calzada está tomada: patrullas y la banda de Los Zopilotes.' },
@@ -297,7 +313,7 @@
       lines: [{ who: 'SOFÍA', tone: 'sofia', text: 'Luna, Morita: agárrense fuerte.' }] },
     { id: 'cz_moto_8', tag: 'MISIÓN ESPECIAL · PARQUE AGUA AZUL', title: 'LA LLAVE', layout: 'dialogo', text: '', background: panel(8), backgroundFit: 'contain', cast: [],
       lines: [{ who: 'NARRADOR', tone: 'narra', text: 'Gira la llave. El motor ruge.' }] },
-    { id: 'cz_moto_9', tag: 'MISIÓN ESPECIAL · LA CALZADA', title: '¡VÁMONOS!', layout: 'dialogo', text: '', background: panel(9), backgroundFit: 'contain', cast: [],
+    { id: 'cz_moto_9', tag: 'MISIÓN ESPECIAL · LA CALZADA', title: '¡VÁMONOS!', layout: 'dialogo', text: '', background: panel(9), backgroundFit: 'contain', cast: [TOXICA_RADIO],
       lines: [
         { who: 'SOFÍA', tone: 'sofia', text: '¡Vámonos por la Calzada!' },
         // V58.8.30: promesa que sí se cumple (Doña Tóxica la espera en Puente Grande, ver el epílogo).
@@ -315,7 +331,7 @@
       ] },
     { id: 'czf_corriente', tag: 'LA CALZADA · RÍO ABAJO', title: 'LA CORRIENTE', layout: 'dialogo', text: '',
       background: MAR + 'fondo_descenso.webp', fx: ['burbujas', 'recuerdo'],
-      cast: [],
+      cast: [TOXICA_RADIO],
       lines: [
         { who: 'DOÑA TÓXICA', tone: 'toxica', text: '¿Niña tóxica? ¡Sofía! ¿Me escuchas…? ¡Sofíaaa…!' },
         { who: 'NARRADOR', tone: 'narra', text: 'La corriente arrastra a Sofía y a sus gatitas río abajo, muy lejos, hasta el mar.' },
@@ -334,7 +350,7 @@
         { who: 'NARRADOR', tone: 'narra', text: 'La cápsula despega con Sofía, Luna y Morita rumbo a la estación lunar.' }
       ] },
     { id: 'orbita_estacion', tag: 'MISIÓN 4 · ÓRBITA LUNAR', title: 'LA ESTACIÓN SOBRE EL CRÁTER',
-      layout: 'dialogo', text: '', background: ARR + 'estacion_lunar.webp', cast: [],
+      layout: 'dialogo', text: '', background: ARR + 'estacion_lunar.webp', cast: [TOXICA_RADIO],
       lines: [
         // V58.8.30: el jefe de la Luna se presenta antes de la misión (por radio, como en la Calzada).
         { who: 'DOÑA TÓXICA', tone: 'toxica', text: 'Niña tóxica, ¿me escuchas? El Emperador Marciano tomó la base de la Luna.' },
@@ -418,7 +434,7 @@
       out.looks = Object.freeze(looks);
     }
     if (a.fps != null && !num(a.fps, 0.5, 24)) throw new Error('fps invalido: ' + a.name);
-    for (const k of ['flip', 'float', 'loop', 'label', 'fitWidth']) if (a[k] != null && typeof a[k] !== 'boolean') throw new Error(k + ' invalido: ' + a.name);
+    for (const k of ['flip', 'float', 'loop', 'label', 'fitWidth', 'portrait', 'radio']) if (a[k] != null && typeof a[k] !== 'boolean') throw new Error(k + ' invalido: ' + a.name);
     // V58.6: `voice` = el nombre con el que habla en las líneas (se ilumina cuando habla).
     if (a.voice != null && (typeof a.voice !== 'string' || !a.voice.trim() || a.voice.length > 32)) throw new Error('voz invalida: ' + a.name);
     if (a.anim != null) {

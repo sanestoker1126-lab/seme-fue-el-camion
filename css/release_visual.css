@@ -165,3 +165,15 @@ body.chaseMode #bubble{display:none}
    mitad derecha de la pantalla para acomodarse (195 de 390 px) y el texto salía en 3–4 renglones angostos. Ahora mide
    lo que su texto (hasta el 88 % de la pantalla que ya tenía de máximo). */
 #toast{width:max-content}
+
+/* V58.8.40 · La tienda es de Doña Tóxica: ella atiende en la esquina del panel, con su sonrisa de medio lado (debajo
+   de la línea de arriba, para no partirla en dos renglones). El panel es una columna: la lista de mejoras ocupa el
+   espacio que sobra y se desplaza por dentro, así «VOLVER AL MENÚ» siempre se ve (antes, en teléfono horizontal había
+   que desplazar todo el panel para encontrarlo). */
+#shopPanel{display:flex;flex-direction:column}
+#shopPanel>*{flex:0 0 auto}
+#shopPanel .shopList{flex:1 1 auto;min-height:0;max-height:none}
+#shopPanel .shopKeeper{position:absolute;top:34px;right:16px;width:auto;height:112px;pointer-events:none;filter:drop-shadow(0 6px 10px #0008)}
+#shopPanel h1,#shopPanel .shopBank{padding-right:88px}
+@media(max-height:520px){#shopPanel{padding:12px 16px}#shopPanel h1{font-size:30px;margin:2px 0}#shopPanel .shopBank{margin:0}#shopPanel .shopBank b{font-size:20px}
+ #shopPanel .shopHelp{font-size:10px;margin-bottom:5px}#shopPanel .shopMsg{min-height:0;margin:3px 0}#shopPanel .shopKeeper{height:76px;top:24px}#shopPanel h1,#shopPanel .shopBank,#shopPanel .shopHelp{padding-right:62px}}

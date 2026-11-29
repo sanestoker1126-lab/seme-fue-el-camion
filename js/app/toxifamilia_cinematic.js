@@ -192,6 +192,39 @@
     cast.style.bottom = (h - (oy + soleY * scale)) + 'px';
   }
   root.addEventListener('resize', fitContact);
+  /* V58.8.40 · Nadie queda bajo el recuadro de texto. En pantallas bajas (teléfono horizontal), el texto largo tapaba
+     la cabeza de los personajes (hasta 57 de 183 px en el epílogo). Se mide el recuadro con la línea más larga de la
+     escena (así los actores no cambian de tamaño entre líneas) y, si la cabeza de un actor queda debajo, se limita su
+     altura. Se usa la posición de diseño (offsetTop/offsetHeight), que no cambia con las animaciones de entrada. */
+  const layoutTop = (el) => { let y = 0; for (let e = el; e && e !== overlay; e = e.offsetParent) y += e.offsetTop; return y; };
+  const layoutLeft = (el) => { let x = 0; for (let e = el; e && e !== overlay; e = e.offsetParent) x += e.offsetLeft; return x; };
+  function fitUnderCaption() {
+    if (!active || !overlay) return;
+    const s = scenes[index], cap = $('.toxi-caption'), txt = $('.toxi-text');
+    const imgs = [...overlay.querySelectorAll('.toxi-cast .toxi-actor:not(.toxi-portrait) img')];
+    for (const im of imgs) im.style.removeProperty('max-height');
+    if (!s || !cap || !txt || !imgs.length || s.layout === 'sombras') return;
+    // Con la línea más larga y su nombre (durante la entrada en silencio el recuadro está vacío y el nombre de quien
+    // habla también suma un renglón).
+    let restore = null;
+    const who = $('.toxi-who');
+    if (s.lines && s.lines.length) {
+      const longest = s.lines.reduce((a, l) => (l.text.length > a.text.length ? l : a));
+      restore = [txt.textContent, who ? who.textContent : ''];
+      txt.textContent = longest.text; if (who) who.textContent = longest.who;
+    }
+    const capTop = layoutTop(cap), capBottom = capTop + cap.offsetHeight, capL = layoutLeft(cap), capR = capL + cap.offsetWidth;
+    if (restore) { txt.textContent = restore[0]; if (who) who.textContent = restore[1]; }
+    for (const im of imgs) {
+      const h = im.offsetHeight;
+      if (h < 2) continue;                                   // aún no carga: se vuelve a medir al cargar
+      const w = im.closest('.toxi-actor'), cx = layoutLeft(w), half = w.offsetWidth / 2;   // centrado con translateX(-50%)
+      if (cx + half < capL || cx - half > capR) continue;
+      const top = layoutTop(im), over = capBottom + 6 - top;
+      if (top > capTop && over > 0) im.style.maxHeight = Math.max(60, h - over) + 'px';
+    }
+  }
+  root.addEventListener('resize', fitUnderCaption);
   const reduced = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (sel) => overlay.querySelector(sel);
   const clamp = (v, min, max, fallback) => { const n = Number(v); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback; };
@@ -276,6 +309,7 @@
     wrapper.className = 'toxi-actor ' + (ENTRANCES.includes(a.entrance) ? a.entrance : 'enter-rise') + (a.float ? ' float' : '') + (a.fitWidth ? ' fit-width' : '');
     const x = clamp(a.x, 0, 100, 50), b = clamp(a.bottom, 0, 100, 18);
     if (a.portrait) wrapper.classList.add('toxi-portrait');
+    if (a.radio) wrapper.classList.add('toxi-radio');   // V58.8.40: llamada por radio (marco, líneas y luz «al aire»)
     if (a.perch) wrapper.classList.add('toxi-perched');
     wrapper.dataset.voice = a.voice || a.name;   // V58.6: se ilumina cuando habla (ver paintLine)
     wrapper.style.left = x + '%';
@@ -409,6 +443,7 @@
     }
     cast.append(...s.cast.map(actorElement));
     fitContact();
+    for (const im of cast.querySelectorAll('img')) if (!im.complete) im.addEventListener('load', fitUnderCaption, { once: true });
     paintFx(s);
     $('.toxi-count').textContent = 'ESCENA ' + (index + 1) + ' / ' + scenes.length;
     $('.toxi-progress i').style.width = '0%';
@@ -426,6 +461,7 @@
       $('.toxi-text').textContent = s.text;
       paintNextLabel();
     }
+    fitUnderCaption();   // V58.8.40: con el texto ya puesto
     if (!reduced) { void stage.offsetWidth; stage.classList.add('toxi-pan'); }
     elapsed = 0;
     prev = performance.now();

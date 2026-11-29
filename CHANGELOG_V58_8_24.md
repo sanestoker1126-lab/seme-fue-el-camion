@@ -838,3 +838,47 @@ poco pulido.
   - Revisé teléfono horizontal y vertical a 2×, y las pantallas de pausa, derrota, opciones, guía y mejoras.
 - **Medición honesta.** El bucle real variaba ±5 cuadros/s entre corridas, así que medí el tiempo de pintar cada
   cuadro, alternando variantes. Así encontré qué ahorra y qué cuesta cada cambio, en vez de adivinar.
+
+# V58.8.40 · Doña Tóxica con su arte
+
+Integré la hoja de Doña Tóxica que mandaste (30 poses: reposo, correr, saltar, agacharse, patadas, puñetazo, caída,
+festejo y vuelo). Hasta ahora era una silueta SVG provisional.
+- **Recorte.** Separé las 30 poses y quité el halo oscuro del recorte (alfa < 90). Cada grupo de cuadros que se anima
+  junto va en un lienzo común, con la cadera (el centro del cinturón) al centro y los pies en la misma línea. Así no
+  saltan al animarse.
+- **Dónde aparece:**
+  - **Prólogo, la cuenta regresiva:** en la penumbra junto a Estoker; se ilumina cuando habla. Respira en reposo, y
+    a veces sonríe con los ojos cerrados o con su sonrisa de medio lado.
+  - **Epílogo, «Justo a tiempo»:** el guion dice que «despacha a dos guardias de élite con un combo devastador», y
+    ahora lo hace: guardia, patada alta, patada lateral, puñetazo, defensa y vuelta al reposo, en bucle.
+  - **Epílogo, el panel maestro:** con su sonrisa de medio lado del guion.
+  - **Por radio** (el retén, «¡Vámonos!», la corriente del río y la órbita lunar): su retrato aparece en la esquina con
+    marco rosa y una etiqueta RADIO que se enciende mientras ella habla. Cuando habla otro, el retrato se atenúa.
+  - **La tienda de mejoras** («La tienda de Doña Tóxica»): ella atiende en la esquina del panel.
+- **Estoker también.** En el prólogo seguía siendo la silueta provisional; ahora usa su arte real, como en el resto de
+  la historia. Retiré las dos siluetas SVG.
+- **Detalles que encontré y corregí:**
+  - La pose de ojos cerrados de tu hoja tiene la cabeza 4 px más abajo (está inclinada). Usada como parpadeo rápido,
+    la cabeza daba un tirón. En el retrato alineé la cabeza de ese cuadro con la del reposo: la diferencia del contorno
+    del pelo bajó de 0,055 a 0,009. En el cuerpo completo esa pose se sostiene un segundo como gesto, no como parpadeo.
+  - Los dos cuadros del retrato medían 121 y 119 px. La prueba nueva lo detectó; ahora miden igual.
+  - La opción «fitWidth» de los actores de las cinemáticas no tenía efecto: la caja interna no se estiraba. Solo la
+    usan estas dos escenas.
+- **Nadie queda bajo el texto en las cinemáticas.** Medí todas las escenas en 5 tamaños de pantalla. En teléfono
+  horizontal, el recuadro de texto tapaba la cabeza de algún personaje en 15 casos; el peor era el epílogo, con 57 de
+  183 px tapados. Ahora el reproductor mide el recuadro con la línea más larga de cada escena, incluido el nombre de
+  quien habla, y limita la altura de los personajes que quedarían debajo. Los actores no cambian de tamaño entre
+  líneas, y las animaciones de entrada no alteran la medida porque usa la posición de diseño. Resultado: 0 casos en
+  las 43 escenas × 5 tamaños.
+- **La tienda en teléfono horizontal.** Había que desplazar todo el panel 106 px para llegar a «VOLVER AL MENÚ». Ahora
+  la lista de mejoras se desplaza por dentro y el botón siempre se ve, en los 7 tamaños que probé.
+
+**QA**
+- **Node:** 165/165. Pruebas nuevas:
+  - Doña Tóxica: nunca una silueta SVG; donde habla, se le ve; sus cuadros existen, están en precache y los de un
+    mismo grupo miden igual.
+  - El ajuste de actores bajo el recuadro de texto queda fijado.
+- **Chromium:**
+  - Las 43 escenas en escritorio y teléfono horizontal, y los 23 tramos, sin errores ni archivos faltantes.
+  - Una tira de su combo en el epílogo, y la tienda en 7 tamaños.
+  - Las escenas de Doña Tóxica en teléfono vertical y horizontal.

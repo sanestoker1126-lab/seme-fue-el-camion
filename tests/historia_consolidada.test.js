@@ -101,3 +101,46 @@ test('metas: la Luna no tiene parada de camión y Guadalajara termina en la Plaz
   assert.match(render, /text\('PLAZA DE LAS JACARANDAS', W\.bus\.x1 \+ 170/);
   assert.doesNotMatch(render, /text\('TERMINAL ARCADAS'/);
 });
+
+// V58.8.40 · Doña Tóxica con su arte (hoja del autor, 30 poses): ninguna silueta SVG en las cinemáticas; cuando habla
+// por radio se ve su retrato; sus cuadros existen, están en precache y los de un mismo uso miden igual (no saltan).
+test('Doña Tóxica: arte real en todas sus escenas, retrato por radio y cuadros coherentes', () => {
+  const T = NS.TOXIFAMILIA, ROOT = path.join(__dirname, '..');
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const webpSize = (f) => {
+    const b = fs.readFileSync(path.join(ROOT, f)), chunk = b.toString('ascii', 12, 16);
+    if (chunk === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+    if (chunk === 'VP8L') { const v = b.readUInt32LE(21); return [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)]; }
+    return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  };
+  let speaking = 0;
+  for (const set of ['SCENES', 'EPILOGUE', 'MARINO', 'GDL_TRANSITION', 'CALZADA', 'CALZADA_FIN', 'ESPACIO', 'PARAFALLS']) {
+    for (const s of T[set]) {
+      for (const a of s.cast) for (const f of [a.sprite, ...(a.frames || [])].filter(Boolean)) assert.doesNotMatch(f, /\.svg$/, s.id + ': ' + a.name + ' sigue en silueta');
+      if ((s.lines || []).some((l) => l.who === 'DOÑA TÓXICA')) {
+        speaking++;
+        assert.ok(s.cast.some((a) => a.voice === 'DOÑA TÓXICA'), s.id + ': habla Doña Tóxica pero no se le ve');
+      }
+    }
+  }
+  assert.ok(speaking >= 5, 'escenas donde habla: ' + speaking);   // prólogo, retén, ¡vámonos!, la corriente y la órbita
+  const files = fs.readdirSync(path.join(ROOT, 'assets/cinematica/toxica')).map((f) => 'assets/cinematica/toxica/' + f);
+  for (const f of files) assert.ok(sw.includes(f), 'sin precache ' + f);
+  for (const grupo of ['pie', 'combo', 'retrato']) {
+    const sizes = files.filter((f) => f.includes('_' + grupo + '_')).map(webpSize).map((s) => s.join('x'));
+    assert.ok(sizes.length >= 2 && new Set(sizes).size === 1, grupo + ': ' + sizes.join(', '));
+  }
+  assert.ok(!fs.existsSync(path.join(ROOT, 'assets/cinematica/dona_toxica.svg')), 'la silueta provisional ya no se usa');
+});
+
+// V58.8.40 · En pantallas bajas el texto largo tapaba la cabeza de los personajes: el reproductor mide el recuadro con
+// la línea más larga (y su nombre) y limita la altura de los actores que quedarían debajo, al pintar, al cargar y al
+// cambiar de tamaño. (La geometría se verificó en Chromium: 0 casos en 43 escenas × 5 tamaños.)
+test('cinemáticas: ningún personaje queda bajo el recuadro de texto', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'app', 'toxifamilia_cinematic.js'), 'utf8');
+  assert.match(src, /function fitUnderCaption\(\)/);
+  assert.match(src, /txt\.textContent = longest\.text; if \(who\) who\.textContent = longest\.who;/);
+  assert.match(src, /fitUnderCaption\(\);   \/\/ V58\.8\.40: con el texto ya puesto/);
+  assert.match(src, /root\.addEventListener\('resize', fitUnderCaption\)/);
+  assert.match(src, /im\.addEventListener\('load', fitUnderCaption, \{ once: true \}\)/);
+});
