@@ -6,7 +6,7 @@
   const NS = root.CAMION = root.CAMION || {};
 
   NS.CONFIG = {
-    version: '58.8.43',
+    version: '59.0.0',
     build: 'v58-8-43-interfaz',
 
     sim: {

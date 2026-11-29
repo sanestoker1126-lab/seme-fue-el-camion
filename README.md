@@ -20,9 +20,17 @@ Controles en pantalla (táctil) y teclado. Se instala como app (PWA) y funciona 
 **Paquete para jugar**: `bash tools/empaquetar.sh` arma `Se_Me_Fue_El_Camion_V<versión>.zip`. Lleva solo lo que usa
 el juego y un `LEEME.txt` con instrucciones. En GitHub: Actions → «Empaquetar juego completo» → Run workflow.
 
-> **Rama `release/v58.8.23-poseidon`:** el juego de esta rama parte de la compilación **V58.8.23 · Santuario de
-> Poseidón** (ver `ENTREGA_V58_8_23.md`), no de la V58.9 de `main`. Las secciones «V58.9» y anteriores de este
-> archivo describen la historia de `main`; lo propio de esta rama está en «Novedades V58.8.24».
+> **Versión principal: V59** en `main` (`js/core/config.js` → 59.0.0). V59 continúa la línea V58.8.x
+> (compilación **V58.8.23 · Santuario de Poseidón**, ver `ENTREGA_V58_8_23.md`, hasta V58.8.43). El número salta a
+> 59 para quedar por encima de la antigua V58.9 (`release/v58.9.33-unificado`), que ya está contenida en `main`.
+> Las secciones «V58.9» y anteriores de este archivo son historia; lo nuevo desde V58.8.24 está en
+> `CHANGELOG_V58_8_24.md` y `CHANGELOG_V59.md`.
+
+## Novedades V59.0.0 · Salto de versión
+
+- La línea V58.8.x pasa a llamarse **V59**: mismo juego que V58.8.43, sin cambios de jugabilidad ni de arte.
+- Caché del service worker renovado (`59.0.0`) para que las instalaciones existentes se actualicen.
+- Las partidas guardadas se conservan (la clave de guardado no depende de la versión).
 
 ## Novedades V58.8.24 · La Calzada y misiones por tramo
 
@@ -147,7 +155,7 @@ Opciones incluye **Aspecto de Sofía** (original / uniforme / rosa).
 node --test tests/*.test.js
 ```
 
-Versión de desarrollo: **V58.9** en `main` (`js/core/config.js` → 58.9.0); **V58.8.24** en `release/v58.8.23-poseidon`.
+Versión de desarrollo: **V59.0.0** en `main` (`js/core/config.js` → 59.0.0), rama principal.
 
 ## V54 · Submarino y Espacio ampliados
 
