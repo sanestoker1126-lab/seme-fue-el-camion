@@ -9,7 +9,9 @@
   juego se le atribuye; `SOURCE.pdf.status` sigue en `pending_pdf_text`.
 - El prólogo se ve antes de la primera partida y con **VER CINEMÁTICA**; su última escena (**PRESS START**) arranca la
   misión 1. La escena post-créditos solo aparece al terminar la última misión con las seis llaves USB.
-- Estoker y Doña Tóxica usan siluetas originales (`assets/cinematica/*.svg`) porque no hay arte de esos personajes.
+- Estoker y Doña Tóxica usaban siluetas originales (`assets/cinematica/*.svg`) mientras no había arte de esos
+  personajes. Desde V58.8.40 ambos usan su arte real (Estoker: `assets/cinematica/llegadas/estoker_original.webp`;
+  Doña Tóxica: `assets/cinematica/toxica/`, de la hoja de 30 poses del autor) y las siluetas se retiraron.
 
 ---
 

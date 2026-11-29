@@ -14,19 +14,36 @@
   const NS = root.CAMION = root.CAMION || {};
   const ST = 'assets/player/sofia/', CAT = 'assets/companions/', CINE = 'assets/cinematica/';
   const GDL = 'assets/parallax/guadalajara/';
-  const ESTOKER = { name: 'ESTOKER (FELIPE)', sprite: CINE + 'estoker.svg', x: 28, bottom: 14, scale: 1.25, entrance: 'enter-left' };
-  const TOXICA = { name: 'DOÑA TÓXICA (VIRIDIANA)', sprite: CINE + 'dona_toxica.svg', x: 74, bottom: 14, scale: 1.25, entrance: 'enter-right' };
+  // V58.8.40: Estoker y Doña Tóxica con su arte real (antes, siluetas SVG provisionales). Doña Tóxica: hoja del autor de
+  // 30 poses, recortada en lienzos comunes con la cadera al centro y los pies en la misma línea (no saltan entre cuadros).
+  const ESTOKER = { name: 'ESTOKER (FELIPE)', sprite: 'assets/cinematica/llegadas/estoker_original.webp', x: 28, bottom: 14, scale: 1.15, entrance: 'enter-left' };
+  const TOX = 'assets/cinematica/toxica/toxica_';
+  const TOX_PIE = [0, 1, 2, 3].map((i) => TOX + 'pie_0' + i + '.webp');          // reposo, reposo, parpadeo, sonrisa de medio lado
+  const TOX_COMBO = [0, 1, 2, 3, 4, 5].map((i) => TOX + 'combo_0' + i + '.webp');  // guardia, patada alta, patada lateral, puñetazo, defensa, reposo
+  const TOX_RETRATO = [TOX + 'retrato_00.webp', TOX + 'retrato_01.webp'];
+  // De pie: reposo, una sonrisa con los ojos cerrados (en la hoja esa pose inclina la cabeza: se sostiene como gesto,
+  // no como parpadeo rápido, que se vería como un tirón) y su sonrisa de medio lado.
+  const TOX_REPOSO = [{ f: [0], ms: 2600 }, { f: [2], ms: 1100 }, { f: [1], ms: 2100 }, { f: [3], ms: 1900 }];
+  const TOXICA = { name: 'DOÑA TÓXICA (VIRIDIANA)', frames: TOX_PIE, anim: TOX_REPOSO, loop: true, fitWidth: true, x: 74, bottom: 14, scale: 1.29, entrance: 'enter-right' };
+  /** Doña Tóxica por radio: su retrato en la esquina mientras dura la llamada (se atenúa cuando habla otro). Los dos
+      cuadros del retrato tienen la cabeza alineada (registro sobre el pelo), así el parpadeo no mueve la cabeza. */
+  const TOXICA_RADIO = { name: 'DOÑA TÓXICA', voice: 'DOÑA TÓXICA', portrait: true, radio: true, label: false, frames: TOX_RETRATO,
+    anim: [{ f: [0], ms: 3200 }, { f: [1], ms: 170 }], loop: true, x: 13, bottom: 0, scale: 1.0, entrance: 'enter-fade' };
   const SOFIA = (o) => Object.assign({ name: 'SOFÍA · LA NIÑA TÓXICA', sprite: ST + 'idle_01.png', x: 50, bottom: 16, scale: 1.2, entrance: 'enter-rise' }, o || {});
   const LUNA = (o) => Object.assign({ name: 'LUNA', sprite: CAT + 'luna.png', x: 22, bottom: 58, scale: 0.6, entrance: 'enter-left' }, o || {});
   const MORITA = (o) => Object.assign({ name: 'MORITA', sprite: CAT + 'morita.png', x: 80, bottom: 60, scale: 0.6, entrance: 'enter-right' }, o || {});
+  /* V58.8.30 · En Guadalajara, la isla y el epílogo Sofía lleva su ropa de calle: la de la opción del menú (ORIGINAL o
+     ROSA), igual que al jugar (Render.outfitFor). El uniforme solo en la escuela; el astronauta, en la Luna. */
+  const RS = 'assets/player/variants/rosa/';
+  const CALLE = (f) => ({ original: [ST + f + '.png'], rosa: [RS + f + '.png'] });
 
   const SCENES = [
     /* V58.6 · Apertura en penumbra: al principio solo se ven las dos siluetas, a contraluz de los monitores; luego
        hablan (subtítulos abajo) y quien habla se ilumina. Las frases son las del guion, partidas por oraciones. */
     { id: 'e1_sombras', tag: 'ARCHIVO 01 · GUADALAJARA · BASE DE LA TOXI FAMILIA', title: 'LA CUENTA REGRESIVA', layout: 'sombras', text: '',
-      background: 'assets/scenes/generated/guadalajara_colonia_noche.png', fx: ['monitores', 'niebla'], introMs: 3200,
-      cast: [Object.assign({}, ESTOKER, { x: 32, bottom: 0, scale: 1.9, entrance: 'enter-fade', label: false, voice: 'ESTOKER' }),
-        Object.assign({}, TOXICA, { x: 68, bottom: 0, scale: 1.9, entrance: 'enter-fade', label: false, voice: 'DOÑA TÓXICA' })],
+      background: 'assets/scenes/generated/guadalajara_colonia_noche.webp', fx: ['monitores', 'niebla'], introMs: 3200,
+      cast: [Object.assign({}, ESTOKER, { x: 32, bottom: 0, scale: 1.7, fitWidth: true, entrance: 'enter-fade', label: false, voice: 'ESTOKER' }),
+        Object.assign({}, TOXICA, { x: 68, bottom: 0, scale: 1.8, entrance: 'enter-fade', label: false, voice: 'DOÑA TÓXICA' })],
       lines: [
         { who: 'ESTOKER', tone: 'estoker', text: 'El bloque C de Puente Grande está a punto de caer, pero si iniciamos el motín sin los códigos de anulación, será una masacre.' },
         { who: 'ESTOKER', tone: 'estoker', text: 'Los custodios tienen orden de tirar a matar.' },
@@ -34,34 +51,41 @@
         { who: 'DOÑA TÓXICA', tone: 'toxica', text: 'La Calzada Olímpica es un hervidero de patrullas y cárteles locales.' },
         { who: 'ESTOKER', tone: 'estoker', text: 'Si no llega antes de la medianoche, la leyenda termina antes de empezar.' }
       ] },
-    { id: 'e2_mercado', tag: 'ESCENA 2 · MERCADO SAN JUAN DE DIOS · CALLE ALDAMA', title: 'LA ODISEA URBANA',
+    { id: 'e2_mercado', tag: 'ESCENA 2 · MERCADO SAN JUAN DE DIOS · CALLE ALDAMA', title: 'LA ODISEA URBANA', layout: 'dialogo',
       text: 'Lluvia intensa sobre el mercado. Sofía, empapada pero con mirada desafiante, ajusta las correas de su mochila. Siluetas de pandilleros bloquean los callejones. Sobre los tejados, Luna y Morita brillan con un aura sutil: listas para interceptar francotiradores o activar trampas del entorno.',
       background: [GDL + 'mercado_parque/02_arquitectura_anclada.webp', GDL + 'mercado_parque/01_nubes_reales.webp', GDL + 'mercado_parque/00_cielo_degradado.webp'],
-      durationMs: 10000, fx: 'lluvia', cast: [SOFIA({ sprite: ST + 'idle_01.png' }), LUNA(), MORITA()] },
-    { id: 'e2_voz', tag: 'SOFÍA · VOZ EN OFF', title: 'NO SABEN LO QUE LLEVO',
+      durationMs: 10000, fx: 'lluvia', cast: [SOFIA({ looks: CALLE('idle_01') }), LUNA({ x: 16, perch: true, entrance: 'enter-fade' }), MORITA({ x: 83, perch: true, entrance: 'enter-fade' })] },
+    { id: 'e2_voz', tag: 'SOFÍA · VOZ EN OFF', title: 'NO SABEN LO QUE LLEVO', layout: 'dialogo',
       text: '«Piensan que solo soy una estudiante que perdió el camión. No saben lo que llevo en la mochila.»',
       background: [GDL + 'mercado_parque/02_arquitectura_anclada.webp', GDL + 'mercado_parque/00_cielo_degradado.webp'],
-      durationMs: 8000, fx: 'lluvia', cast: [SOFIA({ sprite: ST + 'land_01.png', scale: 1.35, entrance: 'enter-rise' })] },
-    { id: 'e2_usb', tag: 'SOFÍA · CLOSE-UP A LA MOCHILA (ZUMBIDO)', title: 'SEIS LLAVES ENCRIPTADAS',
+      durationMs: 8000, fx: 'lluvia', cast: [SOFIA({ looks: CALLE('land_01'), scale: 1.35, entrance: 'enter-rise' })] },
+    { id: 'e2_usb', tag: 'SOFÍA · CLOSE-UP A LA MOCHILA (ZUMBIDO)', title: 'SEIS LLAVES ENCRIPTADAS', layout: 'dialogo',
       text: '«Seis memorias USB. Seis llaves encriptadas. Recuperar los objetos que perdí en la huida no es capricho… es la única forma de abrir las puertas de máxima seguridad.»',
       background: [GDL + 'barrios_inferiores/02_arquitectura_anclada.webp', GDL + 'barrios_inferiores/00_cielo_degradado.webp'],
-      durationMs: 11000, fx: 'lluvia', cast: [SOFIA({ sprite: ST + 'run_02.png', x: 46, entrance: 'enter-left' }), LUNA({ bottom: 14, x: 18 }), MORITA({ bottom: 14, x: 78 })] },
+      durationMs: 11000, fx: 'lluvia', cast: [SOFIA({ looks: CALLE('run_02'), x: 46, entrance: 'enter-left' }), LUNA({ bottom: 14, x: 18 }), MORITA({ bottom: 14, x: 78 })] },
     { id: 'e3_start', tag: 'ESCENA 3 · EL FRENTE CONJUNTO', title: 'OBJETIVO: CRUZA LA CIUDAD. RECUPERA LAS 6 LLAVES. SOBREVIVE.',
       text: 'Sofía truena los nudillos. El HUD de combate parpadea y se enciende línea por línea.\n[ INSERT COIN / PRESS START ]',
-      background: 'assets/scenes/school_miguel_hidalgo/01_aulas_superiores.webp', durationMs: 9000, fx: 'hud',
-      cast: [SOFIA({ sprite: 'assets/player/variants/uniforme/kick_01.png', scale: 1.4, x: 50 }), LUNA({ bottom: 14, x: 22 }), MORITA({ bottom: 14, x: 77 })],   // V58.6: en la escuela, uniforme
-      nextMission: { mission: 0, tramo: 0 } }
+      background: 'assets/scenes/school_pro/school_exit_facade.webp', layout: 'dialogo', durationMs: 9000, fx: 'hud',
+      cast: [SOFIA({ sprite: 'assets/player/variants/uniforme/idle_01.png', scale: 1.4, x: 50 }), LUNA({ bottom: 14, x: 22 }), MORITA({ bottom: 14, x: 77 })],   // V58.6: en la escuela, uniforme
+      }
   ];
 
   const EPILOGUE = [
-    { id: 'pc_reja', tag: 'ESCENA POST-CRÉDITOS · A 500 METROS DEL MURO DE PUENTE GRANDE', title: 'JUSTO A TIEMPO',
+    // V58.8.30: acomodo de diálogo (texto arriba): antes la caja grande tapaba a Sofía, a Estoker y a Doña Tóxica.
+    { id: 'pc_reja', tag: 'ESCENA POST-CRÉDITOS · A 500 METROS DEL MURO DE PUENTE GRANDE', title: 'JUSTO A TIEMPO', layout: 'dialogo',
       text: 'Sofía llega exhausta, cubierta de rasguños, a la entrada del alcantarillado. Al fondo, Doña Tóxica despacha a dos guardias de élite con un combo devastador. Estoker abre una pesada reja de acero y recibe la mochila.\nESTOKER: «Justo a tiempo, niña tóxica.»',
       background: [GDL + 'barrios_inferiores/02_arquitectura_anclada.webp', GDL + 'barrios_inferiores/00_cielo_degradado.webp'],
-      durationMs: 11000, fx: 'lluvia', cast: [ESTOKER, SOFIA({ sprite: ST + 'land_01.png', x: 52 }), TOXICA] },
-    { id: 'pc_apagon', tag: 'EL PANEL MAESTRO', title: 'SE ABRIERON LAS JAULAS',
+      // V58.8.30: Estoker con su arte real (el mismo Papito Estoker de Parafalls y del recuerdo del mar).
+      // V58.8.40: al fondo, Doña Tóxica remata a los guardias con su combo (guardia, patada alta, patada lateral, puñetazo).
+      durationMs: 11000, fx: 'lluvia', cast: [ESTOKER, SOFIA({ looks: CALLE('land_01'), x: 52 }),
+        Object.assign({}, TOXICA, { frames: TOX_COMBO, x: 82, scale: 1.8, loop: true,
+          anim: [{ f: [0], ms: 650 }, { f: [1], ms: 230 }, { f: [2], ms: 300 }, { f: [0], ms: 320 }, { f: [3], ms: 280 }, { f: [4], ms: 520 }, { f: [5], ms: 900 }] })] },
+    { id: 'pc_apagon', tag: 'EL PANEL MAESTRO', title: 'SE ABRIERON LAS JAULAS', layout: 'dialogo',
       text: 'Estoker conecta las seis USB en el panel maestro. Un estruendo sordo hace temblar todo. Las luces de emergencia de Puente Grande se apagan a la vez y la fortaleza queda en absoluta oscuridad. Desde adentro, los gritos de victoria de los reclusos.\nDOÑA TÓXICA (sonriendo de medio lado): «Se abrieron las jaulas. Ahora nos toca a nosotros.»',
       background: [GDL + 'barrios_inferiores/02_arquitectura_anclada.webp', GDL + 'barrios_inferiores/00_cielo_degradado.webp'],
-      durationMs: 12000, fx: 'apagon', cast: [Object.assign({}, ESTOKER, { entrance: 'enter-rise' }), Object.assign({}, TOXICA, { entrance: 'enter-rise' })] },
+      // V58.8.38: Estoker con su arte real; V58.8.40: Doña Tóxica también, con su sonrisa de medio lado del guion.
+      durationMs: 12000, fx: 'apagon', cast: [Object.assign({}, ESTOKER, { entrance: 'enter-rise' }),
+        Object.assign({}, TOXICA, { entrance: 'enter-rise', anim: [{ f: [3], ms: 2600 }, { f: [2], ms: 900 }, { f: [3], ms: 2200 }, { f: [0], ms: 900 }] })] },
     { id: 'pc_legend', tag: '¡SE ME FUE EL CAMIÓN! → …', title: 'LEGEND OF PRESOS',
       text: 'LA VERDADERA BATALLA COMIENZA AHORA…', background: null, durationMs: 9000, fx: 'legend', cast: [] }
   ];
@@ -78,7 +102,7 @@
   const KID = 'assets/enemies/v50/kid_buzo/';
   const CHEER = (dir) => ['cheer_01', 'cheer_02', 'cheer_03'].map((f) => dir + f + '.png');
   const SOFIA_HOY = 'SOFÍA', SOFIA_NINA = 'SOFÍA PEQUEÑA', PAPITO = 'PAPITO ESTOKER';
-  const ESTOKER_NARRA = { name: PAPITO, frames: seq('estoker_explica', 7), fps: 2.4, x: 13, bottom: 0, scale: 1.4, entrance: 'enter-left' };
+  const ESTOKER_NARRA = { portrait: true, name: PAPITO, frames: seq('estoker_explica', 7), fps: 2.4, x: 13, bottom: 0, scale: 1.4, entrance: 'enter-left' };
   const MARINO = [
     { id: 'm1_isla', tag: 'MISIÓN 3 · EL SUBMARINO · LA ISLA', title: '¿DÓNDE ESTOY?', layout: 'dialogo',
       background: MAR + 'fondo_isla_cima.webp', text: '',
@@ -97,7 +121,7 @@
         { who: SOFIA_HOY, tone: 'sofia', text: 'Este lugar se me hace conocido… ¿Ya había venido aquí?' }
       ] },
     { id: 'm2_recuerdo', tag: 'RECUERDO · CUANDO SOFÍA ERA MÁS PEQUEÑA', title: 'LOS PASEOS CON PAPITO ESTOKER', layout: 'dialogo',
-      background: MAR + 'fondo_playa.webp', fx: 'recuerdo', text: '',
+      background: MAR + 'fondo_costa.webp', fx: 'recuerdo', text: '',
       cast: [{ name: 'PAPITO Y SOFÍA', frames: seq('paseo_mano', 12), x: 10, bottom: 3, scale: 1.75, entrance: 'enter-fade',
         anim: [{ f: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], fps: 8, ms: 14000, to: 62 }, { f: [0], ms: 60000 }] }],
       lines: [
@@ -134,7 +158,8 @@
     { id: 'm5_templo', tag: 'RECUERDO · EL TEMPLO DEL FONDO DEL MAR', title: 'POSEIDÓN, REY DEL MAR', layout: 'dialogo',
       background: MAR + 'fondo_santuario.webp', fx: ['recuerdo', 'burbujas'], text: '',
       cast: [
-        { name: 'POSEIDÓN', frames: seq('poseidon_tridente', 6), x: 54, bottom: 8, scale: 1.9, flip: true, float: true, entrance: 'enter-rise', loop: true,
+        // V58.8.30: arte nuevo de Poseidón (paquete «RECURSOS_CURADOS_V1»), el mismo con el que se pelea en la fosa.
+        { name: 'POSEIDÓN', frames: seq('poseidon_rey', 6), x: 54, bottom: 8, scale: 2.6, float: true, entrance: 'enter-rise', loop: true,
           anim: [{ f: [0], ms: 1600 }, { f: [1, 2], fps: 5, ms: 800 }, { f: [3, 4], fps: 5, ms: 800 }, { f: [5], ms: 700 }] },
         { name: 'NIÑO BUZO', frames: [...['idle_01', 'idle_02', 'idle_03', 'idle_04', 'throw_prepare', 'throw_windup', 'throw_release', 'throw_projectile', 'throw_recovery'].map((n) => KID + n + '.webp')],
           x: 86, bottom: 3, scale: 1.05, flip: true, entrance: 'enter-right', loop: true,
@@ -161,6 +186,209 @@
       ] }
   ];
 
+  /* Transición visual solicitada: escuela → camión → centro de Guadalajara.
+     No forma parte del guion fuente ni añade diálogo; reutiliza fondos y sprites activos. */
+  const GDL_TRANSITION = [
+    // V58.8.38: formato de diálogo (texto arriba): el recuadro grande de abajo tapaba a Sofía y a Luna en la reja.
+    { id: 'gdl_salida', tag: 'TRANSICIÓN · ESCUELA BENITO JUÁREZ', title: 'SALIDA DE LA ESCUELA', layout: 'dialogo',
+      background: 'assets/scenes/school_pro/school_exit_facade.webp', text: '', durationMs: 4200,
+      cast: [
+        { name: 'SOFÍA', frames: ['assets/player/variants/uniforme/run_01.png', 'assets/player/variants/uniforme/run_02.png',
+          'assets/player/variants/uniforme/run_03.png', 'assets/player/variants/uniforme/run_04.png'],
+          x: 32, bottom: 3, scale: 1.05, entrance: 'enter-left',
+          anim: [{ f: [0, 1, 2, 3], fps: 9, ms: 2500, to: 65 }, { f: [0], ms: 1500 }] },
+        LUNA({ x: 17, bottom: 2, scale: 0.52 }), MORITA({ x: 82, bottom: 2, scale: 0.52 })
+      ] },
+    { id: 'gdl_camion', tag: 'TRAYECTO · RUMBO AL CENTRO', title: 'RUMBO A GUADALAJARA', layout: 'dialogo',
+      background: 'assets/scenes/guadalajara_pro_v2/transit_street.webp',
+      backgroundMotion: 'travel', text: '', durationMs: 5000,
+      cast: [{ name: 'CAMIÓN ESCOLAR', frames: ['assets/scenes/school_pro/school_bus.png'], label: false,
+        x: 3, bottom: 3, scale: 2.05, entrance: 'enter-left',
+        anim: [{ f: [0], ms: 4800, to: 93 }] }] },
+    { id: 'gdl_llegada', tag: 'DESTINO · CENTRO DE GUADALAJARA', title: '¡AL CENTRO!', layout: 'dialogo',
+      background: 'assets/scenes/guadalajara_pro_v2/transit_street.webp',
+      // V58.8.30: en el camión se cambia el uniforme por su ropa de calle, la misma con la que se juega Guadalajara.
+      text: 'En el camión, Sofía cambió el uniforme por su ropa de calle: en el centro nadie debe reconocerla.', durationMs: 4600,
+      cast: [
+        SOFIA({ looks: CALLE('idle_01'), x: 49, bottom: 3, scale: 1.3, entrance: 'enter-rise' }),
+        LUNA({ x: 25, bottom: 2, scale: 0.62 }), MORITA({ x: 74, bottom: 2, scale: 0.62 })
+      ] }
+  ];
+
+  /* ADAPTACIÓN de los tableros conceptuales Roblox (37163/37165/37166): conserva solo los beats del portal;
+     no se presenta como guion canónico. Sofía, Luna y Morita salen de los atlas Roblox activos. */
+  const PF = 'assets/cinematica/parafalls/';
+  const ARR = 'assets/cinematica/llegadas/';
+  const transform = (name, steps) => steps.map(n => ARR + name + '_' + n + '.webp');
+  const papi = (o) => Object.assign({ name: 'PAPITO ESTOKER', x: 24, scale: 1.25, label: false, entrance: 'enter-fade' }, o);
+  const hija = (o) => Object.assign({ name: 'SOFÍA', x: 62, scale: 1.12, label: false, entrance: 'enter-fade' }, o);
+  const SOFIA_ROBLOX = Array.from({ length: 12 }, (_, i) => PF + 'sofia_roblox_' + String(i + 1).padStart(2, '0') + '.webp');
+  const PARAFALLS = [
+    /* V58.8.30 · Escena puente (de esta versión, no sale de los tableros): une el final de la Luna con el bosque de
+       Parafalls. Explica por qué Papito Estoker está con ella y por qué cambia el traje espacial por la ropa rosa con la
+       que aparece en el arte del portal. */
+    { id: 'pf_regreso', tag: 'MISIÓN PARAFALLS · EL REGRESO', title: 'DE VUELTA EN LA TIERRA', layout: 'dialogo', text: '',
+      background: PF + 'forest_approach.webp', introMs: 300,
+      cast: [papi({ sprite: ARR + 'estoker_original.webp', x: 30 }),
+        hija({ sprite: 'assets/player/astronauta/idle.webp', x: 64, scale: 1.05 })],
+      lines: [
+        { who: 'NARRADOR', tone: 'narra', text: 'El módulo de regreso cae en un bosque lleno de cascadas.', ms: 3400 },
+        { who: 'PAPITO ESTOKER', tone: 'estoker', text: '¡Sofi! Seguí la señal de tu cápsula. Te traje tu ropa rosa.', ms: 4200 },
+        { who: 'SOFÍA', tone: 'sofia', text: '¡Papito! ¡Le gané al Emperador Marciano!', ms: 3600 }
+      ] },
+    { id: 'pf_luz', tag: 'PARAFALLS · ADAPTACIÓN DEL ARTE CONCEPTUAL', title: 'UNA LUZ ENTRE LAS CASCADAS',
+      layout: 'dialogo', text: '', background: PF + 'forest_approach.webp', introMs: 350,
+      cast: [papi({ sprite: ARR + 'estoker_original.webp' }), hija({ sprite: ARR + 'sofia_02.webp' })],
+      lines: [{ who: 'SOFÍA', tone: 'sofia', text: '¡Papá... mira eso! ¿Qué es esa luz?' }] },
+    { id: 'pf_portal', tag: 'PARAFALLS · ADAPTACIÓN DEL ARTE CONCEPTUAL', title: 'EL PORTAL', layout: 'dialogo', text: '',
+      background: PF + 'portal_reveal.webp',
+      cast: [papi({ sprite: ARR + 'estoker_original.webp' }),
+        // V58.8.28: hoja aportada de 12 cuadros: Sofía camina, toca la luz y se transforma al estilo Roblox.
+        hija({ frames: SOFIA_ROBLOX, x: 40, anim: [{ f: [0, 1], fps: 4, ms: 1800, to: 58 }, { f: [2, 3], fps: 2, ms: 1400 },
+          { f: [4, 5], fps: 3, ms: 1300 }, { f: [6, 7, 8, 9, 10, 11], fps: 2.4, ms: 2600 }, { f: [11], ms: 60000 }] })],
+      lines: [{ who: 'PAPITO ESTOKER', tone: 'estoker', text: 'Parece un portal... ¡Vamos a ver!' },
+        { who: 'NARRADOR', tone: 'narra', text: 'Al acercarse, una fuerza los absorbió de repente.' }] },
+    { id: 'pf_guardianes', tag: 'MISIÓN PARAFALLS · LOS GUARDIANES', title: 'DEL OTRO LADO', layout: 'dialogo', text: '',
+      background: PF + 'portal_reveal.webp',
+      cast: [papi({ frames: transform('estoker', ['original','00','04','08','11']),
+        anim: [{ f: [0], ms: 700 }, { f: [1,2,3,4], fps: 2, ms: 2000 }, { f: [4], ms: 60000 }] }),
+        hija({ sprite: SOFIA_ROBLOX[11] })],
+      lines: [{ who: 'PAPITO ESTOKER', tone: 'estoker', text: 'Mira mis manos, Sofi. Los niños que se quedaron jugando aquí ahora vigilan las cascadas.' },
+        { who: 'SOFÍA', tone: 'sofia', text: 'Voy a cruzar con Luna y Morita. Encontraremos a los niños, papá.' }] },
+    { id: 'pf_llegada', tag: 'MISIÓN PARAFALLS · ROBLOX', title: 'LA PRIMERA CASCADA',
+      layout: 'dialogo', text: '', background: PF + 'forest_approach.webp',
+      // V58.8.30: Sofía con el diseño oficial (el final de su hoja de transformación), no el del atlas jugable anterior.
+      cast: [papi({ sprite: ARR + 'estoker_11.webp', x: 16 }), hija({ sprite: SOFIA_ROBLOX[11], x: 48, scale: 1.12 }),
+        { name: 'LUNA', frames: [PF + 'luna_idle_00.png', PF + 'luna_idle_01.png'], x: 72, scale: .55, fps: 3, label: false, entrance: 'enter-fade' },
+        { name: 'MORITA', frames: [PF + 'morita_idle_00.png', PF + 'morita_idle_01.png'], x: 90, scale: .55, fps: 3, label: false, entrance: 'enter-fade' }],
+      lines: [{ who: 'SOFÍA', tone: 'sofia', text: '¡Wow! ¡Estamos dentro del mundo de Roblox!' }] }
+  ];
+
+  /* V58.8.24 · MISIÓN ESPECIAL · LA CALZADA. Une el final de Guadalajara (Plaza de las Jacarandas) con el mar: Sofía
+     alcanza por fin la Ruta 6, pero el retén de la Calzada Olímpica —«un hervidero de patrullas», como dice Doña
+     Tóxica en el prólogo— la detiene. Doña Tóxica le avisa por radio que le dejó algo junto al Parque Agua Azul: su
+     moto. Los nueve cuadros de esa escena son el arte aportado para esta misión (assets/calzada/cine, animación
+     «la moto de mi mamá»); el retén usa el panorama de Mi Macro Calzada (assets/calzada/fondos). Al final la moto
+     salta la barranca y cae a la presa: la corriente la lleva a la isla donde empieza la misión 3 («¿Dónde estoy?»). */
+  const BUS_SIDE = 'assets/vehicles/camion_frame_02.png';
+  const CZ = 'assets/calzada/', MOTO_RIDE = CZ + 'moto/moto_12.webp';
+  const panel = (n) => CZ + 'cine/moto_mama_' + String(n).padStart(2, '0') + '.webp';
+  // Cada cuadro de la animación aportada se muestra completo (backgroundFit: 'contain').
+  const CALZADA = [
+    { id: 'cz_alcance', tag: 'MISIÓN ESPECIAL · PLAZA DE LAS JACARANDAS', title: '¡POR FIN, LA RUTA 6!', layout: 'dialogo', text: '',
+      background: 'assets/scenes/generated/plaza_jacarandas_noche.webp',
+      cast: [
+        { name: 'RUTA 6', frames: [BUS_SIDE], label: false, x: -30, bottom: 2, scale: 1.7, entrance: 'enter-left', anim: [{ f: [0], ms: 2600, to: 60 }, { f: [0], ms: 60000 }] },
+        SOFIA({ sprite: ST + 'run_02.png', x: 18, bottom: 2, scale: 1.05, entrance: 'enter-left' }),
+        LUNA({ x: 8, bottom: 2, scale: 0.5 }), MORITA({ x: 28, bottom: 2, scale: 0.5, entrance: 'enter-left' })
+      ],
+      lines: [
+        { who: 'SOFÍA', tone: 'sofia', text: '¡Ahí está! ¡Espéreme, chofer! ¡Luna, Morita, súbanse!' },
+        { who: 'NARRADOR', tone: 'narra', text: 'Después de cruzar toda Guadalajara, Sofía alcanza la Ruta 6 en la Plaza de las Jacarandas.' }
+      ] },
+    { id: 'cz_reten', tag: 'MISIÓN ESPECIAL · MI MACRO CALZADA', title: 'EL RETÉN', layout: 'dialogo', text: '',
+      background: CZ + 'fondos/macro_calzada.webp', backgroundMotion: 'travel',
+      cast: [TOXICA_RADIO],   // Doña Tóxica habla por radio: V58.8.40, su retrato en la esquina
+      lines: [
+        { who: 'EL CHOFER', tone: 'narra', text: '¡Hasta aquí llego! Con ese retén la Ruta 6 no pasa. ¡Bájense!' },
+        { who: 'DOÑA TÓXICA', tone: 'toxica', text: 'Niña tóxica, te habla Doña Tóxica. La Calzada está tomada: patrullas y la banda de Los Zopilotes.' },
+        { who: 'DOÑA TÓXICA', tone: 'toxica', text: 'Y cuidado: El Maestro Enojón y el niño de las piedras se unieron a la banda. Andan en moto.' },
+        // V58.8.37: la señora del scooter rosa es otro personaje (no es Doña Tóxica); Doña Tóxica la presenta por radio.
+        { who: 'DOÑA TÓXICA', tone: 'toxica', text: 'Y en la obra te espera la Señora de la Cuchara en su scooter rosa: cuídate de sus cucharazos.' },
+        { who: 'DOÑA TÓXICA', tone: 'toxica', text: 'Camina hasta el Parque Agua Azul. Ahí te dejé algo.' }
+      ] },
+    { id: 'cz_moto_1', tag: 'MISIÓN ESPECIAL · PARQUE AGUA AZUL', title: 'JUNTO AL PARQUE', layout: 'dialogo', text: '', background: panel(1), backgroundFit: 'contain', cast: [],
+      lines: [{ who: 'NARRADOR', tone: 'narra', text: 'Sofía camina con su mochila frente al Parque Agua Azul. Junto a la reja hay una moto azul estacionada.' }] },
+    { id: 'cz_moto_2', tag: 'MISIÓN ESPECIAL · PARQUE AGUA AZUL', title: '¿ESA MOTO…?', layout: 'dialogo', text: '', background: panel(2), backgroundFit: 'contain', cast: [],
+      lines: [{ who: 'SOFÍA', tone: 'sofia', text: '¡Esa moto…!' }] },
+    { id: 'cz_moto_3', tag: 'MISIÓN ESPECIAL · UN RECUERDO', title: 'YO CONOZCO ESA MOTO', layout: 'dialogo', text: '', background: panel(3), backgroundFit: 'contain', cast: [],
+      lines: [{ who: 'SOFÍA', tone: 'sofia', text: 'Yo conozco esa moto…' }] },
+    { id: 'cz_moto_4', tag: 'MISIÓN ESPECIAL · UN RECUERDO', title: 'LA MOTO DE MI MAMÁ', layout: 'dialogo', text: '', background: panel(4), backgroundFit: 'contain', fx: 'recuerdo', cast: [],
+      lines: [{ who: 'SOFÍA', tone: 'sofia', text: 'La moto de mi mamá… Doña Tóxica… la Viridiana…' }] },
+    { id: 'cz_moto_5', tag: 'MISIÓN ESPECIAL · PARQUE AGUA AZUL', title: 'ME LA DEJÓ A MÍ', layout: 'dialogo', text: '', background: panel(5), backgroundFit: 'contain', cast: [],
+      lines: [{ who: 'SOFÍA', tone: 'sofia', text: 'Mamá me la dejó aquí… para que llegue a tiempo.' }] },
+    { id: 'cz_moto_6', tag: 'MISIÓN ESPECIAL · PARQUE AGUA AZUL', title: 'DE UN SALTO', layout: 'dialogo', text: '', background: panel(6), backgroundFit: 'contain', cast: [],
+      lines: [{ who: 'NARRADOR', tone: 'narra', text: 'Sofía se sube de un salto. Luna y Morita se acomodan en el asiento de atrás.' }] },
+    { id: 'cz_moto_7', tag: 'MISIÓN ESPECIAL · PARQUE AGUA AZUL', title: 'AGÁRRENSE', layout: 'dialogo', text: '', background: panel(7), backgroundFit: 'contain', cast: [],
+      lines: [{ who: 'SOFÍA', tone: 'sofia', text: 'Luna, Morita: agárrense fuerte.' }] },
+    { id: 'cz_moto_8', tag: 'MISIÓN ESPECIAL · PARQUE AGUA AZUL', title: 'LA LLAVE', layout: 'dialogo', text: '', background: panel(8), backgroundFit: 'contain', cast: [],
+      lines: [{ who: 'NARRADOR', tone: 'narra', text: 'Gira la llave. El motor ruge.' }] },
+    { id: 'cz_moto_9', tag: 'MISIÓN ESPECIAL · LA CALZADA', title: '¡VÁMONOS!', layout: 'dialogo', text: '', background: panel(9), backgroundFit: 'contain', cast: [TOXICA_RADIO],
+      lines: [
+        { who: 'SOFÍA', tone: 'sofia', text: '¡Vámonos por la Calzada!' },
+        // V58.8.30: promesa que sí se cumple (Doña Tóxica la espera en Puente Grande, ver el epílogo).
+        { who: 'DOÑA TÓXICA', tone: 'toxica', text: 'No te detengas y no dejes que te encierren. Cruza la barranca y sigue hacia Puente Grande: ahí te espero.' },
+        { who: 'CONTROLES', tone: 'narra', text: '↑ ↓ CAMBIAN DE CARRIL · → ACELERA · ← FRENA · ✦ NITRO · ◒ PATADA · 🐾 GATAS' }
+      ] }
+  ];
+  const CALZADA_FIN = [
+    { id: 'czf_vuelo', tag: 'LA CALZADA · EL PUENTE DE LA BARRANCA', title: 'EL VUELO', layout: 'dialogo', text: '',
+      background: MAR + 'fondo_costa.webp', fx: 'niebla',
+      cast: [{ name: 'SOFÍA EN LA MOTO', frames: [MOTO_RIDE], label: false, x: -20, bottom: 40, scale: 1.1, entrance: 'enter-left', anim: [{ f: [0], ms: 3400, to: 70, toB: 6 }, { f: [0], ms: 60000 }] }],
+      lines: [
+        { who: 'NARRADOR', tone: 'narra', text: 'La moto de mamá vuela sobre la barranca… y cae al agua de la presa.' },
+        { who: 'SOFÍA', tone: 'sofia', text: '¡Luna! ¡Morita! ¡No se suelten!' }
+      ] },
+    { id: 'czf_corriente', tag: 'LA CALZADA · RÍO ABAJO', title: 'LA CORRIENTE', layout: 'dialogo', text: '',
+      background: MAR + 'fondo_descenso.webp', fx: ['burbujas', 'recuerdo'],
+      cast: [TOXICA_RADIO],
+      lines: [
+        { who: 'DOÑA TÓXICA', tone: 'toxica', text: '¿Niña tóxica? ¡Sofía! ¿Me escuchas…? ¡Sofíaaa…!' },
+        { who: 'NARRADOR', tone: 'narra', text: 'La corriente arrastra a Sofía y a sus gatitas río abajo, muy lejos, hasta el mar.' },
+        { who: 'NARRADOR', tone: 'narra', text: 'Cuando abre los ojos, está en una isla que le parece conocida…' }
+      ] }
+  ];
+
+  const ESPACIO = [
+    /* V58.8.24 · Puente entre el mar y la Luna: la escotilla que custodiaba Poseidón era la entrada a una cápsula de la
+       Toxifamilia. Escena nueva de esta versión (no sale del guion fuente); usa fondos ya incluidos. */
+    { id: 'esp_capsula', tag: 'MISIÓN 4 · LA ESCOTILLA DE RESCATE', title: 'UNA CÁPSULA EN EL FONDO DEL MAR',
+      layout: 'dialogo', text: '', background: MAR + 'fondo_santuario.webp', fx: 'burbujas', cast: [],
+      lines: [
+        { who: 'NARRADOR', tone: 'narra', text: 'La escotilla que cuidaba Poseidón no daba a la superficie: era la puerta de una cápsula escondida de la Toxifamilia.' },
+        { who: 'SOFÍA', tone: 'sofia', text: '¿Un cohete? Papito Estoker decía que la Toxifamilia tenía una base en la Luna… ¡era verdad!' },
+        { who: 'NARRADOR', tone: 'narra', text: 'La cápsula despega con Sofía, Luna y Morita rumbo a la estación lunar.' }
+      ] },
+    { id: 'orbita_estacion', tag: 'MISIÓN 4 · ÓRBITA LUNAR', title: 'LA ESTACIÓN SOBRE EL CRÁTER',
+      layout: 'dialogo', text: '', background: ARR + 'estacion_lunar.webp', cast: [TOXICA_RADIO],
+      lines: [
+        // V58.8.30: el jefe de la Luna se presenta antes de la misión (por radio, como en la Calzada).
+        { who: 'DOÑA TÓXICA', tone: 'toxica', text: 'Niña tóxica, ¿me escuchas? El Emperador Marciano tomó la base de la Luna.' },
+        { who: 'DOÑA TÓXICA', tone: 'toxica', text: 'Él custodia el módulo de regreso: tendrás que vencerlo para volver a la Tierra.' },
+        { who: 'SOFÍA', tone: 'sofia', text: 'Desde aquí se ve toda la Luna. Luna, Morita… ¿listas para salir por la esclusa?' }
+      ] }
+  ];
+  // El último plano usa el fondo, el vestuario, las compañeras y la colisión del primer tramo jugable.
+  function arrival(id, mission, title, text) {
+    return { id, arrival: mission, tag: 'LLEGADA · ' + ['ESCUELA','GUADALAJARA','EL SUBMARINO','ESPACIO','PARAFALLS'][mission],
+      title, text, layout: 'dialogo', durationMs: 4300, cast: [] };
+  }
+  SCENES.unshift({ id: 'esc_aula_inicio', tag: 'ESCUELA · FIN DE CLASES', title: '¡SONÓ LA CAMPANA!', layout: 'dialogo',
+    background: 'assets/backgrounds/secretos/aula_escolar_oculta.webp', durationMs: 5200, text: 'Sofía sale del salón con Luna y Morita. Tiene que alcanzar el camión.',
+    cast: [
+      { name: 'SOFÍA', frames: ['idle_01','run_01','run_02','run_03','run_04'].map(f=>'assets/player/variants/uniforme/'+f+'.png'), x: 26, bottom: 0, scale: 1.1, entrance: 'enter-fade', anim: [{f:[0],ms:850},{f:[1,2,3,4],fps:7,ms:2700,to:65},{f:[0],ms:60000}] },
+      { name:'LUNA', frames:[...CAT_WALK('luna'),...CAT_IDLE('luna')], x:12,bottom:0,scale:.48,entrance:'enter-fade',anim:[{f:[0,1,2,3],fps:7,ms:3550,to:51},{f:[4,5,6,7,8,9],fps:4,ms:60000}] },
+      { name:'MORITA', frames:[...CAT_WALK('morita'),...CAT_IDLE('morita')], x:40,bottom:0,scale:.48,entrance:'enter-fade',anim:[{f:[0,1,2,3],fps:7,ms:3550,to:79},{f:[4,5,6,7,8,9],fps:4,ms:60000}] }
+    ] });
+  SCENES.push(Object.assign(arrival('esc_azotea', 0, 'LA AZOTEA DE LA ESCUELA', 'La campana acaba de sonar. Sofía alcanza la azotea y busca el columpio junto a la barda.'), { nextMission: { mission: 0, tramo: 0 } }));
+  GDL_TRANSITION.push(arrival('gdl_terraza', 1, 'SOBRE EL CENTRO', 'Ya en el centro, Sofía sale a la terraza. La primera bajada pasa sobre los arcos.'));
+  MARINO.push(arrival('mar_orilla', 2, 'A LA ORILLA', 'Sofía se detiene en la roca con las gatas. El traje de buceo entra en acción al sumergirse.'));
+  ESPACIO.push(arrival('orbita_cubierta', 3, 'PRIMEROS PASOS EN LA LUNA', 'Sofía pisa la cubierta con el traje espacial. Desde aquí puede bajar a las pasarelas en gravedad lunar.'));
+  PARAFALLS.push(arrival('pf_repisa', 4, 'LA REPISA DEL MIRADOR', 'El agua cae entre las repisas. Los guardianes recorren las más anchas y dejan libre el mirador.'));
+
+  // Coordenadas de las franjas pisables en el arte, en píxeles de la imagen. El encuadre conserva ese suelo al girar.
+  const CONTACTS = {
+    esc_aula_inicio: [1520,855,285,1450,764],
+    e2_mercado: [1536,864,80,1450,841], e2_voz: [1536,864,100,1436,841],
+    e2_usb: [1536,864,70,1466,816], e3_start: [1521,365,70,1451,353],
+    pc_reja: [1536,864,90,1446,816], pc_apagon: [1536,864,90,1446,816],
+    m1_isla: [971,405,161,490,272], m2_recuerdo: [1600,667,35,317,491],
+    m3_tiburones: [1600,667,1100,1510,413], m6_bucear: [971,405,311,469,246],
+    gdl_salida: [1521,365,110,1410,353], gdl_camion: [1920,900,20,1900,828], gdl_llegada: [1920,900,130,1790,800],
+    pf_regreso: [2816,1584,855,2030,1430], pf_luz: [2816,1584,855,2030,1430], pf_portal: [2816,1584,1290,2480,1390],
+    pf_guardianes: [2816,1584,1300,2460,1390], pf_llegada: [2816,1584,710,2130,1440]
+  };
+
   const SOURCE = Object.freeze({
     title: 'ARCHIVO 01: LA TOXI FAMILIA · El prólogo a la leyenda',
     document: 'Guion v3.0 · Director\'s Cut (Conexión de Universos) — entregado en el chat del proyecto',
@@ -174,6 +402,7 @@
       !path.split('/').includes('..');
   }
   const FX = new Set(['lluvia', 'monitores', 'hud', 'apagon', 'legend', 'recuerdo', 'burbujas', 'niebla']);
+  const BACKGROUND_MOTIONS = new Set(['travel']);
   // V58.6: 'sombras' = apertura en penumbra (siluetas a contraluz, subtítulos abajo, se ilumina quien habla).
   const LAYOUTS = new Set(['dialogo', 'sombras']);
   const TONES = new Set(['sofia', 'estoker', 'narra', 'toxica']);
@@ -205,7 +434,7 @@
       out.looks = Object.freeze(looks);
     }
     if (a.fps != null && !num(a.fps, 0.5, 24)) throw new Error('fps invalido: ' + a.name);
-    for (const k of ['flip', 'float', 'loop', 'label']) if (a[k] != null && typeof a[k] !== 'boolean') throw new Error(k + ' invalido: ' + a.name);
+    for (const k of ['flip', 'float', 'loop', 'label', 'fitWidth', 'portrait', 'radio']) if (a[k] != null && typeof a[k] !== 'boolean') throw new Error(k + ' invalido: ' + a.name);
     // V58.6: `voice` = el nombre con el que habla en las líneas (se ilumina cuando habla).
     if (a.voice != null && (typeof a.voice !== 'string' || !a.voice.trim() || a.voice.length > 32)) throw new Error('voz invalida: ' + a.name);
     if (a.anim != null) {
@@ -229,6 +458,9 @@
       if (typeof s.title !== 'string' || !s.title.trim() || typeof s.text !== 'string') throw new Error('titulo/texto invalido: ' + s.id);
       const bgs = s.background == null ? [] : Array.isArray(s.background) ? s.background : [s.background];
       if (bgs.length > 4 || !bgs.every(validAsset)) throw new Error('fondo invalido: ' + s.id);
+      if (s.backgroundMotion != null && !BACKGROUND_MOTIONS.has(s.backgroundMotion)) throw new Error('movimiento de fondo invalido: ' + s.id);
+      if (s.backgroundFit != null && s.backgroundFit !== 'contain') throw new Error('ajuste de fondo invalido: ' + s.id);
+      if (s.arrival != null && (!Number.isInteger(s.arrival) || s.arrival < 0 || s.arrival > 4)) throw new Error('mundo de llegada inválido');
       const fxs = s.fx == null ? [] : Array.isArray(s.fx) ? s.fx : [s.fx];
       if (fxs.length > 3 || !fxs.every((f) => FX.has(f))) throw new Error('efecto invalido: ' + s.id);
       if (s.layout != null && !LAYOUTS.has(s.layout)) throw new Error('acomodo invalido: ' + s.id);
@@ -272,5 +504,5 @@
     }
     return [...out];
   }
-  NS.TOXIFAMILIA = { SOURCE, SCENES, EPILOGUE, MARINO, validate, validAsset, assetsOf, lineMs, get ready() { return SCENES.length > 0; } };
+  NS.TOXIFAMILIA = { SOURCE, SCENES, EPILOGUE, MARINO, GDL_TRANSITION, CALZADA, CALZADA_FIN, ESPACIO, PARAFALLS, CONTACTS, validate, validAsset, assetsOf, lineMs, get ready() { return SCENES.length > 0; } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -71,7 +71,7 @@
       } catch (_) { /* audio no disponible */ }
     }
     function vibrate(ms) { if (opt.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} }
-    const VIB = { hurt: 40, hard: 60, clank: 25, bossHit: 30, crumble: 15, splashBig: 25 };
+    const VIB = { hurt: 40, hard: 60, clank: 25, bossHit: 30, crumble: 15, splashBig: 25, explosionBig: 60, landing: 30, crash: 30 };
 
     function localAudio(src, loop = false, volume = 0.18) {
       try {
@@ -171,7 +171,16 @@
       // V58.3 · Corriente marina (rumor grave de agua) y asteroide (silbido de aviso; golpe y polvo al caer).
       current: () => { noise(0.9, 0.07, 380, 160, 0, 0.8); noise(0.6, 0.035, 900, 300, 0.15); },
       meteorWarn: () => { tone(1400, 0.5, 'sine', 0.025, -900); tone(700, 0.08, 'square', 0.02, 0, 0.02); },
-      meteorImpact: () => { noise(0.45, 0.12, 900, 120); tone(90, 0.3, 'sawtooth', 0.06, -40); }
+      meteorImpact: () => { noise(0.45, 0.12, 900, 120); tone(90, 0.3, 'sawtooth', 0.06, -40); },
+      // V58.9 · La Calzada: sirena, derrape, choques, explosiones, nitro y rampas.
+      siren: () => { for (let i = 0; i < 3; i++) { tone(760, 0.22, 'sawtooth', 0.025, 260, i * 0.44); tone(1020, 0.22, 'sawtooth', 0.025, -260, i * 0.44 + 0.22); } },
+      skid: () => noise(0.18, 0.035, 3200, 1400),
+      crash: () => { noise(0.3, 0.12, 1600, 200); tone(110, 0.18, 'square', 0.06, -50); },
+      explosion: () => { noise(0.6, 0.16, 900, 80); tone(70, 0.4, 'sawtooth', 0.07, -30); },
+      explosionBig: () => { noise(1.1, 0.2, 700, 50); noise(0.6, 0.1, 2400, 300, 0.1); tone(55, 0.8, 'sawtooth', 0.08, -25); },
+      nitro: () => { noise(0.7, 0.07, 600, 2600); tone(220, 0.5, 'sawtooth', 0.04, 440); },
+      ramp: () => { tone(300, 0.25, 'triangle', 0.05, 380); noise(0.25, 0.05, 1200, 2400); },
+      landing: () => { noise(0.25, 0.12, 500, 120); tone(80, 0.2, 'square', 0.06, -30); }
     };
     const FILE_SFX = {
       luna: [AUDIO.luna, 0.56], morita: [AUDIO.morita, 0.56],
@@ -247,9 +256,45 @@
       if (musicEl && !fades.size) musicEl.volume = MUSIC_VOL * musicK;
       if (ambienceEl && !fades.size) ambienceEl.volume = AMB_VOL * musicK;
     }
-    function suspend() { pause(); try { if (AC && AC.state === 'running') AC.suspend(); } catch (_) {} }
+    function suspend() { pause(); engine(false); try { if (AC && AC.state === 'running') AC.suspend(); } catch (_) {} }
 
-    return { ensure, sfx, bossCue, start, stop, pause, resume, setTramo, setVolumes, vibrate, suspend, get context() { return AC; }, assets: AUDIO };
+    /* V58.8.30 · Motor de la moto (La Calzada): sonido continuo sintetizado cuyo tono sigue la velocidad. Diente de sierra
+       y cuadrada (a una quinta) por un pasabajos, con un pulso de cilindros; con nitro sube el tono y se abre el filtro.
+       Respeta EFECTOS y su volumen; main.js lo apaga al pausar, perder, ganar, salir o al entrar una cinemática. */
+    let eng = null;
+    function engine(on, speed = 0, boost = false) {
+      if (!on || !opt.sfx) { engineOff(); return; }
+      if (!AC) ensure();
+      if (!AC) return;
+      try {
+        if (!eng) {
+          const g = AC.createGain(), lp = AC.createBiquadFilter(), trem = AC.createGain(), lfoG = AC.createGain();
+          const o1 = AC.createOscillator(), o2 = AC.createOscillator(), lfo = AC.createOscillator();
+          g.gain.value = 0.0001; lp.type = 'lowpass'; lp.Q.value = 2.2; trem.gain.value = 0.72; lfoG.gain.value = 0.28;
+          o1.type = 'sawtooth'; o2.type = 'square'; lfo.type = 'sine';
+          lfo.connect(lfoG); lfoG.connect(trem.gain);
+          o1.connect(lp); o2.connect(lp); lp.connect(trem); trem.connect(g); g.connect(AC.destination);
+          o1.start(); o2.start(); lfo.start();
+          eng = { g, lp, o1, o2, lfo };
+        }
+        const t = AC.currentTime, s = Math.max(0, Math.min(1.3, speed)), f = 40 + s * 72 + (boost ? 24 : 0);
+        eng.o1.frequency.setTargetAtTime(f, t, 0.09);
+        eng.o2.frequency.setTargetAtTime(f * 1.5, t, 0.09);
+        eng.lfo.frequency.setTargetAtTime(f / 4, t, 0.09);
+        eng.lp.frequency.setTargetAtTime(360 + s * 950 + (boost ? 800 : 0), t, 0.1);
+        eng.g.gain.setTargetAtTime(Math.max(0.0001, (0.02 + s * 0.022 + (boost ? 0.012 : 0)) * sfxK), t, 0.12);
+      } catch (_) { eng = null; }
+    }
+    function engineOff() {
+      if (!eng) return;
+      const e = eng; eng = null;
+      try {
+        e.g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.07);
+        setTimeout(() => { try { e.o1.stop(); e.o2.stop(); e.lfo.stop(); e.g.disconnect(); } catch (_) {} }, 450);
+      } catch (_) { /* audio no disponible */ }
+    }
+
+    return { ensure, sfx, bossCue, start, stop, pause, resume, setTramo, setVolumes, vibrate, suspend, engine, get context() { return AC; }, assets: AUDIO };
   }
 
   NS.Audio = { createAudio };
