@@ -1534,6 +1534,385 @@
     if(ready(b)){const bw=bus.x2-bus.x1,bh=bw*b.naturalHeight/b.naturalWidth;ellipse(bus.x1+bw/2+off,y+2,bw*.46,7,'#141c22',.42);ctx.drawImage(b,bus.x1+off,y-bh,bw,bh);}else drawBus(G,bus,T);
     if(W.schoolFinal){const lock=W.foes.some(f=>f.id===W.schoolFinal.bossId&&!f.dead);schoolSign(lock?5:4,bus.x2+36,y,98);const cp=W.schoolFinalCheckpoint;if(cp)schoolSign(cp.active?1:0,cp.x,y,98);}
   }
+  /* ============ V58.8.41 · La Escuela en 2.5D (misión 1: sus tres tramos y sus cuartos) ============
+     Profundidad visual sin tocar el juego: física, colisiones, controles y arte son los mismos.
+     · Cámara: se acerca despacio cuando Sofía se queda quieta y se abre al correr, caer o pelear con un jefe;
+       empujón breve al patear o recibir daño e inclinación de un instante al impulsarse (dash) o caer fuerte.
+       Respeta la opción SACUDIDA y «reducir movimiento» del sistema (sin acercamientos ni inclinación).
+     · Primer plano: follaje, columnas y barandales cercanos, desenfocados, que pasan delante con más paralaje y se
+       aclaran al cruzar a Sofía o a un enemigo (nunca esconden el juego).
+     · Volumen: sombra de Sofía y las gatas sobre la pared (no en el cielo), rayos de sol con polvo, bruma de
+       distancia y, en el tramo con lluvia, bancos de neblina. En los cuartos, luz por las ventanas.
+     · Modo ligero (la calidad automática baja en equipos lentos): sin capa de luz, sombras ni recortes. */
+  const REDUCED = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const CAM25 = { G: null, t: 0, z: 1, punch: 0, roll: 0, rollV: 0, still: 0, vyMax: 0, air: false, st: '', wall: 1 };
+  let SHADOW25 = null;   // pasada de sombras sobre la pared: drawPlayer/drawCompanion dibujan solo su silueta desplazada
+  const school25 = (G) => !!(G.world && G.world.schoolMission && G.P && G.state !== 'menu');
+  const rnd25 = (i, j = 0) => hash(i * 7 + 3, j * 13 + 5) / 997;
+  function cam25(G, T) {
+    const C = CAM25, P = G.P;
+    let dt = T - C.t; C.t = T;
+    if (C.G !== G || !(dt >= 0) || dt > 0.5) {
+      Object.assign(C, { G, z: 1, punch: 0, roll: 0, rollV: 0, still: 0, vyMax: 0, air: !P.ground, st: P.state, wall: 1 }); dt = 0;
+    }
+    dt = Math.min(dt, 0.05);
+    const calm = !!(REDUCED && REDUCED.matches), sh = calm ? 0 : ropt.shake, face = P.face || 1;
+    // Eventos por cambio de estado: dash → se inclina hacia donde va; patada o daño → empujón de cámara.
+    if (P.state !== C.st) {
+      if (P.state === 'dash') { C.rollV += face * 0.12 * sh; C.punch = Math.max(C.punch, 0.016 * sh); }
+      else if (P.state === 'kick') C.punch = Math.max(C.punch, 0.013 * sh);
+      else if (P.state === 'hurt') { C.punch = Math.max(C.punch, 0.02 * sh); C.rollV -= face * 0.07 * sh; }
+      C.st = P.state;
+    }
+    // Caída fuerte: al tocar suelo, empujón e inclinación según cuánto cayó.
+    if (!P.ground) { C.air = true; C.vyMax = Math.max(C.vyMax, P.vy || 0); }
+    else if (C.air) {
+      if (C.vyMax > 640) { const f = Math.min(1, (C.vyMax - 640) / 340); C.punch = Math.max(C.punch, 0.015 * f * sh); C.rollV -= Math.sign(P.vx || face) * 0.09 * f * sh; }
+      C.air = false; C.vyMax = 0;
+    }
+    // Acercamiento: quieta un momento → hasta +4 %; corriendo rápido, cayendo o con un jefe cerca → plano abierto.
+    const speed = Math.abs(P.vx || 0) / NS.CONFIG.phys.move;
+    if (P.ground && speed < 0.15 && P.state !== 'kick' && P.state !== 'hurt' && P.state !== 'dash') C.still += dt;
+    else C.still = Math.max(0, C.still - dt * 3);
+    let zt = 1 + 0.04 * Math.min(1, Math.max(0, C.still - 0.6) / 1.4);
+    if ((!P.ground && P.vy > 300) || speed > 0.8 || calm) zt = 1;
+    else if (G.world.foes.some((f) => f.isBoss && !f.dead && Math.abs(f.x - P.x) < 760 && Math.abs(f.y - P.y) < 420)) zt = 1;
+    C.z += (zt - C.z) * (1 - Math.exp(-dt * (zt > C.z ? 1.1 : 2.6)));   // se acerca despacio y se abre más rápido
+    C.punch *= Math.exp(-dt * 6.5);
+    // Inclinación: resorte amortiguado (se asienta en ~0,4 s); nunca queda torcida.
+    C.rollV += (-C.roll * 130 - C.rollV * 15) * dt; C.roll += C.rollV * dt;
+    if (Math.abs(C.roll) < 2e-5 && Math.abs(C.rollV) < 2e-4) { C.roll = 0; C.rollV = 0; }
+    // ¿Hay pared detrás de Sofía? (en la azotea, contra el cielo, su sombra no tiene dónde caer)
+    C.wall += (wallAt(G, P.x + 8, P.y - 6) - C.wall) * (1 - Math.exp(-dt * 7));
+    return C;
+  }
+  // Mapa grueso pared/cielo de cada lámina de la escuela (48×80 celdas, ~36 u): cielo = azul claro o nube.
+  const wallMaps = new WeakMap();
+  function wallAt(G, x, y) {
+    if (G.room) return 1;
+    const sc = G.world.scenes.find((s) => y >= s.startY && y < s.endY), A = sc && sc.map.worldArt;
+    if (!A) return 1;
+    let m = wallMaps.get(sc);
+    if (m === undefined) {
+      const im = image(A.dir + A.pages[0]);
+      if (!ready(im)) return 1;
+      m = null;
+      try {
+        const GW = 48, GH = 80, c = document.createElement('canvas'); c.width = GW; c.height = GH;
+        const x2 = c.getContext('2d', { willReadFrequently: true }); x2.drawImage(im, 0, 0, GW, GH);
+        const d = x2.getImageData(0, 0, GW, GH).data; m = new Uint8Array(GW * GH);
+        for (let i = 0; i < GW * GH; i++) {
+          const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+          m[i] = (b > 200 && b >= r + 15) || (r > 225 && g > 225 && b > 225 && b >= r) ? 0 : 1;
+        }
+        m.GW = GW; m.GH = GH;
+      } catch (e) { m = null; }   // lienzo protegido: siempre hay pared
+      wallMaps.set(sc, m);
+    }
+    if (!m) return 1;
+    const k = sc.scale * A.px, dx = sc.x0 - (A.x0 || 0) * k;
+    const i = Math.max(0, Math.min(m.GW - 1, Math.floor((x - dx) / (A.width * k) * m.GW)));
+    const j = Math.max(0, Math.min(m.GH - 1, Math.floor((y - sc.startY) / (A.pageH * k) * m.GH)));
+    return m[j * m.GW + i];
+  }
+  // Silueta difusa para la sombra en la pared: 1/8 de resolución (al ampliarse queda suave). Cacheada por imagen.
+  const wallSils = new Map();
+  function wallSil(im) {
+    if (!ready(im)) return null;
+    let c = wallSils.get(im.src);
+    if (!c) {
+      const f = 8, w = Math.ceil(im.naturalWidth / f) + 2, h = Math.ceil(im.naturalHeight / f) + 2;
+      c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d');
+      x.drawImage(im, 1, 1, im.naturalWidth / f, im.naturalHeight / f);
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = '#1c1220'; x.fillRect(0, 0, w, h);
+      c.f = f;
+      if (wallSils.size > 140) wallSils.clear();
+      wallSils.set(im.src, c);
+    }
+    return c;
+  }
+  // Dibuja la silueta difusa donde iría la imagen (dx, dy, w, h en el espacio local del sprite).
+  function drawWallSil(im, dx, dy, w, h) {
+    const c = wallSil(im); if (!c) return;
+    const sx = w / im.naturalWidth, sy = h / im.naturalHeight, f = c.f;
+    ctx.drawImage(c, dx - f * sx, dy - f * sy, c.width * f * sx, c.height * f * sy);
+  }
+  function shadowCfg(G, C) {
+    const sc = G.world.scenes[G.tramo], rain = !G.room && sc && sc.index === 2;
+    const a = (G.room ? 0.22 : rain ? 0.13 : 0.26) * (G.room ? 1 : C.wall);
+    if (a < 0.02) return null;
+    return G.room ? { dx: 4, dy: 3, a } : rain ? { dx: 3, dy: 3, a } : { dx: 6, dy: 4, a };
+  }
+  /* Capa de luz a media resolución: bruma, rayos y neblina son suaves, así que se pintan con 1/4 de los píxeles y se
+     componen una vez, sin suavizado (escalar con suavizado cuesta ~5× más en equipos sin aceleración y en algo
+     difuso no se nota la diferencia: cada bloque de 2×2 cambia menos de 0,2 % entre vecinos). */
+  let lightCv = null;
+  function lightLayer() {
+    if (!lightCv) lightCv = document.createElement('canvas');
+    const w = Math.max(1, Math.ceil(cw / 2)), h = Math.max(1, Math.ceil(ch / 2));
+    if (lightCv.width !== w || lightCv.height !== h) { lightCv.width = w; lightCv.height = h; }
+    const lx = lightCv.getContext('2d');
+    lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, w, h); lx.imageSmoothingQuality = 'low';
+    const M = ctx.getTransform(); lx.setTransform(M.a / 2, M.b / 2, M.c / 2, M.d / 2, M.e / 2, M.f / 2);
+    return lx;
+  }
+  // frac: parte de arriba del cuadro que tiene luz (la composición cuesta por píxel: no se compone lo vacío).
+  function blitLight(frac = 1) {
+    const w = lightCv.width, h = Math.min(lightCv.height, Math.ceil(lightCv.height * frac) + 4);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(lightCv, 0, 0, w, h, 0, 0, w * 2, h * 2); ctx.restore();
+  }
+  /* Fondo (antes del juego): bruma de distancia, rayos de sol o neblina, y polvo en el aire. */
+  function drawSchoolDepth(G, V, T) {
+    const W = G.world, sc = W.scenes[G.tramo];
+    if (!sc) return;
+    const rain = sc.index === 2, cx = G.cam.x + G.view.w / 2, hgt = V.y2 - V.y1;
+    if (qScale >= 0.8) {   // modo ligero (equipo lento): sin capa de luz; quedan la cámara, las cornisas y el primer plano
+      const lx = lightLayer();
+      // Bruma de distancia: más aire arriba del cuadro (perspectiva aérea) y un velo parejo con la lluvia. Va antes
+      // de los personajes: Sofía, las gatas y los enemigos conservan su color y se despegan del fondo.
+      const hz = lx.createLinearGradient(0, V.y1, 0, V.y1 + hgt * 0.62);
+      hz.addColorStop(0, rain ? 'rgba(140,156,178,0.2)' : 'rgba(214,230,248,0.16)'); hz.addColorStop(1, rain ? 'rgba(140,156,178,0)' : 'rgba(214,230,248,0)');
+      lx.fillStyle = hz; lx.fillRect(V.x1, V.y1, V.x2 - V.x1, hgt * 0.62);
+      if (rain) {
+        lx.fillStyle = 'rgba(126,143,165,0.06)'; lx.fillRect(V.x1, V.y1, V.x2 - V.x1, hgt);
+        mistBands(lx, V, T, 0.92, 0.2, 760, 1);   // lluvia: bancos de neblina detrás de la acción
+      } else {
+        // Rayos de sol desde arriba a la izquierda, un poco más cerca que la fachada (paralaje 1,12): bajan hasta el
+        // 80 % del cuadro y se desvanecen; brillan y se apagan según la altura, así cada piso tiene su luz.
+        const par = 1.12, span = 540, slope = 0.34, base = cx * (1 - par), len = hgt * 0.8, yb = V.y1 + len;
+        const i0 = Math.floor((V.x1 - base - slope * len - 260) / span), i1 = Math.ceil((V.x2 - base + 60) / span);
+        for (let i = i0; i <= i1; i++) {
+          const r = rnd25(i), w = 60 + r * 90, x = base + i * span + r * 160;
+          const lift = (y) => Math.max(0, Math.sin(y / 640 + i * 2.1 + T * 0.12)) * (0.6 + 0.4 * Math.sin(T * 0.5 + i));
+          const a0 = 0.17 * lift(V.y1), a1 = 0.17 * lift(V.y1 + len * 0.5);
+          if (a0 + a1 < 0.01) continue;
+          const xb = x + slope * len, g = lx.createLinearGradient(0, V.y1, 0, yb);
+          g.addColorStop(0, `rgba(255,238,196,${a0.toFixed(3)})`); g.addColorStop(0.5, `rgba(255,238,196,${a1.toFixed(3)})`); g.addColorStop(1, 'rgba(255,238,196,0)');
+          lx.fillStyle = g; lx.beginPath();
+          lx.moveTo(x, V.y1); lx.lineTo(x + w, V.y1); lx.lineTo(xb + w * 1.5, yb); lx.lineTo(xb, yb); lx.closePath(); lx.fill();
+        }
+      }
+      blitLight(rain ? 1 : 0.8);
+    }
+    // (Las losas no se repintan: el arte ya trae su grosor y una franja trazada encima rayaba los arbustos pintados
+    // delante de algunas orillas. El volumen lo dan las sombras en la pared y el paralaje.)
+    if (rain || qScale < 0.8) return;
+    // Polvo en el aire (celdas de 240 u fijas al mundo, dos motas cada una, con deriva lenta).
+    const S = 240, gx0 = Math.floor(V.x1 / S), gx1 = Math.floor(V.x2 / S), gy0 = Math.floor(V.y1 / S), gy1 = Math.floor(V.y2 / S);
+    ctx.fillStyle = '#fff4d6';
+    for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) for (let m = 0; m < 2; m++) {
+      const r1 = rnd25(gx * 5 + m, gy), r2 = rnd25(gy * 3 + m, gx + 11);
+      const x = gx * S + r1 * S + Math.sin(T * 0.4 + r2 * 9) * 14, y = gy * S + r2 * S + Math.sin(T * 0.3 + r1 * 7) * 10;
+      ctx.globalAlpha = 0.18 + 0.3 * Math.max(0, Math.sin(T * 1.3 + r1 * 20));
+      ctx.fillRect(x, y, 1.6, 1.6);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Bancos de neblina: bocanadas difusas (sprite) en franjas fijas al mundo con paralaje `par`, en el contexto `c`.
+  let mistSprite = null;
+  function mistBands(c, V, T, par, alpha, period, seed) {
+    if (!mistSprite) {
+      mistSprite = document.createElement('canvas'); mistSprite.width = 128; mistSprite.height = 48;
+      const x = mistSprite.getContext('2d'), g = x.createRadialGradient(64, 24, 2, 64, 24, 24);
+      g.addColorStop(0, 'rgba(218,228,238,1)'); g.addColorStop(0.55, 'rgba(218,228,238,0.45)'); g.addColorStop(1, 'rgba(218,228,238,0)');
+      x.setTransform(2.6, 0, 0, 1, -64 * 1.6, 0); x.fillStyle = g; x.fillRect(0, 0, 128, 48);
+    }
+    const cy = (V.y1 + V.y2) / 2, cx = (V.x1 + V.x2) / 2;
+    const j0 = Math.floor(((V.y1 - cy) / par + cy) / period) - 1, j1 = Math.ceil(((V.y2 - cy) / par + cy) / period) + 1;
+    c.globalAlpha = alpha;
+    for (let j = j0; j <= j1; j++) {
+      const r = rnd25(j, seed), y = cy + (j * period + r * period * 0.5 - cy) * par;
+      if (y < V.y1 - 120 || y > V.y2 + 120) continue;
+      for (let i = 0; i < 3; i++) {
+        const w = 520 + rnd25(j, i + 7) * 300, h = 110 + rnd25(i, j) * 60, sp = 9 + rnd25(i + 3, j) * 10;
+        const range = V.x2 - V.x1 + w * 2, pos = (((rnd25(j + i, 2) * 1600 + T * sp - cx * par) % range) + range) % range;
+        c.drawImage(mistSprite, V.x1 - w + pos, y - h / 2 + i * 26 - 26, w, h);   // deriva y se corre con paralaje `par`
+      }
+    }
+    c.globalAlpha = 1;
+  }
+  /* Primer plano: piezas cercanas en un plano con paralaje 1,25 (se mueven más rápido que la fachada). Cada pieza
+     se pinta una vez en un lienzo pequeño y se amplía al dibujarla: así queda desenfocada, como cerca de la cámara. */
+  const NEAR_P = 1.25, NEAR_ART = {};
+  function nearArt(kind) {
+    if (NEAR_ART[kind]) return NEAR_ART[kind];
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    if (kind === 'follaje') {
+      // Rama con hojas en punta, a 0,7 px por unidad (al ampliarse queda apenas desenfocada, no una mancha).
+      c.width = 220; c.height = 180;
+      const blobs = [[118, 92, 58], [78, 112, 40], [160, 104, 40], [112, 52, 40], [154, 60, 30], [70, 74, 30], [190, 132, 24], [40, 136, 18]];
+      const inBlob = (px, py) => blobs.some(([bx, by, br]) => (px - bx) ** 2 + (py - by) ** 2 < br * br);
+      // rama que se adelgaza hacia la punta (tres tramos), corteza oscura con un filo de luz arriba
+      x.lineCap = 'round';
+      for (const [w0, col, dy] of [[7, '#221a14', 0], [2, '#4a3a2a', -2.5]]) {
+        x.strokeStyle = col;
+        x.lineWidth = w0; x.beginPath(); x.moveTo(-4, 158 + dy); x.quadraticCurveTo(40, 140 + dy, 74, 118 + dy); x.stroke();
+        x.lineWidth = w0 * 0.7; x.beginPath(); x.moveTo(72, 119 + dy); x.quadraticCurveTo(96, 104 + dy, 118, 94 + dy); x.stroke();
+        x.lineWidth = w0 * 0.45; x.beginPath(); x.moveTo(70, 124 + dy); x.quadraticCurveTo(110, 146 + dy, 164, 128 + dy); x.stroke();
+        x.beginPath(); x.moveTo(96, 106 + dy); x.quadraticCurveTo(104, 70 + dy, 136, 50 + dy); x.stroke();
+      }
+      const PAL = ['#132619', '#17301f', '#1c3925', '#21432b', '#284f31', '#2f5a35'];
+      const leaf = (px, py, len, wid, ang, col) => {
+        x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = col; x.beginPath();
+        x.moveTo(-len / 2, 0); x.quadraticCurveTo(0, -wid, len / 2, 0); x.quadraticCurveTo(0, wid, -len / 2, 0); x.fill();
+        x.restore();
+      };
+      for (let i = 0; i < 900; i++) {
+        const px = 4 + rnd25(i, 1) * 212, py = 4 + rnd25(i, 2) * 172;
+        if (!inBlob(px, py)) continue;
+        const depth = Math.min(1, Math.hypot(px - 118, py - 92) / 70);          // centro oscuro, orilla más clara
+        const lit = py < 92 - (px - 118) * 0.5 && rnd25(i, 3) < 0.5;             // arriba a la izquierda le da el sol
+        const col = lit ? ['#46733a', '#5a8742', '#6e9a4a'][Math.floor(rnd25(i, 4) * 3)] : PAL[Math.min(PAL.length - 1, Math.floor(depth * 3 + rnd25(i, 5) * 3))];
+        leaf(px, py, 13 + rnd25(i, 7) * 9, 3.4 + rnd25(i, 8) * 2.2, rnd25(i, 6) * Math.PI * 2, col);
+      }
+    } else if (kind === 'columna') {
+      c.width = 30; c.height = 400;
+      const g = x.createLinearGradient(0, 0, 30, 0);
+      g.addColorStop(0, '#34508a'); g.addColorStop(0.28, '#243a68'); g.addColorStop(0.8, '#16264a'); g.addColorStop(1, '#0f1a35');
+      x.fillStyle = g; x.fillRect(5, 18, 20, 364);
+      x.fillStyle = '#1a2b52'; x.fillRect(1, 6, 28, 14); x.fillRect(1, 380, 28, 14);   // capitel y base
+      x.fillStyle = '#4766a3'; x.fillRect(1, 6, 28, 3); x.fillRect(1, 380, 28, 3);
+      x.fillStyle = 'rgba(255,240,205,0.22)'; x.fillRect(7, 20, 3, 360);              // brillo del lado del sol
+    } else if (kind === 'barandal') {
+      c.width = 200; c.height = 70;
+      x.fillStyle = '#16264a';
+      for (let i = 4; i < 200; i += 13) x.fillRect(i, 12, 4, 54);                       // barrotes
+      x.fillRect(0, 60, 200, 7);                                                        // solera de abajo
+      x.fillStyle = '#20345f'; x.fillRect(0, 6, 200, 9);                                // pasamanos
+      x.fillStyle = '#5574b0'; x.fillRect(0, 6, 200, 2.5);                              // brillo del pasamanos
+    }
+    // Columna y barandal: media resolución (bordes suaves al ampliarse, como fuera de foco). El follaje ya está a
+    // 0,7 px/u y conserva la forma de las hojas.
+    let h = c;
+    if (kind !== 'follaje') {
+      h = document.createElement('canvas'); h.width = Math.ceil(c.width / 2); h.height = Math.ceil(c.height / 2);
+      h.getContext('2d').drawImage(c, 0, 0, h.width, h.height);
+    }
+    NEAR_ART[kind] = h;
+    return h;
+  }
+  const nearSets = new WeakMap();
+  function nearProps(W) {
+    let L = nearSets.get(W);
+    if (L) return L;
+    L = [];
+    const end = W.street ? W.street.y1 - 380 : W.scenes[W.scenes.length - 1].endY;
+    let n = 0;
+    for (const sc of W.scenes) {
+      let side = sc.index % 2 ? 1 : -1;
+      for (let y = sc.startY + (sc.index === 0 ? 720 : 320); y < Math.min(sc.endY - 120, end); y += 470 + rnd25(n, 9) * 330, n++) {   // la toma inicial (el letrero de la escuela) queda limpia
+        const r = rnd25(n, 4), kind = r < 0.56 ? 'follaje' : r < 0.82 ? 'columna' : 'barandal';
+        L.push({ kind, y, side, j: rnd25(n, 6) });
+        side = -side;
+      }
+    }
+    nearSets.set(W, L);
+    return L;
+  }
+  // Pieza cercana con huecos suaves (círculos en unidades de mundo): se pinta en un lienzo auxiliar a la escala de la
+  // pantalla, se le restan los círculos con un degradado y se copia casi 1:1 (barato).
+  let cutCv = null;
+  function drawNearCut(im, x, y, w, h, flip, holes, alpha) {
+    const M = ctx.getTransform(), sk = Math.hypot(M.a, M.b);
+    const pw = Math.max(1, Math.min(2048, Math.ceil(w * sk))), ph = Math.max(1, Math.min(2048, Math.ceil(h * sk)));
+    if (!cutCv) cutCv = document.createElement('canvas');
+    if (cutCv.width < pw || cutCv.height < ph) { cutCv.width = Math.max(cutCv.width, pw); cutCv.height = Math.max(cutCv.height, ph); }
+    const c = cutCv.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, pw, ph);
+    c.imageSmoothingQuality = 'low';
+    if (flip) c.setTransform(-1, 0, 0, 1, pw, 0);
+    c.drawImage(im, 0, 0, pw, ph);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-out';
+    const kx = pw / w, ky = ph / h;   // escala real del lienzo auxiliar (puede topar en 2048 px)
+    for (const [hx, hy, hr] of holes) {
+      const qx = (hx - x) * kx, qy = (hy - y) * ky, r = hr * (kx + ky) / 2, g = c.createRadialGradient(qx, qy, r * 0.3, qx, qy, r);
+      g.addColorStop(0, 'rgba(0,0,0,0.88)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.fillRect(qx - r, qy - r, r * 2, r * 2);
+    }
+    c.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(cutCv, 0, 0, pw, ph, x, y, w, h);
+    ctx.globalAlpha = 1;
+  }
+  function drawSchoolNear(G, V, T) {
+    const W = G.world, P = G.P, v = G.view, B = W.bounds;
+    const cx = G.cam.x + v.w / 2, cy = G.cam.y + v.h / 2, half = v.w / 2, s = Math.max(0.45, Math.min(1, v.w / 836));
+    const ref = (B.x1 + B.x2) / 2, shift = (ref - cx) * NEAR_P;   // paralaje horizontal del plano cercano
+    // Lo que nunca debe quedar escondido: Sofía y los enemigos vivos cercanos. Donde una pieza los cruza se abre un
+    // hueco suave alrededor de ellos (la pieza sigue completa en lo demás, no se vuelve un fantasma entero).
+    const keep = [[P.x, P.y - 6, 74]];
+    for (const f of W.foes) if (!f.dead && inView(V, f.x - 60, f.y - 60, f.x + 60, f.y + 60)) keep.push([f.x, f.y, Math.max(46, (Math.max(f.w || 40, f.h || 40)) * 0.75)]);
+    const narrow = v.w < 520, q0 = ctx.imageSmoothingQuality;
+    ctx.imageSmoothingQuality = 'low';   // piezas desenfocadas: el bicúbico no aporta y cuesta el triple
+    for (const it of nearProps(W)) {
+      if (narrow && it.kind === 'barandal') continue;
+      const im = nearArt(it.kind);
+      let w, h, x, y = cy + (it.y - cy) * NEAR_P;
+      if (it.kind === 'follaje') {
+        w = 240 * s * NEAR_P * (0.85 + it.j * 0.3); h = w * im.height / im.width;
+        x = cx + shift + it.side * (half + w * 0.12) - w / 2;   // la rama entra desde la orilla
+      } else if (it.kind === 'columna') {
+        w = 44 * s * NEAR_P; h = 1000 * NEAR_P;
+        x = cx + shift + it.side * half * (0.8 + it.j * 0.16) - w / 2; y -= h / 2;
+      } else {
+        w = 400 * s * NEAR_P; h = w * im.height / im.width;
+        x = cx + shift + it.side * (half - w * 0.32) - w / 2;
+      }
+      if (it.kind !== 'columna') y -= h / 2;
+      if (!inView(V, x, y, x + w, y + h)) continue;
+      const holes = keep.filter(([hx, hy, hr]) => hx + hr > x && hx - hr < x + w && hy + hr > y && hy - hr < y + h);
+      const flip = it.kind !== 'columna' && it.side > 0;
+      if (holes.length && it.kind !== 'columna' && qScale >= 0.8) drawNearCut(im, x, y, w, h, flip, holes, 0.92);
+      else {
+        ctx.globalAlpha = holes.length ? 0.4 : 0.92;   // la columna es delgada: al cruzar, se vuelve translúcida
+        if (flip) { ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, w, h); ctx.restore(); }
+        else ctx.drawImage(im, x, y, w, h);
+      }
+    }
+    ctx.globalAlpha = 1; ctx.imageSmoothingQuality = q0;
+    if (qScale < 0.8) return;
+    const sc = W.scenes[G.tramo];
+    if (sc && sc.index === 2) return;   // con lluvia, sin motas de polvo
+    // Polvo cercano: motas grandes y desenfocadas que flotan delante (paralaje 1,35).
+    const S = 330, par = 1.35, ox = cx * (1 - par), oy = cy * (1 - par);
+    ctx.fillStyle = '#fff1cf';
+    for (let gx = Math.floor((V.x1 - ox) / S); gx <= Math.floor((V.x2 - ox) / S); gx++) for (let gy = Math.floor((V.y1 - oy) / S); gy <= Math.floor((V.y2 - oy) / S); gy++) {
+      const r1 = rnd25(gx, gy + 40), r2 = rnd25(gy, gx + 70);
+      if (r1 > 0.55) continue;
+      const x = ox + gx * S + r2 * S + Math.sin(T * 0.35 + r1 * 8) * 18, y = oy + gy * S + r1 * S + Math.sin(T * 0.27 + r2 * 6) * 12;
+      ctx.globalAlpha = 0.08 + 0.1 * Math.max(0, Math.sin(T * 0.9 + r2 * 12));
+      ctx.beginPath(); ctx.arc(x, y, 2.6 + r2 * 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  /* Cuartos de la escuela: luz por las ventanas (vidrio encendido, haz que baja hacia el frente y mancha en el piso). */
+  const ROOM_WINDOWS = { archivo: [[1186, 130, 1417, 340]], conserjeria: [[1186, 130, 1417, 340]], laboratorio: [[92, 130, 323, 340], [1186, 130, 1417, 340]] };
+  function drawRoomLight(r, T) {
+    const wins = ROOM_WINDOWS[r.schoolArt];
+    if (!wins) return;
+    const sx = (r.x2 - r.x1) / 1520, sy = (r.y2 - r.y1) / 800, floor = r.y1 + 720 * sy;
+    ctx.save(); ctx.globalCompositeOperation = 'screen';
+    for (const [a, b, c, d] of wins) {
+      const x1 = r.x1 + a * sx, y1 = r.y1 + b * sy, x2 = r.x1 + c * sx, y2 = r.y1 + d * sy, w = x2 - x1;
+      const breath = 0.85 + 0.15 * Math.sin(T * 0.6 + x1);
+      fillRect(x1 + 3, y1 + 3, w - 6, y2 - y1 - 6, '#fff2cf', 0.24 * breath);                    // vidrio encendido
+      const g = ctx.createLinearGradient(0, y1, 0, floor + 30);
+      g.addColorStop(0, `rgba(255,236,190,${(0.3 * breath).toFixed(3)})`); g.addColorStop(1, 'rgba(255,236,190,0)');
+      ctx.fillStyle = g; ctx.beginPath();                                                       // haz hacia el frente
+      ctx.moveTo(x1 + 4, y2 - 6); ctx.lineTo(x2 - 4, y2 - 6); ctx.lineTo(x2 + w * 0.22, floor + 30); ctx.lineTo(x1 - w * 0.5, floor + 30); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.22 * breath; ctx.fillStyle = '#ffe9bf'; ctx.beginPath();              // mancha de sol en el piso
+      ctx.moveTo(x1 - w * 0.36, floor - 4); ctx.lineTo(x2 + w * 0.12, floor - 4); ctx.lineTo(x2 + w * 0.3, floor + 22); ctx.lineTo(x1 - w * 0.6, floor + 22); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+      // motas en el haz
+      for (let i = 0; i < 9; i++) {
+        const k = (T * 0.05 + rnd25(i, a)) % 1, px = x1 + rnd25(i, 2) * w - k * w * 0.4 + Math.sin(T * 0.7 + i) * 6, py = y2 + k * (floor - y2);
+        circle(px, py, 1.1, '#fff6dc', 0.5 * Math.sin(k * Math.PI));
+      }
+    }
+    ctx.restore();
+  }
   function drawSchoolAtmosphere(G,V,T){
     if(!G.world.schoolMission||G.room)return;
     const sc=G.world.scenes[G.tramo];if(!sc)return;
@@ -1694,7 +2073,7 @@
   function drawRoomBackground(r, V, T) {
     if (!inView(V, r.x1 - 60, r.y1 - 60, r.x2 + 60, r.y2 + 60)) return;
     if (r.secret) { drawSecretRoom(r, V, T); return; }
-    if(r.schoolArt){const im=image('assets/scenes/school_pro/room_'+r.schoolArt+'.webp');if(ready(im)){fillRect(r.x1-60,r.y1-60,r.x2-r.x1+120,r.y2-r.y1+120,'#263039');ctx.drawImage(im,r.x1,r.y1,r.x2-r.x1,r.y2-r.y1);drawSchoolFurniture(r,V);return;}}
+    if(r.schoolArt){const im=image('assets/scenes/school_pro/room_'+r.schoolArt+'.webp');if(ready(im)){fillRect(r.x1-60,r.y1-60,r.x2-r.x1+120,r.y2-r.y1+120,'#263039');ctx.drawImage(im,r.x1,r.y1,r.x2-r.x1,r.y2-r.y1);drawSchoolFurniture(r,V);drawRoomLight(r,T);return;}}
     if (r.theme === 'gruta') {
       const im = image('assets/cinematica/llegadas/gruta_cascada.webp');
       fillRect(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1, '#1d4046');
@@ -3121,6 +3500,8 @@
 
   function drawCompanion(c, x, foot, T, bob, flip, shoulder = false, action = 'idle', phase = 0, moving = false, behavior = 'follow', schoolMode=false, robloxMode=false, grounded=false) {
     const catId = c.name.toLowerCase() + (c===COMPANIONS_SUB.luna||c===COMPANIONS_SUB.morita?'_sub':c===COMPANIONS_SPACE.luna||c===COMPANIONS_SPACE.morita?'_space':'');
+    const SH = SHADOW25;   // V58.8.41: pasada de sombra en la pared (solo los cuadros clásicos de la escuela)
+    if (SH && (robloxMode || catId.includes('_'))) return;
     if (robloxMode && !catId.includes('_') && drawParafallsRobloxCat(c, x, foot, T, bob, flip, shoulder, action, phase, moving, behavior, schoolMode, grounded)) return;
     if (catId.includes('_')) {
       const sub=catId.endsWith('_sub');
@@ -3153,23 +3534,28 @@
     const sway = shoulder ? Math.sin(T * 2.7 + phase) * (action === 'alert' || action === 'assist' ? 0.08 : 0.035) :
       Math.sin(T * (moving ? 8 : 1.8) + phase) * (moving ? 0.025 : 0.01);
     const idleBob = grounded ? 0 : moving ? Math.sin(T * 12 + phase) * 1.45 : Math.sin(T * 2.5 + phase) * 0.55;
+    if (SH && !(ready(im) || ready(imNext))) return;
     ctx.save();
-    ctx.translate(x, foot + bob + idleBob + (shoulder ? -48 : 0) + hop);
+    ctx.translate(x + (SH ? SH.dx * 0.8 : 0), foot + bob + idleBob + (shoulder ? -48 : 0) + hop + (SH ? SH.dy * 0.8 : 0));
     ctx.rotate(sway);
     ctx.globalAlpha = 0.98;
     if (ready(im) || ready(imNext)) {
       const base = ready(im) ? im : imNext;
       const scale = (schoolMode?1.45:1)*(shoulder ? c.scale * 0.72 * pulse : c.scale * pulse);
       ctx.scale((flip ? -1 : 1) * scale, scale * (action === 'cuddle' ? 1.04 : 1));
+      const sa = SH ? SH.a : 1;
       if (ready(im)) {
-        ctx.globalAlpha = 0.98 * (1 - frameMix);
+        ctx.globalAlpha = 0.98 * (1 - frameMix) * sa;
         const sole = grounded && CAT_SOLES[frames[frameIx].split('/').pop()];
-        ctx.drawImage(im, -im.naturalWidth / 2, -(sole || im.naturalHeight * .92));
+        if (SH) drawWallSil(im, -im.naturalWidth / 2, -(sole || im.naturalHeight * .92), im.naturalWidth, im.naturalHeight);
+        else ctx.drawImage(im, -im.naturalWidth / 2, -(sole || im.naturalHeight * .92));
       }
       if (frameMix > 0 && ready(imNext)) {
-        ctx.globalAlpha = 0.98 * frameMix;
-        ctx.drawImage(imNext, -base.naturalWidth / 2, -base.naturalHeight * 0.92);
+        ctx.globalAlpha = 0.98 * frameMix * sa;
+        if (SH) drawWallSil(imNext, -base.naturalWidth / 2, -base.naturalHeight * 0.92, imNext.naturalWidth, imNext.naturalHeight);
+        else ctx.drawImage(imNext, -base.naturalWidth / 2, -base.naturalHeight * 0.92);
       }
+      if (SH) { ctx.restore(); return; }
     } else {
       ellipse(0, -17, 15, 12, c.tint);
       tri(-12, -24, -5, -40, 0, -25, c.tint); tri(12, -24, 5, -40, 0, -25, c.tint);
@@ -3214,6 +3600,7 @@
       lunaWarn ? 'alert' : action, luna?.phase ?? 0, lunaMoving, luna?.mode ?? 'follow',G.world.schoolMission,robloxCats,lunaGround);
     drawCompanion(SET.morita, moritaX, moritaY, T, moritaGround ? 0 : -1 - stride * 0.7, morita ? morita.face < 0 : P.face > 0, moritaShoulder,
       moritaWarn ? 'alert' : action, morita?.phase ?? 2.4, moritaMoving, morita?.mode ?? 'follow',G.world.schoolMission,robloxCats,moritaGround);
+    if (SHADOW25) return;   // V58.8.41: en la pasada de sombras, solo las siluetas
     // V58.2: animaciones de ayuda. Salto de Luna (estela y arañazo) y carrera de Morita por los cristales.
     for (const [a, c] of [[luna, SET.luna], [morita, SET.morita]]) {
       if (!a) continue;
@@ -3504,8 +3891,8 @@
   }
 
   function drawPlayer(G, T) {
-    const P = G.P, foot = P.y + P.h / 2;
-    const top = landingBelow(G);
+    const P = G.P, foot = P.y + P.h / 2, SH = SHADOW25;   // SH: pasada de sombra en la pared (V58.8.41)
+    const top = SH ? null : landingBelow(G);
     if (top !== null && !P.dead && !P.water) {
       const dist = Math.max(0, top - foot), k = Math.max(0.3, Math.min(1, 1 - dist / 520));
       ellipse(P.x, top + 2, 22 * k, 5.5 * k, '#071421', 0.16 + 0.22 * k);
@@ -3516,8 +3903,8 @@
         ring(P.x, top + 2, 26 * k, 7 * k, c, 0.55 * k + 0.15, 1.8);
       }
     }
-    if (P.shield) ring(P.x, P.y, 38, 40, '#69d7d2', 0.8, 2);
-    if (P.magnetT > 0) ring(P.x, P.y, NS.CONFIG.powers.magnetRadius * 0.4 + Math.sin(T * 6) * 4, NS.CONFIG.powers.magnetRadius * 0.4, '#ff7ad9', 0.25, 1.5);
+    if (P.shield && !SH) ring(P.x, P.y, 38, 40, '#69d7d2', 0.8, 2);
+    if (P.magnetT > 0 && !SH) ring(P.x, P.y, NS.CONFIG.powers.magnetRadius * 0.4 + Math.sin(T * 6) * 4, NS.CONFIG.powers.magnetRadius * 0.4, '#ff7ad9', 0.25, 1.5);
     let alpha = 1;
     if (P.invuln > 0 && !P.cheer && Math.floor(T * 18) % 2 === 0) alpha = 0.45;
     if (G.state === 'victory' || G.state === 'won') alpha = Math.max(0, 1 - Math.max(0, G.timers.victory - 0.7) / 0.3);
@@ -3525,9 +3912,11 @@
     const currentScene = G.world && G.world.scenes[G.tramo];
     const suitTheme = currentScene && currentScene.theme;
     const sea = suitTheme === 'submarino';
+    if (SH && sea) return;
     // V58.3: en el mar, dentro del agua = cuadros de buceo; fuera del agua = cuadros normales (sin atlas de nado).
     if (sea && inSeaWater(P) && drawDiveWater(G, alpha)) return;
     const swimA = sea ? null : swimAnimFor(P);
+    if (SH && swimA) return;
     if (swimA && drawSwimPlayer(G, T, swimA, alpha)) return;
     const outfit = outfitFor(suitTheme);
     let yOff = 0;
@@ -3545,7 +3934,8 @@
     const prodAstro = outfit==='astronauta' && astroClip ? productionFrame('sofia_astronauta',astroClip,P.dead?G.timers.dying:P.stateT,['idle','run','fastRun','climb'].includes(state),state==='fastRun'?64:0,state==='kick'?1-P.kickT/0.22:null) : null;
     const im = prodAstro ? prodAstro.im : image(astro ? ASTRO_DIR + name + '.webp' : ninaSrc(name, outfit));
     const meta = astro ? ASTRO_META : (NS.ART && NS.ART.SOFIA[name]) || [1, 96, 218];
-    const useRobloxSofia = G.missionId === 'parafalls' && !astro && root.SOFIA_ROBLOX_ATLAS && root.SofiaRobloxAtlas;
+    if (SH && (astro || prodAstro)) return;
+    const useRobloxSofia = !SH && G.missionId === 'parafalls' && !astro && root.SOFIA_ROBLOX_ATLAS && root.SofiaRobloxAtlas;
     const robloxImg = useRobloxSofia ? image(PARAFALLS_ROBLOX_SOFIA) : null;
     // V58.8.35: combo con la Sofía cúbica: un segundo ataque seguido (< 0,8 s tras el anterior) sale como puñetazo
     // (cuadros del paquete). Cada ataque se reconoce por su inicio en el reloj del juego (T − tiempo en el estado), así
@@ -3569,13 +3959,14 @@
     }
     if (!robloxDrawn) {
       ctx.save();
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = SH ? alpha * SH.a : alpha;
       const swingA = state === 'swing' && P.rope ? P.ropeA : null;
+      const sdx = SH ? SH.dx : 0, sdy = SH ? SH.dy : 0;   // la sombra: el mismo cuadro, corrido sobre la pared
       if (swingA !== null) {
         // V58.2: gira alrededor de la mano (en la cuerda): los pies siguen el ángulo del columpio.
         const hang = NS.CONFIG.rope.hang, hy = P.y - P.h / 2 - hang;
-        ctx.translate(P.x, hy); ctx.rotate(-swingA); ctx.translate(0, P.h + hang);
-      } else ctx.translate(P.x, foot + yOff);
+        ctx.translate(P.x + sdx, hy + sdy); ctx.rotate(-swingA); ctx.translate(0, P.h + hang);
+      } else ctx.translate(P.x + sdx, foot + yOff + sdy);
       let rot;
       if (P.dead) rot = (P.face || 1) * Math.min(1.35, G.timers.dying * 1.9);
       else if (state === 'dash') rot = 0;
@@ -3593,19 +3984,21 @@
         const breathe = state === 'idle' ? Math.sin(T * 2.6) * 0.012 : 0;
         const land = state === 'land' ? 0.05 * Math.max(0, 1 - P.stateT / 0.16) : 0;
         ctx.scale((P.face < 0 ? -1 : 1) * sc * (1 + land - breathe * 0.4), sc * (1 - land + breathe));
-        if (prodAstro) {const [x,y,w,h,ax,ay]=prodAstro.f;ctx.drawImage(im,x,y,w,h,-ax,-ay,w,h);}
+        if (SH) drawWallSil(im, -meta[1], -meta[2], im.naturalWidth, im.naturalHeight);
+        else if (prodAstro) {const [x,y,w,h,ax,ay]=prodAstro.f;ctx.drawImage(im,x,y,w,h,-ax,-ay,w,h);}
         else ctx.drawImage(im, -meta[1], -meta[2]);
-        if (state === 'hurt' && P.hurtT > 0.25) {
+        if (!SH && state === 'hurt' && P.hurtT > 0.25) {
           // Destello rojo al recibir daño: solo la silueta de Sofía.
           const sil = silhouette(im, '#ff4040');
           if (sil) { ctx.globalAlpha = alpha * 0.5; if(prodAstro){const [x,y,w,h,ax,ay]=prodAstro.f;ctx.drawImage(sil,x,y,w,h,-ax,-ay,w,h);}else ctx.drawImage(sil, -meta[1], -meta[2]); }
         }
-      } else {
+      } else if (!SH) {
         fillRR(-8, -39, 16, 23, 5, '#2aa6ae'); circle(0, -51, 7, '#e9b98d');
         fillRR(-7, -17, 5, 16, 2, '#172432'); fillRR(2, -17, 5, 16, 2, '#172432'); fillRect(-7, -35, 14, 3, '#d9ff65');
       }
       ctx.restore();
     }
+    if (SH) return;
     if (outfit === 'astronauta' && !astro && !prodAstro) drawAstronautGear(P, alpha);
     if (P.zip) {
       const hy = P.y - P.h / 2 - NS.CONFIG.zip.hang;
@@ -3754,11 +4147,28 @@
     ctx.fillStyle = '#101725';
     ctx.fillRect(0, 0, cw, ch);
     if (!G.world || !G.P) return;
-    const v = G.view, k = dpr * v.zoom;
+    const v = G.view, k0 = dpr * v.zoom;
     const shake = G.shakeT > 0 ? Math.sin(G.shakeT * 90) * G.shakeT * 16 * ropt.shake : 0;
     // Redondeo a píxel físico de la cámara: evita el temblor de subpíxel en el fondo pintado.
-    const ox = Math.round(-G.cam.x * k), oy = Math.round(-G.cam.y * k + shake * dpr);
-    ctx.setTransform(k, 0, 0, k, ox, oy);
+    let k = k0, ox = Math.round(-G.cam.x * k0), oy = Math.round(-G.cam.y * k0 + shake * dpr), roll = 0;
+    // V58.8.41: cámara 2.5D de La Escuela. El acercamiento (z ≥ 1) es alrededor de Sofía, así lo visible siempre
+    // cabe en V (el recorte sigue valiendo); la inclinación gira alrededor del centro y exige el acercamiento justo
+    // para que las esquinas no asomen fuera de la lámina.
+    const s25 = school25(G), C25 = s25 ? cam25(G, T) : null;
+    if (C25) {
+      const P = G.P, px = P.x * k0 + ox, py = (P.y - 8) * k0 + oy;
+      roll = qScale >= 0.8 ? C25.roll : 0;
+      let need = 1;
+      if (roll) {
+        need = 1 + Math.abs(roll) * Math.max(ch / (2 * Math.max(1, Math.min(px, cw - px))), cw / (2 * Math.max(1, Math.min(py, ch - py))));
+        if (need > 1.035) { roll *= 0.035 / (need - 1); need = 1.035; }
+      }
+      const z = Math.max(C25.z + C25.punch, need);
+      if (z > 1.0005) { k = k0 * z; ox = Math.round(z * ox + (1 - z) * px); oy = Math.round(z * oy + (1 - z) * py); }
+    }
+    if (roll) { ctx.setTransform(1, 0, 0, 1, cw / 2, ch / 2); ctx.rotate(roll); ctx.transform(k, 0, 0, k, ox - cw / 2, oy - ch / 2); }
+    else ctx.setTransform(k, 0, 0, k, ox, oy);
+    const WM = ctx.getTransform();   // mundo → pantalla, para los efectos que se dibujan en píxeles de pantalla
     const V = { x1: G.cam.x - 40, x2: G.cam.x + v.w + 40, y1: G.cam.y - 60, y2: G.cam.y + v.h + 60 };
     const W = G.world;
     // V58.1: mar, Luna y escuela son mundos pintados fijos al mundo (DEPTH_ART); el resto, fondos del ancho del mundo.
@@ -3768,6 +4178,7 @@
       if (ready(im)) ctx.drawImage(im, shore.x, shore.top, shore.width, shore.height);
     }
     if (!G.room) { if (depth) drawCracks(G, V, T); else drawBackdrop(G, V); drawStreet(G, V, T); drawToxiAtmosphere(G, V, T); }
+    if (s25 && !G.room) drawSchoolDepth(G, V, T);
     drawWorldFinish(G,V);
     for (const r of W.rooms) drawRoomBackground(r, V, T);
     drawWaters(G, V, false);
@@ -3782,6 +4193,12 @@
     drawCheckpoints(G, V, T);
     drawMidpoints(G, V, T);
     drawSigns(G, V);
+    // V58.8.41: sombras de Sofía y las gatas sobre la pared (detrás de todo lo que está en el plano del juego).
+    if (C25 && qScale >= 0.7 && !G.P.dead) {
+      SHADOW25 = shadowCfg(G, C25);
+      if (SHADOW25) { const q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'low'; drawCompanions(G, T); drawPlayer(G, T); ctx.imageSmoothingQuality = q0; }
+      SHADOW25 = null;
+    }
     drawHazards(G, V, T);
     drawAbyssRoute(G,V,T);
     drawPickupFinish(G,V,T);
@@ -3804,7 +4221,8 @@
     drawParticles(G, V);
     drawAbyssMatter(G,V,T,true);
     drawSchoolAtmosphere(G,V,T);
-    drawContractFx(G, T, k, ox, oy);
+    if (s25 && !G.room) drawSchoolNear(G, V, T);
+    drawContractFx(G, T, WM);
     if (debug) drawDebug(G);
     if (G.transition) {
       const tr = G.transition, a = 1 - Math.abs(tr.t / tr.dur - 0.45) / 0.45;
@@ -3817,10 +4235,12 @@
   /* V58.8.24 · Efectos del contrato del tramo (pantalla completa, sobre el mundo):
      noche → oscuridad con la linterna de Sofía; lluvia → gotas diagonales y velo frío;
      viento → rachas de hojas y polvo en la dirección de la ráfaga (y su aviso). */
-  function drawContractFx(G, T, k, ox, oy) {
+  function drawContractFx(G, T, M) {
     const c = G.run && G.run.contract;
     if (!c || !c.mod || c.scene !== G.tramo || G.room || G.state === 'menu') return;
-    const P = G.P, px = P.x * k + ox, py = (P.y - 10) * k + oy;
+    // M: transformación mundo → pantalla del cuadro (V58.8.41: incluye el acercamiento e inclinación de la cámara).
+    const k = Math.hypot(M.a, M.b), at = (x, y) => [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f];
+    const P = G.P, [px, py] = at(P.x, P.y - 10);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (c.mod === 'noche') {
@@ -3832,7 +4252,7 @@
       const ag = G.companions && G.companions.agents;
       if (ag) for (const name of ['luna', 'morita']) {
         const a = ag[name]; if (!a) continue;
-        const ex = a.x * k + ox, ey = (a.y - 20) * k + oy, blink = Math.sin(T * 1.7 + (name === 'luna' ? 0 : 2)) > -0.95;
+        const [ex, ey] = at(a.x, a.y - 20), blink = Math.sin(T * 1.7 + (name === 'luna' ? 0 : 2)) > -0.95;
         if (!blink) continue;
         ctx.fillStyle = name === 'luna' ? 'rgba(170,255,140,0.9)' : 'rgba(255,220,110,0.9)';
         for (const d of [-3, 3]) { ctx.beginPath(); ctx.arc(ex + d * k, ey, 1.8 * k, 0, 7); ctx.fill(); }
@@ -3886,5 +4306,6 @@
   }
 
   NS.Render = { init, resize, draw, preload, entryArt, enterWorld, setQuality, setOptions, image, ready, outfitFor, NINA, NINA_DIR, NINA_VARIANT_DIR, COMPANIONS, COMPANIONS_SUB, PAINTERS,
-    BACKDROPS, DEPTH_ART, backdropUrls, depthUrls, castUrls, secretUrls, enemyExt, COMPANIONS_SPACE, parafallsRobloxUrls: () => PARAFALLS_ROBLOX_URLS.slice(), toggleDebug: () => (debug = !debug), get debug() { return debug; } };
+    BACKDROPS, DEPTH_ART, backdropUrls, depthUrls, castUrls, secretUrls, enemyExt, COMPANIONS_SPACE, parafallsRobloxUrls: () => PARAFALLS_ROBLOX_URLS.slice(), toggleDebug: () => (debug = !debug), get debug() { return debug; },
+    props25: (G) => (G && G.world ? nearProps(G.world).slice() : []) };   // V58.8.41: para QA del primer plano
 })(typeof globalThis !== 'undefined' ? globalThis : window);

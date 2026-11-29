@@ -882,3 +882,75 @@ festejo y vuelo). Hasta ahora era una silueta SVG provisional.
   - Las 43 escenas en escritorio y teléfono horizontal, y los 23 tramos, sin errores ni archivos faltantes.
   - Una tira de su combo en el epílogo, y la tienda en 7 tamaños.
   - Las escenas de Doña Tóxica en teléfono vertical y horizontal.
+
+# V58.8.41 · La Escuela en 2.5D
+
+Elegiste «2.5D: profundidad visual». La Escuela (sus tres tramos y sus cuartos) se ve con volumen, pero se juega igual:
+la física, las colisiones, los controles y el arte no cambiaron. Todo vive en `js/app/render.js` y solo se activa en
+la misión 1.
+
+- **Cámara que se acerca y se inclina:**
+  - Si Sofía se queda quieta, la cámara se acerca poco a poco, hasta un 4 %, alrededor de ella.
+  - Al correr rápido, al caer o con un jefe cerca vuelve al plano abierto: en la pelea se ve todo.
+  - Al patear o recibir daño, la cámara da un empujón breve.
+  - Con el dash o una caída fuerte se inclina un instante (unos 0,2°) y vuelve a quedar derecha en menos de medio
+    segundo.
+  - El acercamiento nunca es menor que 1. Así lo visible siempre cabe en el recorte de dibujo y nunca asoma el borde de
+    la lámina, ni con la inclinación.
+  - La opción SACUDIDA en NO apaga el empujón y la inclinación. «Reducir movimiento» del sistema apaga además el
+    acercamiento.
+  - Los efectos de pantalla de los contratos (la linterna de noche, los ojos de las gatas) usan la misma matriz de
+    cámara, para que no se despeguen.
+- **Primer plano que pasa delante de Sofía:** ramas con hojas, columnas azules como las de los andadores y un barandal.
+  - Están en un plano más cercano, con paralaje 1,25: se mueven más rápido que la fachada, y ahí está la sensación de
+    profundidad.
+  - Están desenfocadas, como cerca de la cámara.
+  - Donde una pieza cruza a Sofía o a un enemigo se abre un hueco suave a su alrededor: nunca esconden el juego.
+  - El primer tramo arranca sin piezas cercanas, para que la toma del letrero «Escuela Benito Juárez» quede limpia.
+  - En teléfono vertical las piezas son más chicas y no sale el barandal.
+- **Sombras sobre la pared:** Sofía, Luna y Morita proyectan una silueta difusa sobre la pared de atrás, como si el sol
+  viniera de arriba a la izquierda. Así se despegan del fondo.
+  - Contra el cielo (la azotea) no hay pared, así que la sombra se apaga. Lo decide un mapa grueso de cada lámina que
+    distingue el cielo azul y las nubes.
+  - Con lluvia la sombra es más tenue y en los cuartos más corta.
+- **Luz y bruma:**
+  - Rayos de sol diagonales con polvo en el aire, un poco más cerca que la fachada.
+  - Bruma de distancia arriba del cuadro.
+  - En el tramo con lluvia, un velo frío y bancos de neblina que derivan despacio detrás de la acción.
+  - En el archivo, el almacén y el laboratorio, luz por las ventanas: el vidrio se enciende, un haz baja hacia el
+    frente con motas y hay una mancha de sol en el piso. Medí la posición de las ventanas en el propio arte.
+- **Lo que probé y quité:**
+  - Una franja de luz y sombra en el filo de cada losa pintada, para darle más grosor. En las jardineras rayaba los
+    arbustos pintados delante de la orilla: se veía como un error. Las losas quedan como en el arte, que ya trae su
+    grosor.
+  - Una neblina también en primer plano: costaba casi 3 ms y la de atrás basta.
+- **Rendimiento:**
+  - Medí cada efecto por separado en un teléfono simulado sin aceleración gráfica, el peor caso. La primera versión
+    costaba hasta 14 ms por cuadro con lluvia.
+  - Bruma, rayos y neblina se pintan ahora en una capa a media resolución. Se componen sin suavizado y solo en la parte
+    del cuadro que tiene luz: son difusos y no se nota la diferencia.
+  - Las piezas cercanas y las sombras usan suavizado bilineal. Costo actual a calidad completa: unos 3 ms el fondo,
+    0,6 ms las sombras y de 0 a 1,4 ms el primer plano.
+  - Con aceleración gráfica (la mayoría de los teléfonos) el costo es mínimo.
+  - Si la calidad automática baja, el 2.5D entra en modo ligero: sin capa de luz, sombras ni huecos. Ahí cuesta unos
+    0,3 ms.
+  - En el bucle real, en teléfono horizontal, va a 60 cuadros/s, igual que antes.
+  - Con un teléfono lento simulado (procesador 4× más lento y sin aceleración), el primer tramo promedia 43
+    cuadros/s contra 47 antes, en tres corridas de cada uno. Las corridas varían ±4, así que la diferencia es
+    pequeña pero existe.
+
+**QA**
+- **Node:** 176/176. Prueba nueva `escuela_25d.test.js`, que ejecuta el código real de la cámara:
+  - Quieta se acerca y corriendo se abre.
+  - Con un jefe cerca no se acerca.
+  - El dash inclina menos de 0,6° y vuelve a cero.
+  - La caída fuerte da empujón; la corta, no.
+  - SACUDIDA y «reducir movimiento» se respetan.
+  - La cámara se reinicia al cambiar de partida.
+  - Quedan fijados los cuadros, las sombras, las capas y las ventanas de los cuartos.
+- **Chromium:**
+  - Capturas antes y después en escritorio, teléfono horizontal y vertical: tres tramos y un cuarto.
+  - Carrera por un balcón con piezas cruzando, dash y quieta.
+  - Una captura con cada pieza cercana.
+  - Los 23 tramos sin errores ni archivos faltantes.
+  - El precache completo: 316 rutas, ninguna falta.

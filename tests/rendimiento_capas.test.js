@@ -21,7 +21,14 @@ test('capas difusas marcadas como suaves (cascadas y canal) y no las nítidas (L
 
 test('el suavizado ligero solo se aplica con condición y se restaura', () => {
   const lows = src.match(/imageSmoothingQuality = 'low'/g) || [];
-  assert.strictEqual(lows.length, 4, 'cuatro usos: mosaicos suaves, planos suaves, fondos a escala ≥ 0,8 y recortes cerca de 1:1');
+  // V58.8.41 (La Escuela 2.5D): + sombras en la pared y piezas cercanas (en el lienzo principal, se restauran) y dos
+  // lienzos auxiliares (capa de luz y recorte de piezas), que no tocan la calidad del lienzo principal.
+  assert.strictEqual(lows.length, 8, 'ocho usos: los cuatro de V58.8.35–39 y los cuatro de la escuela 2.5D');
+  assert.match(src, /const q0 = ctx\.imageSmoothingQuality; ctx\.imageSmoothingQuality = 'low'; drawCompanions\(G, T\); drawPlayer\(G, T\); ctx\.imageSmoothingQuality = q0;/);
+  assert.match(src, /q0 = ctx\.imageSmoothingQuality;\s+ctx\.imageSmoothingQuality = 'low';   \/\/ piezas desenfocadas/);
+  assert.match(src, /ctx\.globalAlpha = 1; ctx\.imageSmoothingQuality = q0;\s+if \(qScale < 0\.8\) return;/);
+  assert.match(src, /lx\.clearRect\(0, 0, w, h\); lx\.imageSmoothingQuality = 'low';/);
+  assert.match(src, /c\.clearRect\(0, 0, pw, ph\);\s+c\.imageSmoothingQuality = 'low';/);
   assert.match(src, /if \(g\.soft\) ctx\.imageSmoothingQuality = 'low';\s+\/\/ V58\.8\.35: plancton/);
   assert.match(src, /if \(g\.soft\) ctx\.imageSmoothingQuality = 'low';\s+\/\/ V58\.8\.35: ver SOFT_FX\s+ctx\.drawImage\(g\.canvas[^\n]+\n\s+ctx\.imageSmoothingQuality = q0;/);
   assert.match(src, /\* 1\.08 >= 0\.8\) ctx\.imageSmoothingQuality = 'low';\s+drawBandTiles\([^)]*\);\s+ctx\.imageSmoothingQuality = q0;/);
