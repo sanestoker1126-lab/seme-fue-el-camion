@@ -96,6 +96,9 @@ diferencia es mucho menor.
 - README: ya no dice que los cinco mundos y la Calzada son de la rama `release/v58.8.23-poseidon`.
 - Pruebas de GitHub (`qa-game.yml`): ahora corren también al subir a `main` y a `release/**`. Antes, lo que se subía
   directo ahí no pasaba por ellas.
+  - Al activarlas salió un paso viejo que pedía tres archivos de pruebas que ya no existen (`v53`, `v54` y
+    `v57_thematic_villains`). Fallaba con «Could not find» aunque las 184 pruebas pasaban también en GitHub.
+  - Se quitó ese paso: la suite completa ya cubre el mar y el espacio.
 - Textos: en los mensajes internos de la cinemática de la Toxifamilia (los que avisan si sus datos vienen mal) faltaban
   24 acentos («inválido», «número», «línea»…). Los textos que ve el jugador ya estaban bien escritos: los revisé todos.
 

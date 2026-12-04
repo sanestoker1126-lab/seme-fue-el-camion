@@ -27,9 +27,8 @@ jobs:
           for file in js/core/*.js js/app/*.js; do
             node --check "$file"
           done
+      # V59.1.0: corre todas las pruebas, incluidas las del mar y el espacio (underwater_v59, poseidon_v23…).
+      # Se quitó el paso aparte que pedía tests/v53, v54 y v57_thematic_villains: esos archivos ya no existen en esta
+      # línea del juego y el paso fallaba con «Could not find».
       - name: Pruebas del motor y niveles
         run: node --test tests/*.test.js
-      # Los índices 16 y 17 no son posiciones válidas de LEVEL_SEQUENCE;
-      # las misiones especiales se verifican por sus definiciones reales en v53/v57.
-      - name: Validar enemigos y mapas submarino/espacial
-        run: node --test tests/v53.test.js tests/v54.test.js tests/v57_thematic_villains.test.js
