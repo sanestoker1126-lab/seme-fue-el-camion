@@ -307,22 +307,22 @@
   /* V58.8.38: la «ciudad lejana» del paquete es una viñeta (ciudad dentro de una nube con sombra negra translúcida y un
      fleco magenta de recorte). Repetida en espejo dejaba columnas moradas y bordes rosas. Ahora es una franja limpia
      recortada de su interior (576 × 524 px, la ciudad en la mitad baja de la capa): al repetirse queda continua. */
-  const GDL = () => [[[GDL_V584 + '00_cielo_atardecer.webp'], 0.16], [[GDL_V584 + '01_ciudad_lejana_franja.webp'], 0.08]];
+  /* V59.1.0: el cielo de los lados va sin sol. Se repite en mosaico espejado y su sol estaba a 55–95 px de la orilla:
+     cada repetición ponía otro sol junto al primero (dos soles a ~150 px en pantalla). En su lugar queda el resplandor
+     detrás de las nubes. El cielo de una sola pieza (arriba del primer tramo, drawBackdrop) conserva su sol. */
+  const GDL_SKY_TILE = GDL_V584 + '00_cielo_atardecer_sin_sol.webp';
+  const GDL = () => [[[GDL_SKY_TILE], 0.16], [[GDL_V584 + '01_ciudad_lejana_franja.webp'], 0.08]];
   // El primer Guadalajara ya trae ciudad/plataformas en su arte central; conservar solo el cielo fuera del panel.
-  const GDL_SKY = () => [[[GDL_V584 + '00_cielo_atardecer.webp'], 0.16]];
+  const GDL_SKY = () => [[[GDL_SKY_TILE], 0.16]];
   const BACKDROPS = {
     // V58.8.30: también en la mitad alta (pintada): a los lados del panel quedaba un relleno gris plano.
     // V58.8.38: la mitad baja (arena del jefe, sin panel pintado) lleva además la ciudad lejana, como los demás tramos.
+    // V59.1.0: los tramos con imagen propia y sin arte trazado (colonias de noche, Zapopan, mercado, parque, andén y
+    // Jacarandas) ya no llevan aquí el cielo genérico: muestran su imagen completa (ver drawSceneBands).
     guadalajara: { top: GDL_SKY('barrios_inferiores'), bottom: GDL('barrios_inferiores') },
-    gdl_noche: { bottom: GDL('barrios_inferiores') },
     azoteas: { top: GDL('azoteas'), bottom: GDL('azoteas') },
     centro_historico: { top: GDL('mercado_parque'), bottom: GDL('mercado_parque') },
-    portales: { top: GDL('mercado_parque'), bottom: GDL('mercado_parque') },
-    zapopan: { bottom: GDL('barrios_inferiores') },
-    mercado_tapatio: { top: GDL('mercado_parque') },
-    parque_metropolitano: { bottom: GDL('mercado_parque') },
-    anden_tren_ligero: { bottom: GDL('barrios_inferiores') },
-    plaza_jacarandas: { bottom: GDL('azoteas') }
+    portales: { top: GDL('mercado_parque'), bottom: GDL('mercado_parque') }
   };
   /* SOFT_FX (V58.8.35): las capas de ambiente difusas (atmósfera y vegetación de las cascadas, plancton y burbujas
      del canal) se amplían ×3–6 desde lienzos a media resolución. Con suavizado bilineal cuestan la mitad que con el
@@ -609,52 +609,114 @@
     }
   }
 
+  /** Contenido de una franja del fondo (sin el velo): las capas del paquete de Guadalajara o la imagen propia del
+      tramo; `k` multiplica la opacidad del relleno de respaldo (para el fundido). La imagen se pide al pintar. */
+  function bandArt(sc, band, layers, camCx, camCy) {
+    return (cs, k = 1) => {
+      let drawn = false;
+      if (layers) {
+        // Modo ligero: si el bucle ya bajó la resolución (equipo lento), todo el fondo es un solo plano fundido.
+        const lite = qScale < 0.7 && layers.length > 1;
+        const planes = lite ? [[planeImage(layers.flatMap(([srcs]) => srcs)), layers[layers.length - 1][1]]] : layers.map(([srcs, sp]) => [planeImage(srcs), sp]);
+        if (planes[0][0]) { for (const [im, sp] of planes) if (im) for (const c of cs) drawBandLayer(im, band, sp, camCx, camCy, c); drawn = true; }
+      }
+      // Un arte pintado con regiones `map.art` cubre el panel central. Si falla su capa parallax externa, no repetir
+      // la ilustración panorámica como arquitectura lateral: se deja el relleno neutro de abajo como respaldo.
+      const own = drawn ? null : sceneSource(sc);
+      if (!drawn && own && !(sc.artPainted && sc.map.art && sc.map.art.length)) { for (const c of cs) drawBandLayer(own, band, 0.12, camCx, camCy, c); drawn = true; }
+      if (!drawn) for (const c of cs) fillRect(c.x1, c.y1, c.x2 - c.x1, c.y2 - c.y1, sc.theme === 'escuela' ? '#233b4a' : '#342f36', k);
+    };
+  }
+  /** Velo del tramo: separa la acción del fondo sin apagar el arte (`k` multiplica su opacidad). */
+  function bandVeil(sc, cs, k = 1) {
+    for (const c of cs) fillRect(c.x1, c.y1, c.x2 - c.x1, c.y2 - c.y1, hex(sc.wash), Math.min(0.42, sc.shade * 0.9 + 0.1) * k);
+  }
+  /* V59.1.0 · Fundido en la unión de dos franjas (entre dos tramos). Antes, una imagen terminaba en línea recta y la
+     siguiente empezaba debajo con una sombra. Ahora la parte de abajo de la franja de arriba se refleja bajo la unión y
+     se desvanece: en la línea de unión el reflejo coincide con el dibujo de arriba (no queda corte) y a `F` unidades
+     ya solo se ve la franja de abajo. Se pinta una vez en un lienzo aparte a media resolución (el reflejo se desvanece:
+     no se nota y cuesta la cuarta parte), se recorta con un degradado de opacidad y se compone de un golpe (con tiras
+     eran ~120 llamadas y escalones de brillo). Solo con calidad alta. */
+  let fadeCv = null, fadeCx = null;
+  function bandCrossfade(prev, a, F, clip) {
+    const y1 = Math.max(a, clip.y1), y2 = Math.min(a + F, clip.y2), x1 = clip.x1, x2 = clip.x2;
+    if (y2 - y1 < 1 || x2 - x1 < 1 || typeof document === 'undefined') return;
+    const m = ctx.getTransform();
+    const dx1 = Math.floor(m.a * x1 + m.e), dx2 = Math.ceil(m.a * x2 + m.e), dy1 = Math.floor(m.d * y1 + m.f), dy2 = Math.ceil(m.d * y2 + m.f);
+    const w = dx2 - dx1, h = dy2 - dy1, R = 0.5, w2 = Math.ceil(w * R), h2 = Math.ceil(h * R);
+    if (w < 2 || h < 2) return;
+    if (!fadeCv) { fadeCv = document.createElement('canvas'); fadeCx = fadeCv.getContext('2d'); }
+    if (fadeCv.width < w2 || fadeCv.height < h2) { fadeCv.width = Math.max(fadeCv.width, w2); fadeCv.height = Math.max(fadeCv.height, h2); }
+    const fc = fadeCx, toFade = () => fc.setTransform(m.a * R, m.b * R, m.c * R, m.d * R, (m.e - dx1) * R, (m.f - dy1) * R);
+    fc.setTransform(1, 0, 0, 1, 0, 0); fc.globalCompositeOperation = 'source-over'; fc.globalAlpha = 1; fc.clearRect(0, 0, w2, h2);
+    toFade();
+    fc.imageSmoothingEnabled = true; fc.imageSmoothingQuality = ctx.imageSmoothingQuality;
+    fc.transform(1, 0, 0, -1, 0, 2 * a);   // espejo sobre la línea de unión: lo de arriba aparece abajo
+    const src = [{ x1, x2, y1: 2 * a - y2, y2: 2 * a - y1 }];
+    const main = ctx; ctx = fc;
+    try { prev.art(src); bandVeil(prev.sc, src); } finally { ctx = main; }
+    toFade();
+    // Opacidad ≈ (1 − t)^1,5: casi opaca en la unión y cae rápido (no parece un espejo).
+    const g = fc.createLinearGradient(0, a, 0, a + F);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.25, 'rgba(0,0,0,0.65)'); g.addColorStop(0.5, 'rgba(0,0,0,0.35)');
+    g.addColorStop(0.75, 'rgba(0,0,0,0.125)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    fc.globalCompositeOperation = 'destination-in'; fc.fillStyle = g; fc.fillRect(x1, y1, x2 - x1, y2 - y1);
+    fc.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
+    ctx.drawImage(fadeCv, 0, 0, w2, h2, dx1, dy1, w, h);
+    ctx.restore();
+  }
+
   function drawSceneBands(G, V) {
     const W = G.world, B = W.bounds, v = G.view, camCx = G.cam.x + v.w / 2, camCy = G.cam.y + v.h / 2;
     const n = W.scenes.length;
+    let above = null;   // V59.1.0: la franja de justo arriba (para fundir la unión), aunque su tramo no se vea
     for (let i = 0; i < n; i++) {
       const sc = W.scenes[i];
-      if (depthCfg(sc)) continue;   // mundo pintado: lo dibuja drawDepthArt
+      if (depthCfg(sc)) { above = null; continue; }   // mundo pintado: lo dibuja drawDepthArt
       const y1 = i === 0 ? Math.min(sc.startY, B.y1) - 80 : sc.startY, y2 = i === n - 1 ? B.y2 + 240 : sc.endY;
-      if (y2 < V.y1 || y1 > V.y2) continue;
-      const split = sc.map.art && sc.map.art.length ? sc.startY + sc.map.art[0].h * sc.scale : sc.endY;
-      const bd = BACKDROPS[sc.id] || {};
+      /* V59.1.0 · Solo el arte trazado (`artPainted`, la colisión se dibujó encima) parte el tramo en dos franjas: arriba
+         el dibujo exacto, abajo la arena. Los demás tramos son UNA franja de arriba abajo con su imagen propia: antes se
+         partían a la mitad (una mitad con su imagen, la otra con el cielo genérico del atardecer) y quedaba un corte
+         recto de lado a lado; en los tramos de noche, además, la mitad de abajo cambiaba a atardecer. La imagen se ve
+         ahora completa mientras se baja: el cielo arriba y la calle, el mercado o el andén abajo. */
+      const traced = !!(sc.artPainted && sc.map.art && sc.map.art.length);
+      const split = traced ? sc.startY + sc.map.art[0].h * sc.scale : sc.endY;
+      const bd = !sc.artPainted && sc.file ? {} : (BACKDROPS[sc.id] || {});
+      const bands = [[y1, split, bd.top], [split, y2, bd.bottom]].filter(([a, b]) => b > a);
+      if (y2 < V.y1 || y1 > V.y2) {
+        // Fuera de la vista: solo se recuerda su última franja, cuya unión con el tramo de abajo sí puede verse.
+        const [a, b, layers] = bands[bands.length - 1];
+        above = { art: bandArt(sc, { x1: B.x1 - 80, x2: B.x2 + 80, y1: a, y2: b }, layers, camCx, camCy), sc, y2: b, painted: traced && a < split };
+        continue;
+      }
       const own = sceneSource(sc);
       sc.missingArt = !own;
       let featherBand = null;   // V58.8.39: la franja de la mitad pintada, para fundir después los bordes del panel
-      for (const [a, b, layers] of [[y1, split, bd.top], [split, y2, bd.bottom]]) {
-        if (b <= a || b < V.y1 || a > V.y2) continue;
+      for (const [a, b, layers] of bands) {
         const band = { x1: B.x1 - 80, x2: B.x2 + 80, y1: a, y2: b };
+        // En la mitad pintada el dibujo del nivel tapa el centro: el fondo solo se pinta a los lados (menos sobredibujo).
+        const painted = traced && !!own && a < split;
+        const art = bandArt(sc, band, layers, camCx, camCy);
+        const prev = above; above = { art, sc, y2: b, painted };
+        if (b < V.y1 || a > V.y2) continue;
         const clip = { x1: Math.max(V.x1, band.x1), y1: Math.max(V.y1, a), x2: Math.min(V.x2, band.x2), y2: Math.min(V.y2, b) };
         if (clip.x2 <= clip.x1 || clip.y2 <= clip.y1) continue;
-        // En la mitad pintada el dibujo del nivel tapa el centro: el fondo solo se pinta a los lados (menos sobredibujo).
-        const painted = sc.artPainted && own && a < split && sc.map.art;
         const clips = painted
           ? [{ x1: clip.x1, y1: clip.y1, x2: Math.min(clip.x2, sc.x0), y2: clip.y2 }, { x1: Math.max(clip.x1, sc.x0 + sc.drawW), y1: clip.y1, x2: clip.x2, y2: clip.y2 }].filter((c) => c.x2 > c.x1)
           : [clip];
-        const paint = (cs) => {
-          let drawn = false;
-          if (layers) {
-            // Modo ligero: si el bucle ya bajó la resolución (equipo lento), todo el fondo es un solo plano fundido.
-            const lite = qScale < 0.7 && layers.length > 1;
-            const planes = lite ? [[planeImage(layers.flatMap(([srcs]) => srcs)), layers[layers.length - 1][1]]] : layers.map(([srcs, sp]) => [planeImage(srcs), sp]);
-            if (planes[0][0]) { for (const [im, sp] of planes) if (im) for (const c of cs) drawBandLayer(im, band, sp, camCx, camCy, c); drawn = true; }
-          }
-          // Un arte pintado con regiones `map.art` cubre el panel central. Si falla su capa parallax externa, no repetir
-          // la ilustración panorámica como arquitectura lateral: se deja el relleno neutro de abajo como respaldo.
-          if (!drawn && own && !(sc.artPainted && sc.map.art && sc.map.art.length)) { for (const c of cs) drawBandLayer(own, band, 0.12, camCx, camCy, c); drawn = true; }
-          if (!drawn) for (const c of cs) fillRect(c.x1, c.y1, c.x2 - c.x1, c.y2 - c.y1, sc.theme === 'escuela' ? '#233b4a' : '#342f36');
-          // Velo del tramo: separa la acción del fondo sin apagar el arte.
-          for (const c of cs) fillRect(c.x1, c.y1, c.x2 - c.x1, c.y2 - c.y1, hex(sc.wash), Math.min(0.42, sc.shade * 0.9 + 0.1));
-        };
+        const paint = (cs) => { art(cs); bandVeil(sc, cs); };
         paint(clips);
         if (painted) featherBand = { paint, y1: clip.y1, y2: clip.y2 };
-        // Unión suave con la franja de arriba (cambio de arte entre tramos o entre mitades).
+        // Unión con la franja de arriba (cambio de arte entre tramos o entre mitades).
         if (a > y1 || i > 0) {
           const fade = Math.min(110, (b - a) * 0.2);
           if (a + fade > V.y1 && a < V.y2) {
+            // V59.1.0: fundido con la de arriba, salvo bajo el dibujo trazado (su borde lo suaviza la sombra).
+            const blend = !!(prev && !prev.painted && Math.abs(prev.y2 - a) < 0.5 && qScale >= 0.85);
+            if (blend) bandCrossfade(prev, a, Math.min(110, (b - a) * 0.2), clip);
             const g = ctx.createLinearGradient(0, a, 0, a + fade);
-            g.addColorStop(0, 'rgba(6,10,18,0.6)'); g.addColorStop(1, 'rgba(6,10,18,0)');
+            g.addColorStop(0, blend ? 'rgba(6,10,18,0.3)' : 'rgba(6,10,18,0.6)'); g.addColorStop(1, 'rgba(6,10,18,0)');
             ctx.fillStyle = g; ctx.fillRect(clip.x1, a, clip.x2 - clip.x1, fade);
           }
         }
@@ -1046,25 +1108,11 @@
     }
   }
 
-  function drawFallbackScene(sc) {
-    const x = sc.x0, y = sc.startY, w = sc.drawW, h = sc.drawH, school = sc.theme === 'escuela';
-    fillRect(x, y, w, h, school ? '#233b4a' : '#342f36');
-    fillRect(x + w * 0.035, y + h * 0.08, w * 0.43, h * 0.76, school ? '#355567' : '#5d4a43');
-    fillRect(x + w * 0.51, y + h * 0.18, w * 0.455, h * 0.67, school ? '#294451' : '#473a39');
-    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-      const wx = x + w * (0.07 + c * 0.078), wy = y + h * (0.14 + r * 0.115);
-      fillRR(wx, wy, w * 0.043, h * 0.066, 3, school ? '#0e2536' : '#211f2a', 0.93);
-    }
-  }
-
-  /* V50 · Fondos.
-     - art 'painted' (la colisión se trazó sobre el dibujo): se dibuja exacto, sin paralaje, para que las cornisas
-       pintadas coincidan con donde se pisa.
-     - Resto: el dibujo COMPLETO se ajusta al panel ("cover", antes se recortaba la esquina superior izquierda de
-       los fondos 1080×1920) con un paralaje suave dentro de su franja, y un velo para que las plataformas resalten.
-     - Sin archivo: fondo procedural (azoteas, metro, Tlaquepaque) pintado una vez en un lienzo. */
+  /* Fuente del fondo de cada tramo (la pinta drawSceneBands):
+     - Con archivo: la imagen del tramo, teñida con su tinte.
+     - Sin archivo: fondo procedural (azoteas, metro, Tlaquepaque) pintado una vez en un lienzo.
+     V59.1.0: se quitó drawScenes, el dibujo anterior del panel central: ya no se llamaba desde ningún lado. */
   const bgCache = new Map();
-  const vignetteCache = new WeakMap(); // tramo → degradado de la viñeta (se rehace si cambia el mundo)
   function sceneSource(sc) {
     if (sc.file) return tintedImage(sc.file, sc.tint, sceneArtW(sc));
     if (!sc.bg) return null;
@@ -1078,56 +1126,6 @@
     bgCache.set(sc.bg, c);
     return c;
   }
-  function drawScenes(G, V) {
-    const v = G.view, camCx = G.cam.x + v.w / 2, camCy = G.cam.y + v.h / 2;
-    for (const sc of G.world.scenes) {
-      if (sc.theme === 'submarino' || sc.theme === 'espacial') continue; // fondo de ancho total, dibujado antes
-      if (!inView(V, sc.x0, sc.startY, sc.x0 + sc.drawW, sc.endY)) continue;
-      const im = sceneSource(sc);
-      sc.missingArt = !im;
-      const y1 = Math.max(sc.startY, V.y1), y2 = Math.min(sc.endY, V.y2);
-      if (im) {
-        const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
-        if (sc.artPainted) {
-          // Exacto: recorte de la fuente a la parte visible (menos píxeles que componer en móviles).
-          const s = sc.drawH / ih, sy1 = Math.max(0, (V.y1 - sc.startY) / s), sy2 = Math.min(ih, (V.y2 - sc.startY) / s);
-          if (sy2 > sy1) ctx.drawImage(im, 0, sy1, iw, sy2 - sy1, sc.x0, sc.startY + sy1 * s, sc.drawW, (sy2 - sy1) * s);
-        } else {
-          const PAR = 0.07;
-          const k = Math.max(sc.drawW / iw, sc.drawH / ih) * (1 + PAR), dw = iw * k, dh = ih * k;
-          const px = Math.max(-0.5, Math.min(0.5, (camCx - (sc.x0 + sc.drawW / 2)) / sc.drawW));
-          const py = Math.max(-0.5, Math.min(0.5, (camCy - (sc.startY + sc.drawH / 2)) / sc.drawH));
-          const dx = sc.x0 + (sc.drawW - dw) / 2 + (dw - sc.drawW) * px, dy = sc.startY + (sc.drawH - dh) / 2 + (dh - sc.drawH) * py;
-          // Solo la parte visible del panel: rectángulo destino ∩ vista → rectángulo fuente.
-          const vx1 = Math.max(sc.x0, V.x1), vx2 = Math.min(sc.x0 + sc.drawW, V.x2);
-          if (vx2 > vx1 && y2 > y1) {
-            const sx = (vx1 - dx) / k, sy = (y1 - dy) / k, sw = (vx2 - vx1) / k, sh = (y2 - y1) / k;
-            ctx.drawImage(im, sx, sy, sw, sh, vx1, y1, vx2 - vx1, y2 - y1);
-          }
-        }
-      } else drawFallbackScene(sc);
-      const veil = sc.artPainted ? sc.shade : sc.shade + 0.1;
-      if (veil > 0) fillRect(sc.x0, y1, sc.drawW, y2 - y1, hex(sc.wash), veil);
-      if (!sc.artPainted) {
-        // Viñeta lateral: separa el panel de los sectores y centra la mirada en el recorrido.
-        // V51: el degradado se crea una vez por tramo (coordenadas del mundo) y solo se rellenan las dos franjas
-        // donde no es transparente (12 % por lado). Antes se rellenaba el panel entero cada fotograma: en QA con la
-        // CPU frenada ×6 era la capa más cara del dibujo (quitarla subía de ~27 a ~39 fps).
-        let g = vignetteCache.get(sc);
-        if (!g) {
-          g = ctx.createLinearGradient(sc.x0, 0, sc.x0 + sc.drawW, 0);
-          g.addColorStop(0, 'rgba(5,10,16,0.35)'); g.addColorStop(0.12, 'rgba(5,10,16,0)');
-          g.addColorStop(0.88, 'rgba(5,10,16,0)'); g.addColorStop(1, 'rgba(5,10,16,0.35)');
-          vignetteCache.set(sc, g);
-        }
-        const band = sc.drawW * 0.12;
-        ctx.fillStyle = g;
-        ctx.fillRect(sc.x0, y1, band, y2 - y1);
-        ctx.fillRect(sc.x0 + sc.drawW - band, y1, band, y2 - y1);
-      }
-    }
-  }
-
   /* ---------- Fondos procedurales de los niveles nuevos ---------- */
   function rngOf(seed) { let s = seed >>> 0 || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
   function skyGradient(x, w, h, stops) {

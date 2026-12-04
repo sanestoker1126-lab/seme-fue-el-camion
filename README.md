@@ -26,6 +26,14 @@ el juego y un `LEEME.txt` con instrucciones. En GitHub: Actions → «Empaquetar
 > Las secciones «V58.9» y anteriores de este archivo son historia; lo nuevo desde V58.8.24 está en
 > `CHANGELOG_V58_8_24.md` y `CHANGELOG_V59.md`.
 
+## Novedades V59.1.0 · Guadalajara completa y mando
+
+- Cada tramo de Guadalajara con imagen propia la muestra completa de arriba abajo. Antes, la mitad del tramo era un
+  cielo genérico, con un corte recto en medio y, en los tramos de noche, un atardecer en la mitad de abajo.
+- Las uniones entre tramos se funden en vez de cortarse, y el cielo de los lados ya no repite el sol.
+- Mando (Xbox, PlayStation u otro compatible) para jugar y para moverse por los menús.
+- Detalle y medidas: `CHANGELOG_V59.md`.
+
 ## Novedades V59.0.0 · Salto de versión
 
 - La línea V58.8.x pasa a llamarse **V59**: mismo juego que V58.8.43, sin cambios de jugabilidad ni de arte.
@@ -127,8 +135,8 @@ Detalle, medidas y validación: `CHANGELOG_V58.md`. Procedencia del arte nuevo: 
 
 ## Misiones (V53)
 
-El juego está separado en misiones; en el menú eliges misión y después la parada (en la rama
-`release/v58.8.23-poseidon`: cinco mundos más la misión especial La Calzada entre Guadalajara y el submarino):
+El juego está separado en misiones; en el menú eliges misión y después la parada (desde V58.8.24: cinco mundos más
+la misión especial La Calzada entre Guadalajara y el submarino):
 
 1. **La Escuela** — los niveles de tema escolar.
 2. **Guadalajara** — el grueso del juego por la ciudad.
@@ -155,7 +163,7 @@ Opciones incluye **Aspecto de Sofía** (original / uniforme / rosa).
 node --test tests/*.test.js
 ```
 
-Versión de desarrollo: **V59.0.0** en `main` (`js/core/config.js` → 59.0.0), rama principal.
+Versión de desarrollo: **V59.1.0** en `main` (`js/core/config.js` → 59.1.0), rama principal.
 
 ## V54 · Submarino y Espacio ampliados
 

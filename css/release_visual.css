@@ -230,3 +230,8 @@ body.panelOn[data-panel=menu]:not(.world-arrival) #wrap:after{background:radial-
 @media(orientation:landscape) and (max-height:440px){.bossCineScene,.cineScene{min-height:0}.bossCineFooter,.cineFooter{padding:6px 12px}.bossCineButtons .primary,.bossCineButtons .opt{padding:8px 14px}}
 /* 5) En pantallas anchas el resultado es un poco más ancho: el texto ocupa menos renglones y cabe sin desplazarse. */
 @media(min-width:760px) and (min-height:521px){#result.panel{width:min(92vw,600px)}}
+
+/* V59.1.0 · Mando: mientras se juega con mando, los controles táctiles se ocultan (un toque en la pantalla los devuelve)
+   y en los menús el botón enfocado lleva el anillo (con el mando no hay teclado que active :focus-visible). */
+body.padOn #touch{opacity:0;transition:opacity .3s}
+body.padOn .panel button:focus{outline:2px solid #ffdf99;outline-offset:2px}

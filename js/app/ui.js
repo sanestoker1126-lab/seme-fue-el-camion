@@ -102,6 +102,43 @@
       const b = primaryOf(id);
       if (usable(b) && b.focus) { try { b.focus({ preventScroll: true }); } catch (_) { /* navegadores viejos */ } }
     }
+    /* V59.1.0 · Mando en los paneles: la cruceta mueve el foco al botón más cercano en esa dirección (no en el orden del
+       código: en el menú los mundos van en cuadrícula), A acepta (el botón enfocado o el principal) y B regresa (cerrar
+       opciones, guía o tienda; reanudar la pausa; saltar una cinemática). En los resultados, B no hace nada: salir al
+       menú por accidente borraría el resumen. */
+    const BACK = { optionsPanel: 'optBack', guide: 'guideBack', shopPanel: 'shopBack', pausePanel: 'resumeBtn', cinematic: 'cineSkip', bossCinematic: 'bossCineSkip', intro: 'introSkip' };
+    function padNav(action) {
+      if (!activePanel) return false;
+      keyMode = true;
+      const panel = $(activePanel);
+      if (!panel || !panel.querySelectorAll) return false;
+      const shown = (b) => usable(b) && !b.closest('[hidden]') && b.getClientRects().length > 0;
+      const items = [...panel.querySelectorAll('button')].filter(shown);
+      const cur = items.includes(document.activeElement) ? document.activeElement : null;
+      if (action === 'accept') { const b = cur || primaryOf(activePanel); if (usable(b)) b.click(); return true; }
+      if (action === 'back') { const b = $(BACK[activePanel]); if (b && shown(b)) b.click(); return true; }
+      const dir = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[action];
+      if (!dir) return false;
+      if (!cur) { const p = primaryOf(activePanel); const first = items.includes(p) ? p : items[0]; if (first) first.focus(); return true; }
+      // Desde los bordes (como la navegación de una tele): hacia la derecha solo cuenta lo que empieza donde termina el
+      // botón actual; la desviación es la separación entre sus franjas (0 si se enciman). Gana el más cercano y alineado.
+      const r0 = cur.getBoundingClientRect();
+      const gap = (a1, a2, b1, b2) => Math.max(0, Math.max(a1, b1) - Math.min(a2, b2));
+      let best = null, bestScore = Infinity;
+      for (const b of items) {
+        if (b === cur) continue;
+        const r = b.getBoundingClientRect();
+        const along = dir[0] > 0 ? r.left - r0.right : dir[0] < 0 ? r0.left - r.right : dir[1] > 0 ? r.top - r0.bottom : r0.top - r.bottom;
+        if (along < -2) continue;                                    // no está del todo hacia ese lado
+        const across = dir[0] ? gap(r.top, r.bottom, r0.top, r0.bottom) : gap(r.left, r.right, r0.left, r0.right);
+        const score = Math.max(0, along) + 2.2 * across;
+        if (score < bestScore) { bestScore = score; best = b; }
+      }
+      if (best) best.focus();
+      return true;
+    }
+    /** El jugador tomó el mando: los paneles que se abran enfocan su botón principal (A lo acepta). */
+    function usingPad() { keyMode = true; }
     if (typeof window !== 'undefined' && window.addEventListener) {
       window.addEventListener('pointerdown', () => { keyMode = false; }, true);
       window.addEventListener('keydown', (e) => {
@@ -679,7 +716,7 @@
       }, true);
     })();
 
-    return { show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showShop, setLoading, setPlaying, fmtTime, paintPause };
+    return { show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showShop, setLoading, setPlaying, fmtTime, paintPause, padNav, usingPad };
   }
 
   NS.UI = { createUI };

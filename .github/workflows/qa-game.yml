@@ -1,7 +1,8 @@
 name: QA videojuego
 on:
   push:
-    branches: ["feature/**"]
+    # V59.1.0: también en main y en las ramas release (antes, lo que se subía directo ahí no pasaba por las pruebas).
+    branches: ["main", "release/**", "feature/**"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:

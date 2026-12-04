@@ -412,38 +412,38 @@
   /** Tiempo en pantalla de una línea de diálogo: base + lectura (≈18 letras por segundo). */
   const lineMs = (l) => (l.ms != null ? l.ms : Math.round(Math.max(2800, Math.min(7000, 1400 + 55 * l.text.length))));
   function frameList(list, who) {
-    if (!Array.isArray(list) || !list.length || list.length > 16 || !list.every(validAsset)) throw new Error('cuadros invalidos: ' + who);
+    if (!Array.isArray(list) || !list.length || list.length > 16 || !list.every(validAsset)) throw new Error('cuadros inválidos: ' + who);
     return Object.freeze(list.slice());
   }
   /** V58.2 · Reparto animado: cuadros (o cuadros por vestuario de Sofía) y una línea de tiempo de pasos
       {f: índices, fps, ms, to: x final, toB: altura final, flip}. Sin `anim`, los cuadros se repiten a `fps`. */
   function validActor(a, sid) {
     if (!a || typeof a.name !== 'string' || !a.name.trim()) throw new Error('actor sin nombre: ' + sid);
-    if (a.sprite != null && !validAsset(a.sprite)) throw new Error('sprite invalido: ' + a.name);
+    if (a.sprite != null && !validAsset(a.sprite)) throw new Error('sprite inválido: ' + a.name);
     for (const k of ['x', 'bottom', 'scale']) {
-      if (a[k] != null && !Number.isFinite(Number(a[k]))) throw new Error('coordenada invalida: ' + a.name);
+      if (a[k] != null && !Number.isFinite(Number(a[k]))) throw new Error('coordenada inválida: ' + a.name);
     }
     const out = Object.assign({}, a);
     let n = 1;
     if (a.frames != null) { out.frames = frameList(a.frames, a.name); n = out.frames.length; }
     if (a.looks != null) {
-      if (typeof a.looks !== 'object' || !a.looks.original || Object.keys(a.looks).some((k) => !LOOKS.includes(k))) throw new Error('vestuarios invalidos: ' + a.name);
+      if (typeof a.looks !== 'object' || !a.looks.original || Object.keys(a.looks).some((k) => !LOOKS.includes(k))) throw new Error('vestuarios inválidos: ' + a.name);
       const looks = {};
       for (const k of Object.keys(a.looks)) looks[k] = frameList(a.looks[k], a.name);
       n = looks.original.length;
-      if (Object.values(looks).some((l) => l.length !== n)) throw new Error('vestuarios con distinto numero de cuadros: ' + a.name);
+      if (Object.values(looks).some((l) => l.length !== n)) throw new Error('vestuarios con distinto número de cuadros: ' + a.name);
       out.looks = Object.freeze(looks);
     }
-    if (a.fps != null && !num(a.fps, 0.5, 24)) throw new Error('fps invalido: ' + a.name);
+    if (a.fps != null && !num(a.fps, 0.5, 24)) throw new Error('fps inválido: ' + a.name);
     for (const k of ['flip', 'float', 'loop', 'label', 'fitWidth', 'portrait', 'radio']) if (a[k] != null && typeof a[k] !== 'boolean') throw new Error(k + ' invalido: ' + a.name);
     // V58.6: `voice` = el nombre con el que habla en las líneas (se ilumina cuando habla).
-    if (a.voice != null && (typeof a.voice !== 'string' || !a.voice.trim() || a.voice.length > 32)) throw new Error('voz invalida: ' + a.name);
+    if (a.voice != null && (typeof a.voice !== 'string' || !a.voice.trim() || a.voice.length > 32)) throw new Error('voz inválida: ' + a.name);
     if (a.anim != null) {
-      if (!Array.isArray(a.anim) || !a.anim.length || a.anim.length > 12) throw new Error('animacion invalida: ' + a.name);
+      if (!Array.isArray(a.anim) || !a.anim.length || a.anim.length > 12) throw new Error('animación inválida: ' + a.name);
       out.anim = Object.freeze(a.anim.map((st) => {
-        if (!st || !Array.isArray(st.f) || !st.f.length || st.f.length > 16 || !st.f.every((i) => Number.isInteger(i) && i >= 0 && i < n)) throw new Error('paso invalido: ' + a.name);
+        if (!st || !Array.isArray(st.f) || !st.f.length || st.f.length > 16 || !st.f.every((i) => Number.isInteger(i) && i >= 0 && i < n)) throw new Error('paso inválido: ' + a.name);
         if (!num(st.ms, 100, 60000) || (st.fps != null && !num(st.fps, 0.5, 24)) || (st.to != null && !num(st.to, -40, 140)) ||
-            (st.toB != null && !num(st.toB, -30, 100)) || (st.flip != null && typeof st.flip !== 'boolean')) throw new Error('paso invalido: ' + a.name);
+            (st.toB != null && !num(st.toB, -30, 100)) || (st.flip != null && typeof st.flip !== 'boolean')) throw new Error('paso inválido: ' + a.name);
         return Object.freeze(Object.assign({}, st, { f: Object.freeze(st.f.slice()) }));
       }));
     }
@@ -453,27 +453,27 @@
     if (!Array.isArray(scenes)) throw new TypeError('scenes debe ser un arreglo');
     const ids = new Set();
     return scenes.map((s, i) => {
-      if (!s || typeof s !== 'object' || Array.isArray(s)) throw new TypeError('escena invalida: ' + i);
-      if (typeof s.id !== 'string' || !/^[a-z0-9_-]+$/i.test(s.id) || ids.has(s.id)) throw new Error('id repetido o invalido: ' + i);
+      if (!s || typeof s !== 'object' || Array.isArray(s)) throw new TypeError('escena inválida: ' + i);
+      if (typeof s.id !== 'string' || !/^[a-z0-9_-]+$/i.test(s.id) || ids.has(s.id)) throw new Error('id repetido o inválido: ' + i);
       ids.add(s.id);
-      if (typeof s.title !== 'string' || !s.title.trim() || typeof s.text !== 'string') throw new Error('titulo/texto invalido: ' + s.id);
+      if (typeof s.title !== 'string' || !s.title.trim() || typeof s.text !== 'string') throw new Error('título/texto inválido: ' + s.id);
       const bgs = s.background == null ? [] : Array.isArray(s.background) ? s.background : [s.background];
-      if (bgs.length > 4 || !bgs.every(validAsset)) throw new Error('fondo invalido: ' + s.id);
-      if (s.backgroundMotion != null && !BACKGROUND_MOTIONS.has(s.backgroundMotion)) throw new Error('movimiento de fondo invalido: ' + s.id);
-      if (s.backgroundFit != null && s.backgroundFit !== 'contain') throw new Error('ajuste de fondo invalido: ' + s.id);
+      if (bgs.length > 4 || !bgs.every(validAsset)) throw new Error('fondo inválido: ' + s.id);
+      if (s.backgroundMotion != null && !BACKGROUND_MOTIONS.has(s.backgroundMotion)) throw new Error('movimiento de fondo inválido: ' + s.id);
+      if (s.backgroundFit != null && s.backgroundFit !== 'contain') throw new Error('ajuste de fondo inválido: ' + s.id);
       if (s.arrival != null && (!Number.isInteger(s.arrival) || s.arrival < 0 || s.arrival > 4)) throw new Error('mundo de llegada inválido');
       const fxs = s.fx == null ? [] : Array.isArray(s.fx) ? s.fx : [s.fx];
-      if (fxs.length > 3 || !fxs.every((f) => FX.has(f))) throw new Error('efecto invalido: ' + s.id);
-      if (s.layout != null && !LAYOUTS.has(s.layout)) throw new Error('acomodo invalido: ' + s.id);
+      if (fxs.length > 3 || !fxs.every((f) => FX.has(f))) throw new Error('efecto inválido: ' + s.id);
+      if (s.layout != null && !LAYOUTS.has(s.layout)) throw new Error('acomodo inválido: ' + s.id);
       let lines = null, text = s.text, durationMs;
       // V58.6: `introMs` = silencio antes de la primera línea (solo se ven los personajes).
-      if (s.introMs != null && !num(s.introMs, 0, 8000)) throw new Error('intro invalida: ' + s.id);
+      if (s.introMs != null && !num(s.introMs, 0, 8000)) throw new Error('intro inválida: ' + s.id);
       if (s.lines != null) {
-        if (!Array.isArray(s.lines) || !s.lines.length || s.lines.length > 8) throw new Error('dialogo invalido: ' + s.id);
+        if (!Array.isArray(s.lines) || !s.lines.length || s.lines.length > 8) throw new Error('diálogo inválido: ' + s.id);
         let at = s.introMs || 0;
         lines = Object.freeze(s.lines.map((l) => {
           if (!l || typeof l.who !== 'string' || !l.who.trim() || l.who.length > 32 || !TONES.has(l.tone) ||
-              typeof l.text !== 'string' || !l.text.trim() || l.text.length > 200 || (l.ms != null && !num(l.ms, 1500, 12000))) throw new Error('linea invalida: ' + s.id);
+              typeof l.text !== 'string' || !l.text.trim() || l.text.length > 200 || (l.ms != null && !num(l.ms, 1500, 12000))) throw new Error('línea inválida: ' + s.id);
           const ms = lineMs(l), line = Object.freeze({ who: l.who, tone: l.tone, text: l.text, at, ms });
           at += ms;
           return line;
@@ -481,13 +481,13 @@
         durationMs = at + (s.introMs ? 900 : 0);   // con apertura, la última línea se queda un momento
         if (!text) text = lines.map((l) => l.who + ': «' + l.text + '»').join('\n');
       } else durationMs = s.durationMs == null ? 6500 : Number(s.durationMs);
-      if (!Number.isFinite(durationMs) || durationMs < 2000 || durationMs > 60000) throw new Error('duracion invalida: ' + s.id);
+      if (!Number.isFinite(durationMs) || durationMs < 2000 || durationMs > 60000) throw new Error('duración inválida: ' + s.id);
       const cast = s.cast == null ? [] : s.cast;
-      if (!Array.isArray(cast) || cast.length > 12) throw new Error('reparto invalido: ' + s.id);
+      if (!Array.isArray(cast) || cast.length > 12) throw new Error('reparto inválido: ' + s.id);
       const actors = cast.map((a) => validActor(a, s.id));
       if (s.nextMission != null &&
           (!Number.isInteger(s.nextMission.mission) || !Number.isInteger(s.nextMission.tramo) ||
-           s.nextMission.mission < 0 || s.nextMission.tramo < 0)) throw new Error('mision invalida: ' + s.id);
+           s.nextMission.mission < 0 || s.nextMission.tramo < 0)) throw new Error('misión inválida: ' + s.id);
       return Object.freeze(Object.assign({}, s, { backgrounds: bgs, fxList: Object.freeze(fxs.slice()), text, lines, durationMs, cast: Object.freeze(actors) }));
     });
   }

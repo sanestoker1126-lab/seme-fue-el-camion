@@ -30,6 +30,8 @@ CONTROLES
 - Teclado: flechas o A/D para moverse, ESPACIO, W, K o flecha arriba para saltar (bajo el agua, brazada),
   S o flecha abajo para bajar, SHIFT, J o L para DASH, X o U para patear, C o E para las gatas, P o ESC para pausa.
 - Teléfono: joystick a la izquierda y botones a la derecha (se pueden agrandar o poner para zurdos en Opciones).
+- Mando (Xbox, PlayStation u otro compatible): palanca o cruceta para moverse, A saltar, X patear, B o gatillo
+  derecho DASH, cruceta abajo bajar, Y gatas, START pausa. En los menús, la cruceta elige, A acepta y B regresa.
 EOF
 ( cd dist && zip -q -r -9 "../${NAME}.zip" "${NAME}" )
 echo "${NAME}.zip · $(find "$OUT" -type f | wc -l) archivos · $(du -sh "$OUT" | cut -f1)"

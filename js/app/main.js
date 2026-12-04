@@ -112,7 +112,11 @@
   const audio = NS.Audio.createAudio(opt);
   const G = NS.Game.createGame({ save: loadSave(), difficulty: opt.difficulty, onSave: (s) => store.set(SAVE_KEY, JSON.stringify(s)),
     assist: { catsHelp: opt.catsHelp, relaxed: opt.relaxed, contracts: contractMode() } });
-  const input = NS.Input.createInput({ onDebug: () => { const on = R.toggleDebug(); ui.toast(on ? 'DEPURACIÓN: SÓLIDOS ROJOS · SUPERFICIES VERDES · BAJABLES ROSAS' : 'DEPURACIÓN DESACTIVADA', 3); } });
+  const input = NS.Input.createInput({ onDebug: () => { const on = R.toggleDebug(); ui.toast(on ? 'DEPURACIÓN: SÓLIDOS ROJOS · SUPERFICIES VERDES · BAJABLES ROSAS' : 'DEPURACIÓN DESACTIVADA', 3); },
+    // V59.1.0 · Mando: navegar paneles, enfocar el botón principal al abrirlos y avisar al conectarlo.
+    onPadNav: (action) => ui.padNav(action),
+    onPadActive: () => ui.usingPad(),
+    onPadConnect: () => ui.toast('MANDO CONECTADO · A SALTA · X PATEA · B DASH · Y GATAS · START PAUSA', 2, 4) });
   const ui = NS.UI.createUI({
     start: (mission, tramo) => startRun(mission, tramo),
     retry: () => { audio.ensure(); input.releaseAll(); ui.clearOverlays(); if (chase) { retryChase(); return; } G.retry(); afterStart(); },
@@ -544,6 +548,7 @@
     const real = Math.min(0.1, frameElapsed);
     last = now;
     try {
+      input.poll(now);   // V59.1.0: el mando se lee cada cuadro (también en pausa, en los menús y en las cinemáticas)
       if (NS.ToxiPlayer && NS.ToxiPlayer.active) {
         acc = 0; qAcc = 0; qN = 0;
         if (audio.engine) audio.engine(false);

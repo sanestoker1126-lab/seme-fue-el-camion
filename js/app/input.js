@@ -9,6 +9,8 @@
     const held = { left: false, right: false, up: false, down: false, jump: false, dash: false, kick: false, cats: false };
     const stick = { left: false, right: false, up: false, down: false, upSoft: false, downSoft: false };
     const edge = { jump: false, dash: false, kick: false, down: false, cats: false, pause: false };
+    // V59.1.0 · Mando (Gamepad API, distribución estándar). Lo sostenido va aparte y se suma en snapshot().
+    const pad = { left: false, right: false, up: false, down: false, jump: false, active: false };
     const listeners = [];
     const on = (el, type, fn, o) => { el.addEventListener(type, fn, o); listeners.push([el, type, fn, o]); };
     const $ = (id) => document.getElementById(id);
@@ -82,6 +84,7 @@
 
     function releaseAll() {
       for (const k in held) held[k] = false;
+      pad.left = pad.right = pad.up = pad.down = pad.jump = false;
       for (const k in edge) edge[k] = false;
       releaseStick();
       for (const b of buttons) { b.classList.remove('pressed'); b.setAttribute('aria-pressed', 'false'); }
@@ -91,20 +94,81 @@
     /** Estado para un paso de simulación; consume los flancos. */
     function snapshot() {
       const s = {
-        left: held.left || stick.left, right: held.right || stick.right,
-        jumpPressed: edge.jump, jumpHeld: held.jump || stick.up, dashPressed: edge.dash, kickPressed: edge.kick, downPressed: edge.down, catsPressed: edge.cats,
-        upHeld: held.up || stick.upSoft, downHeld: held.down || stick.downSoft   // V52: nadar
+        left: held.left || stick.left || pad.left, right: held.right || stick.right || pad.right,
+        jumpPressed: edge.jump, jumpHeld: held.jump || stick.up || pad.jump, dashPressed: edge.dash, kickPressed: edge.kick, downPressed: edge.down, catsPressed: edge.cats,
+        upHeld: held.up || stick.upSoft || pad.up, downHeld: held.down || stick.downSoft || pad.down   // V52: nadar
       };
       if (s.left && s.right) { s.left = false; s.right = false; }
       edge.jump = edge.dash = edge.kick = edge.down = edge.cats = false;
       return s;
     }
+    /* V59.1.0 · Mando. Se lee una vez por cuadro (main.js llama a poll aunque el juego esté en pausa o en un menú).
+       Jugando: palanca o cruceta mueven (arriba/abajo: nadar y carriles de la Calzada), A salta, X patea, B o los
+       gatillos derechos hacen DASH, Y o LB mandan a las gatas, START o SELECT pausan. BAJAR: cruceta abajo, o la palanca
+       empujada recta y a fondo (como el joystick de la pantalla). En la Calzada, A no hace nada (ahí «saltar» cambiaría
+       de carril sin querer). Con un panel abierto, la cruceta y la palanca mueven el foco (opts.onPadNav), A acepta y
+       B regresa; START reanuda desde la pausa. Durante la cinemática de la Toxifamilia, A avanza y B o START la cierran. */
+    const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, SELECT: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+    let padPrev = [], padStickDown = false, navDir = null, navNext = 0;
+    function readPad() {
+      const list = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : null;
+      if (!list) return null;
+      for (const gp of list) if (gp && gp.connected !== false && gp.buttons && gp.buttons.length) return gp;
+      return null;
+    }
+    function poll(now = (typeof performance !== 'undefined' ? performance.now() : Date.now())) {
+      const gp = readPad();
+      if (!gp) { padPrev = []; pad.left = pad.right = pad.up = pad.down = pad.jump = false; return; }
+      const btn = (i) => { const x = gp.buttons[i]; return !!x && (x.pressed || x.value > 0.5); };
+      const tap = (i) => btn(i) && !padPrev[i];
+      const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+      const left = btn(PAD.LEFT) || ax < -0.35, right = btn(PAD.RIGHT) || ax > 0.35;
+      const up = btn(PAD.UP) || ay < -0.5, down = btn(PAD.DOWN) || ay > 0.5;
+      const any = left || right || up || down || gp.buttons.some((x) => x && x.pressed);
+      if (any && !pad.active) { pad.active = true; if (typeof document !== 'undefined' && document.body) document.body.classList.add('padOn'); if (opts.onPadActive) opts.onPadActive(); }
+      if (any && opts.onActivity) opts.onActivity();
+      const body = typeof document !== 'undefined' ? document.body : null;
+      const panel = body && body.dataset ? body.dataset.panel || '' : '';
+      const toxi = NS.ToxiPlayer && NS.ToxiPlayer.active;
+      const key = (k) => { if (typeof document !== 'undefined' && typeof KeyboardEvent !== 'undefined') document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); };
+      if (toxi) {
+        pad.left = pad.right = pad.up = pad.down = pad.jump = false;
+        if (tap(PAD.A)) key('Enter');
+        else if (tap(PAD.B) || tap(PAD.START)) key('Escape');
+      } else if (panel) {
+        pad.left = pad.right = pad.up = pad.down = pad.jump = false;
+        // Dirección con repetición al sostener (0,4 s y luego cada 0,14 s).
+        const dir = up ? 'up' : down ? 'down' : left ? 'left' : right ? 'right' : null;
+        if (dir !== navDir) { navDir = dir; navNext = now + 400; if (dir && opts.onPadNav) opts.onPadNav(dir); }
+        else if (dir && now >= navNext) { navNext = now + 140; if (opts.onPadNav) opts.onPadNav(dir); }
+        if (tap(PAD.START) && panel === 'pausePanel') edge.pause = true;
+        else if ((tap(PAD.A) || tap(PAD.START)) && opts.onPadNav) opts.onPadNav('accept');
+        else if (tap(PAD.B) && opts.onPadNav) opts.onPadNav('back');
+      } else {
+        navDir = null;
+        const chase = !!(body && body.classList && body.classList.contains('chaseMode'));
+        pad.left = left; pad.right = right; pad.up = up; pad.down = down; pad.jump = !chase && btn(PAD.A);
+        if (!chase && tap(PAD.A)) edge.jump = true;
+        if (tap(PAD.B) || tap(PAD.RB) || tap(PAD.RT)) edge.dash = true;
+        if (tap(PAD.X)) edge.kick = true;
+        if (tap(PAD.Y) || tap(PAD.LB)) edge.cats = true;
+        const stickDown = ay > 0.74 && Math.abs(ax) < 0.4;
+        if (tap(PAD.DOWN) || (stickDown && !padStickDown)) edge.down = true;
+        padStickDown = stickDown;
+        if (tap(PAD.START) || tap(PAD.SELECT)) edge.pause = true;
+      }
+      padPrev = gp.buttons.map((x) => !!x && (x.pressed || x.value > 0.5));
+    }
+    // Un toque en la pantalla devuelve los controles táctiles (el mando los esconde para no tapar el juego).
+    on(window, 'pointerdown', () => { if (pad.active) { pad.active = false; if (typeof document !== 'undefined' && document.body) document.body.classList.remove('padOn'); } }, true);
+    on(window, 'gamepadconnected', (e) => { if (opts.onPadConnect) opts.onPadConnect(e.gamepad); });
+
     function consumePause() { const p = edge.pause; edge.pause = false; return p; }
     function destroy() { for (const [el, t, fn, o] of listeners) el.removeEventListener(t, fn, o); listeners.length = 0; }
     /** Para QA: inyectar estados sin eventos del DOM. */
     function inject(o) { Object.assign(held, o.held || {}); Object.assign(edge, o.edge || {}); }
 
-    return { snapshot, consumePause, releaseAll, destroy, inject, held, edge };
+    return { snapshot, consumePause, releaseAll, destroy, inject, poll, held, edge, pad };
   }
 
   NS.Input = { createInput };
