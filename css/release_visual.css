@@ -235,3 +235,37 @@ body.panelOn[data-panel=menu]:not(.world-arrival) #wrap:after{background:radial-
    y en los menús el botón enfocado lleva el anillo (con el mando no hay teclado que active :focus-visible). */
 body.padOn #touch{opacity:0;transition:opacity .3s}
 body.padOn .panel button:focus{outline:2px solid #ffdf99;outline-offset:2px}
+
+/* V59.2.0 · Opción «Tamaño del texto: grande» (accesibilidad): marcador, avisos y letreros ~25 % más grandes. En el
+   teléfono vertical la letra del marcador era de 7–8 px (el objetivo, la línea que dice qué hacer, de 8 px). Las reglas
+   llevan body.bigText para ganarle a las de cada tamaño de pantalla. En vertical el marcador se ensancha (cabe en el
+   hueco hasta la vida) y el letrero del tramo baja para no encimarse; en horizontal el ancho no cambia (al lado está
+   el letrero) y el objetivo usa sus dos renglones. */
+body.bigText #hud .pill{font-size:12px}
+body.bigText #hud .pill b{font-size:14px}
+body.bigText #hud .hudWorld{font-size:10px}
+body.bigText #hud #hudTramo{font-size:15px}
+body.bigText #hud .objective{font-size:11px}
+body.bigText #hud .hudGem{font-size:14px}
+body.bigText #hud .hudGem small{font-size:10px}
+body.bigText #hud #life,body.bigText #hud #gems{font-size:18px}
+body.bigText #hud .hudCats{font-size:11px}
+body.bigText #toast{font-size:13px}
+body.bigText #bubble{font-size:14px}
+body.bigText #bubble .who{font-size:11px}
+body.bigText #banner .tag{font-size:10px}
+body.bigText #banner p{font-size:12.5px}
+body.bigText #banner .driver{font-size:11.5px}
+@media(orientation:portrait){
+ body.bigText #hud>.pill{width:53vw;max-width:53vw}
+ body.bigText #hud .pill{font-size:10.5px}
+ body.bigText #hud .pill b{font-size:12.5px}
+ body.bigText #hud .hudWorld{font-size:9px}
+ body.bigText #hud #hudTramo{font-size:13px}
+ body.bigText #hud .objective{font-size:10px}
+ body.bigText #hud #life{font-size:15px}
+ body.bigText #hud #gems{font-size:16px}
+ body.bigText #hud .hudCats{font-size:10px}
+ body.bigText #banner{top:124px}
+ body.bigText.bannerOn #toast{top:230px}
+}

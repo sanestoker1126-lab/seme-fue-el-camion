@@ -38,7 +38,7 @@
     difficulty: ['facil', 'normal', 'dificil'],
     musicVol: [0, 25, 50, 75, 100], sfxVol: [0, 25, 50, 75, 100],
     vib: [true, false], shake: ['normal', 'suave', 'no'], zoom: ['cerca', 'normal', 'lejos'],
-    ctlSize: ['chico', 'normal', 'grande'], lefty: [false, true], landingRing: [true, false],
+    ctlSize: ['chico', 'normal', 'grande'], textSize: ['normal', 'grande'], lefty: [false, true], landingRing: [true, false],
     catsHelp: [true, false], relaxed: [false, true], freeSelect: [false, true], cinematics: [true, false], fps: [false, true],
     ninaLook: ['original', 'rosa'],   // V58.6: ropa de calle (Guadalajara y la isla); el uniforme, el buzo y el astronauta van por nivel
     misiones: ['obligatorias', 'opcionales']   // V58.8.24: contratos de tramo (js/core/contracts.js)
@@ -56,7 +56,7 @@
     musicVol: readOpt('musicVol', store.get('camion-opt-music', '1') === '1' ? 100 : 0),
     sfxVol: readOpt('sfxVol', store.get('camion-opt-sfx', '1') === '1' ? 100 : 0),
     vib: readOpt('vib', true), shake: readOpt('shake', 'normal'), zoom: readOpt('zoom', 'normal'),
-    ctlSize: readOpt('ctlSize', 'normal'), lefty: readOpt('lefty', false), landingRing: readOpt('landingRing', true),
+    ctlSize: readOpt('ctlSize', 'normal'), textSize: readOpt('textSize', 'normal'), lefty: readOpt('lefty', false), landingRing: readOpt('landingRing', true),
     catsHelp: readOpt('catsHelp', true), relaxed: readOpt('relaxed', false), freeSelect: readOpt('freeSelect', false),
     cinematics: readOpt('cinematics', true), fps: readOpt('fps', false),
     ninaLook: readOpt('ninaLook', 'original'),
@@ -232,6 +232,7 @@
     const body = document.body;
     body.style.setProperty('--ctl-scale', String({ chico: 0.84, normal: 1, grande: 1.2 }[opt.ctlSize] || 1));
     body.classList.toggle('lefty', !!opt.lefty);
+    body.classList.toggle('bigText', opt.textSize === 'grande');   // V59.2.0: marcador, avisos y letreros más grandes
     body.classList.toggle('showFps', !!opt.fps);
     audio.setVolumes(opt.musicVol / 100, opt.sfxVol / 100);
     resize();

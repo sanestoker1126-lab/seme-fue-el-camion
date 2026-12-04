@@ -378,7 +378,7 @@
     const OPT_LABEL = {
       musicVol: (v) => (v ? v + '%' : 'NO'), sfxVol: (v) => (v ? v + '%' : 'NO'),
       vib: (v) => (v ? 'SÍ' : 'NO'), shake: (v) => ({ normal: 'NORMAL', suave: 'SUAVE', no: 'NO' }[v]),
-      zoom: (v) => ({ cerca: 'CERCA', normal: 'NORMAL', lejos: 'LEJOS' }[v]), ctlSize: (v) => ({ chico: 'CHICOS', normal: 'NORMALES', grande: 'GRANDES' }[v]),
+      zoom: (v) => ({ cerca: 'CERCA', normal: 'NORMAL', lejos: 'LEJOS' }[v]), ctlSize: (v) => ({ chico: 'CHICOS', normal: 'NORMALES', grande: 'GRANDES' }[v]), textSize: (v) => (v === 'grande' ? 'GRANDE' : 'NORMAL'),
       lefty: (v) => (v ? 'SÍ' : 'NO'), landingRing: (v) => (v ? 'SÍ' : 'NO'), catsHelp: (v) => (v ? 'SÍ' : 'NO'),
       relaxed: (v) => (v ? 'SÍ' : 'NO'), freeSelect: (v) => (v ? 'SÍ' : 'NO'), cinematics: (v) => (v ? 'VER' : 'SALTAR'), fps: (v) => (v ? 'SÍ' : 'NO'),
       difficulty: (v) => (C.difficulty[v] || C.difficulty.normal).label,

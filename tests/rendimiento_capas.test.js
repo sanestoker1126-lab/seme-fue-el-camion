@@ -23,9 +23,9 @@ test('el suavizado ligero solo se aplica con condición y se restaura', () => {
   const lows = src.match(/imageSmoothingQuality = 'low'/g) || [];
   // V58.8.41 (La Escuela 2.5D): + sombras en la pared y piezas cercanas (en el lienzo principal, se restauran) y dos
   // lienzos auxiliares (capa de luz y recorte de piezas), que no tocan la calidad del lienzo principal.
-  // V59.1.0: + el fundido de las uniones de Guadalajara (compone su lienzo a media resolución entre save y restore).
-  assert.strictEqual(lows.length, 9, 'nueve usos: los cuatro de V58.8.35–39, los cuatro de la escuela 2.5D y el fundido');
-  assert.match(src, /ctx\.save\(\); ctx\.setTransform\(1, 0, 0, 1, 0, 0\); ctx\.globalAlpha = 1; ctx\.imageSmoothingEnabled = true; ctx\.imageSmoothingQuality = 'low';\s+ctx\.drawImage\(fadeCv, 0, 0, w2, h2, dx1, dy1, w, h\);\s+ctx\.restore\(\);/);
+  assert.strictEqual(lows.length, 8, 'ocho usos: los cuatro de V58.8.35–39 y los cuatro de la escuela 2.5D');
+  // V59.2.0: el fundido de las uniones de Guadalajara amplía su lienzo al píxel más cercano, entre save y restore.
+  assert.match(src, /ctx\.save\(\); ctx\.setTransform\(1, 0, 0, 1, 0, 0\); ctx\.globalAlpha = 1; ctx\.imageSmoothingEnabled = false;\s+ctx\.drawImage\(fadeCv, 0, 0, w2, h2, dx1, dy1, w, h\);\s+ctx\.restore\(\);/);
   assert.match(src, /const q0 = ctx\.imageSmoothingQuality; ctx\.imageSmoothingQuality = 'low'; drawCompanions\(G, T\); drawPlayer\(G, T\); ctx\.imageSmoothingQuality = q0;/);
   assert.match(src, /q0 = ctx\.imageSmoothingQuality;\s+ctx\.imageSmoothingQuality = 'low';   \/\/ piezas desenfocadas/);
   assert.match(src, /ctx\.globalAlpha = 1; ctx\.imageSmoothingQuality = q0;\s+if \(qScale < 0\.8\) return;/);

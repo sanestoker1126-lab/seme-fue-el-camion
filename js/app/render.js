@@ -635,8 +635,8 @@
      siguiente empezaba debajo con una sombra. Ahora la parte de abajo de la franja de arriba se refleja bajo la unión y
      se desvanece: en la línea de unión el reflejo coincide con el dibujo de arriba (no queda corte) y a `F` unidades
      ya solo se ve la franja de abajo. Se pinta una vez en un lienzo aparte a media resolución (el reflejo se desvanece:
-     no se nota y cuesta la cuarta parte), se recorta con un degradado de opacidad y se compone de un golpe (con tiras
-     eran ~120 llamadas y escalones de brillo). Solo con calidad alta. */
+     no se nota y cuesta la cuarta parte), se recorta con un degradado de opacidad y se compone de un golpe, ampliado al
+     píxel más cercano (con tiras eran ~120 llamadas y escalones de brillo). Solo con calidad alta. */
   let fadeCv = null, fadeCx = null;
   function bandCrossfade(prev, a, F, clip) {
     const y1 = Math.max(a, clip.y1), y2 = Math.min(a + F, clip.y2), x1 = clip.x1, x2 = clip.x2;
@@ -662,7 +662,9 @@
     g.addColorStop(0.75, 'rgba(0,0,0,0.125)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     fc.globalCompositeOperation = 'destination-in'; fc.fillStyle = g; fc.fillRect(x1, y1, x2 - x1, y2 - y1);
     fc.globalCompositeOperation = 'source-over';
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
+    // V59.2.0: se amplía al píxel más cercano (entre save y restore). Con el bilineal costaba el doble en un equipo sin
+    // aceleración (+5 ms contra +2,5 ms por cuadro con la unión a la vista) y en el reflejo que se desvanece no se nota.
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
     ctx.drawImage(fadeCv, 0, 0, w2, h2, dx1, dy1, w, h);
     ctx.restore();
   }

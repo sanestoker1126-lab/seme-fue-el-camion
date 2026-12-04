@@ -1,4 +1,4 @@
-¡SE ME FUE EL CAMIÓN! · V59.1.0
+¡SE ME FUE EL CAMIÓN! · V59.2.0
 
 Extrae el ZIP completo y conserva juntas las carpetas assets, css y js.
 El archivo de entrada es Se_Me_Fue_El_Camion.html.
@@ -20,7 +20,7 @@ CONTROLES
 - Mando (Xbox, PlayStation u otro compatible): palanca o cruceta para moverse, A saltar, X patear, B o gatillo
   derecho DASH, cruceta abajo bajar, Y gatas, START pausa. En los menús, la cruceta elige, A acepta y B regresa.
 
-V59.1.0: Guadalajara con su imagen completa en cada tramo y soporte de mando. Novedades en CHANGELOG_V59.md.
+V59.2.0: audio parejo (también en iPhone) y opción de texto grande. Novedades en CHANGELOG_V59.md.
 
 V58.8.20: todos los mundos y paradas están disponibles sin completar la campaña.
 El modo práctica es opcional y no guarda progreso.

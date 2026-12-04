@@ -26,6 +26,15 @@ el juego y un `LEEME.txt` con instrucciones. En GitHub: Actions → «Empaquetar
 > Las secciones «V58.9» y anteriores de este archivo son historia; lo nuevo desde V58.8.24 está en
 > `CHANGELOG_V58_8_24.md` y `CHANGELOG_V59.md`.
 
+## Novedades V59.2.0 · Audio parejo y texto grande
+
+- En iPhone y iPad la música ya no suena al 100 % y la opción de volumen funciona: todo el audio pasa por Web Audio.
+- Cada sonido se compensa según su sonoridad medida. Antes, las alertas de las gatas sonaban ~30 dB más fuerte que la
+  entrada del jefe.
+- Bucle nuevo de la calle, sin cláxones cada 12 s, y precarga 2.8 MB más ligera.
+- Opción «Tamaño del texto: grande» para el marcador, los avisos y los letreros.
+- Detalle y medidas: `CHANGELOG_V59.md`.
+
 ## Novedades V59.1.0 · Guadalajara completa y mando
 
 - Cada tramo de Guadalajara con imagen propia la muestra completa de arriba abajo. Antes, la mitad del tramo era un
@@ -163,7 +172,7 @@ Opciones incluye **Aspecto de Sofía** (original / uniforme / rosa).
 node --test tests/*.test.js
 ```
 
-Versión de desarrollo: **V59.1.0** en `main` (`js/core/config.js` → 59.1.0), rama principal.
+Versión de desarrollo: **V59.2.0** en `main` (`js/core/config.js` → 59.2.0), rama principal.
 
 ## V54 · Submarino y Espacio ampliados
 

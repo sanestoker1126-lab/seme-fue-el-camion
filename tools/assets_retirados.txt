@@ -51,3 +51,5 @@ assets/enemies/nino/walk_03.png
 assets/enemies/nino/walk_04.png
 assets/enemies/nino/walk_05.png
 assets/enemies/nino/walk_06.png
+assets/audio/ambiente_calles_guadalajara_v24.mp3
+assets/audio/guadalajara_aventura_v24.mp3

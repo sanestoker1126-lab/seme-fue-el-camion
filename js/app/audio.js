@@ -20,7 +20,9 @@
       // −23 LUFS (≈ 3 dB por debajo de cancion_fondo_v40) y entrada/salida suaves para el bucle.
       mar: 'assets/audio/mar_chinos_de_seda_fondo_v58_3.mp3',
       school: 'assets/audio/ambiente_escuela_v24.mp3',
-      city: 'assets/audio/ambiente_calles_guadalajara_v24.mp3',
+      // V59.2.0: bucle nuevo, sin los cláxones agudos del original (2,5 s de ruido a −12 dBFS cada 12 s, más fuerte que la
+      // música) y sin el chasquido de su unión; solo el rumor de la calle con un coche que pasa, a −24 LUFS.
+      city: 'assets/audio/ambiente_calles_guadalajara_v59_2.mp3',
       luna: 'assets/audio/luna_maullido_v24.mp3',
       morita: 'assets/audio/morita_maullido_v24.mp3',
       lunaPurr: 'assets/audio/luna_ronroneo_v31.mp3',
@@ -35,6 +37,48 @@
       bossDefeat: 'assets/audio/boss_defeat_v37.mp3'
     };
     const ROOTS = [110, 98, 123, 131, 104, 147];
+    /* V59.2.0 · Sonoridad medida de cada archivo: [LUFS integrados, pico verdadero en dBFS] (ffmpeg ebur128). Cada sonido
+       se tocaba con un volumen fijo, como si todos los archivos sonaran igual, y no: las alertas de las gatas quedaban
+       ~30 dB más fuertes que la entrada del jefe, y el ambiente de la escuela 32 dB más bajo que el de la calle (no se oía).
+       Ahora cada archivo se lleva a una referencia de su clase (ambientes −24 LUFS, efectos −16 LUFS) y el volumen de cada
+       llamada queda como la intención relativa; el pico nunca pasa de −1 dBFS. La música no se toca: la del mar va 3 dB
+       abajo de la principal a propósito (V58.3). */
+    const LOUD = {
+      [AUDIO.school]: [-44.5, -28.9], [AUDIO.city]: [-24.4, -6.1],
+      [AUDIO.luna]: [-7.5, 1.1], [AUDIO.morita]: [-7.4, 0.1], [AUDIO.lunaPurr]: [-35.2, -11.8], [AUDIO.moritaPurr]: [-33.0, -18.3],
+      [AUDIO.lunaAlert]: [-4.1, 0.1], [AUDIO.moritaAlert]: [-6.0, 0.0], [AUDIO.motor]: [-16.9, -1.1], [AUDIO.otroGato]: [-15.9, -2.8],
+      [AUDIO.bossIntro]: [-35.5, -19.2], [AUDIO.bossWindup]: [-10.4, 0.1], [AUDIO.bossHit]: [-14.8, -0.2], [AUDIO.bossDefeat]: [-5.9, 0.6]
+    };
+    const REF_AMB = -24, REF_SFX = -16;
+    /** Ganancia para tocar `src` con el volumen `vol`: compensa su sonoridad hacia `ref` y limita su pico a −1 dBFS. */
+    function leveled(src, vol, ref) {
+      const m = LOUD[src];
+      if (!m) return vol;
+      return Math.min(vol * Math.pow(10, (ref - m[0]) / 20), Math.pow(10, (-1 - m[1]) / 20));
+    }
+    /** Volumen de una pista en bucle (música o ambiente) con el volumen de música del jugador. */
+    function trackVol(src) { return (src === AUDIO.music || src === AUDIO.mar ? MUSIC_VOL : leveled(src, AMB_VOL, REF_AMB)) * musicK; }
+    /* V59.2.0 · Las pistas y los efectos grabados pasan por Web Audio, cada uno con su ganancia. En iPhone y iPad el
+       volumen de un <audio> no se puede cambiar desde la página (siempre suena al 100 %): la música se oía ~16 dB más
+       fuerte de lo previsto, tapaba los efectos, y la opción «Volumen de música» no hacía nada. Si Web Audio no está, se
+       usa el volumen del elemento como antes (hasta 1). */
+    function wire(a, v) {
+      if (AC && !a._wired) {
+        a._wired = true;
+        try {
+          const node = AC.createMediaElementSource(a), g = AC.createGain();
+          node.connect(g); g.connect(AC.destination); a._node = node; a._g = g; a.volume = 1;
+        } catch (_) { a._g = null; }
+      }
+      setVol(a, v);
+    }
+    function setVol(a, v) {
+      if (!a) return;
+      if (a._g) { try { a._g.gain.value = Math.max(0, v); return; } catch (_) { /* sigue con el volumen del elemento */ } }
+      a.volume = Math.max(0, Math.min(1, v));
+    }
+    const getVol = (a) => (a ? (a._g ? a._g.gain.value : a.volume) : 0);
+    function unwire(a) { if (a && a._g) { try { a._node.disconnect(); a._g.disconnect(); } catch (_) { /* ya desconectado */ } a._g = null; } }
 
     function ensure() {
       try {
@@ -75,23 +119,26 @@
 
     function localAudio(src, loop = false, volume = 0.18) {
       try {
-        const a = new Audio(src); a.preload = 'auto'; a.loop = loop; a.volume = volume;
+        const a = new Audio(src); a.preload = 'auto'; a.loop = loop; a._src = src;
+        wire(a, volume);
         return a;
       } catch (_) { return null; }
     }
     function playLocal(src, volume = 0.55) {
       try {
-        const a = localAudio(src, false, Math.max(0, Math.min(1, volume * sfxK))); if (!a) return false;
+        if (!AC) ensure();
+        const a = localAudio(src, false, leveled(src, volume, REF_SFX) * sfxK); if (!a) return false;
+        if (a._g) a.addEventListener('ended', () => unwire(a), { once: true });   // libera sus nodos al terminar
         const p = a.play(); if (p && p.catch) p.catch(() => {}); return true;
       } catch (_) { return false; }
     }
     function fadeElement(a, from, to, duration, done) {
       if (!a) return;
-      a.volume = from;
+      setVol(a, from);
       const started = Date.now();
       const id = setInterval(() => {
         const p = Math.min(1, (Date.now() - started) / duration);
-        a.volume = from + (to - from) * p;
+        setVol(a, from + (to - from) * p);
         if (p >= 1) { clearInterval(id); fades.delete(id); if (done) done(); }
       }, 40);
       fades.add(id);
@@ -102,24 +149,25 @@
     function chooseMusic() { return theme === 'submarino' ? AUDIO.mar : AUDIO.music; }
     const leaving = new Set();   // pistas que se están desvaneciendo: se pausan también si el juego se detiene a la mitad
     /** Cambia una pista en bucle por otra con un fundido corto; null la apaga. Devuelve la pista que queda. */
-    function swapTrack(cur, src, vol) {
-      if (cur && src && cur.src.endsWith(src)) return cur;
+    function swapTrack(cur, src) {
+      if (cur && src && cur.src.endsWith(src)) { if (AC && !cur._wired) wire(cur, getVol(cur)); return cur; }
       if (!cur && !src) return null;
+      const vol = src ? trackVol(src) : 0;
       const next = src ? localAudio(src, true, cur ? 0 : vol) : null;
       if (cur) {
         if (next) { const p = next.play(); if (p && p.catch) p.catch(() => {}); fadeElement(next, 0, vol, 420); }
         leaving.add(cur);
-        fadeElement(cur, cur.volume, 0, 420, () => { cur.pause(); leaving.delete(cur); });
+        fadeElement(cur, getVol(cur), 0, 420, () => { cur.pause(); unwire(cur); leaving.delete(cur); });
       }
       return next;
     }
     function syncTracks() {
       if (!opt.music || !playing) return;
-      musicEl = swapTrack(musicEl, chooseMusic(), MUSIC_VOL * musicK);
-      ambienceEl = swapTrack(ambienceEl, chooseAmbience(), AMB_VOL * musicK);
+      musicEl = swapTrack(musicEl, chooseMusic());
+      ambienceEl = swapTrack(ambienceEl, chooseAmbience());
       for (const a of [musicEl, ambienceEl]) {
         if (!a) continue;
-        if (!fades.size) a.volume = (a === musicEl ? MUSIC_VOL : AMB_VOL) * musicK;
+        if (!fades.size) setVol(a, trackVol(a._src));
         const p = a.play(); if (p && p.catch) p.catch(() => {});
       }
     }
@@ -253,8 +301,8 @@
     function setTramo(i, room, th) { tramo = i; inRoom = !!room; if (th) theme = th; if (playing) syncTracks(); }
     function setVolumes(m, s) {
       musicK = Math.max(0, Math.min(1, m)); sfxK = Math.max(0, Math.min(1, s));
-      if (musicEl && !fades.size) musicEl.volume = MUSIC_VOL * musicK;
-      if (ambienceEl && !fades.size) ambienceEl.volume = AMB_VOL * musicK;
+      if (musicEl && !fades.size) setVol(musicEl, trackVol(musicEl._src));
+      if (ambienceEl && !fades.size) setVol(ambienceEl, trackVol(ambienceEl._src));
     }
     function suspend() { pause(); engine(false); try { if (AC && AC.state === 'running') AC.suspend(); } catch (_) {} }
 
@@ -294,7 +342,9 @@
       } catch (_) { /* audio no disponible */ }
     }
 
-    return { ensure, sfx, bossCue, start, stop, pause, resume, setTramo, setVolumes, vibrate, suspend, engine, get context() { return AC; }, assets: AUDIO };
+    /** Para QA: cómo suena cada pista ahora (ganancia, si pasa por Web Audio y el volumen del elemento). */
+    const levels = () => Object.fromEntries([['music', musicEl], ['ambience', ambienceEl]].map(([k, a]) => [k, a ? { src: a._src, gain: getVol(a), wired: !!a._g, volume: a.volume } : null]));
+    return { ensure, sfx, bossCue, start, stop, pause, resume, setTramo, setVolumes, vibrate, suspend, engine, levels, leveled, get context() { return AC; }, assets: AUDIO, LOUD };
   }
 
   NS.Audio = { createAudio };

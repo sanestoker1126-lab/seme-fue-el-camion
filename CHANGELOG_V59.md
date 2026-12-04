@@ -120,6 +120,83 @@ diferencia es mucho menor.
     - un toque devuelve los controles táctiles;
     - en la Calzada, A no cambia de carril y la cruceta sí;
     - en el prólogo, A avanza y B lo cierra.
-  - El precache completo: 417 rutas escritas más 3 que se arman en código, todas existen. Los 33 recursos versionados
-    del HTML tienen la misma versión en el service worker.
+  - El precache completo: 419 rutas escritas más 3 que se arman en código, todas existen. Los 33 recursos versionados
+    del HTML tienen la misma versión en el service worker. (Corregido en V59.2.0: aquí decía 417.)
 - **No probado:** un mando real (solo simulado, con la distribución estándar de la Gamepad API) y teléfonos reales.
+
+# V59.2.0 · Audio parejo (también en iPhone) y texto grande
+
+Medí la sonoridad de cada archivo de audio con ffmpeg (LUFS integrados y pico verdadero), revisé cómo se reproducen y
+perfilé el dibujo de los tramos más lentos. Esto encontré y así quedó.
+
+## 1. Audio
+- **En iPhone y iPad la música sonaba al 100 %.** Ahí una página no puede cambiar el volumen de un `<audio>`. La música
+  (pensada al 16 %) sonaba ~16 dB más fuerte, tapaba los efectos y la opción «Volumen de música» no hacía nada.
+  - Ahora la música, el ambiente y los efectos grabados pasan por Web Audio, cada uno con su propia ganancia; el
+    elemento queda al 100 %.
+  - Si Web Audio no está disponible, se usa el volumen del elemento como antes.
+  - Cada efecto suelta sus nodos al terminar, y cada pista al salir.
+- **Cada archivo sonaba distinto.** Los volúmenes se habían ajustado a mano como si todos los archivos sonaran igual, y
+  sus sonoridades van de −4 a −45 LUFS. Ahora cada archivo se compensa hacia una referencia de su clase (ambientes
+  −24 LUFS, efectos −16 LUFS). El volumen de cada llamada queda como la intención relativa y el pico nunca pasa de
+  −1 dBFS. Sonoridad efectiva, antes → ahora:
+  - Alertas de las gatas: −8 → −20 LUFS (antes, ~28 dB sobre la música).
+  - Entrada del jefe: −39 → −19 LUFS (antes se oía menos que la música).
+  - Ronroneos: −46 y −44 → −27 LUFS.
+  - Derrota del jefe: −9 → −19 LUFS (su archivo tiene picos sobre 0 dBFS; ahora quedan abajo).
+  - Ambiente de la escuela: −64.5 (no se oía) → −44 LUFS.
+  - Ambiente de la calle: −32.7 (más fuerte que la música, −35.8) → −44 LUFS.
+  - La música no se tocó: la del mar va 3 dB abajo de la principal a propósito (V58.3).
+- **Bucle nuevo de la calle** (`ambiente_calles_guadalajara_v59_2.mp3`).
+  - El original tenía unos 2.5 s de ruido agudo (cláxones o frenos, a −12 dBFS) cada 12 s, en Guadalajara (13
+    tramos), y un chasquido en su unión: un salto de 45× lo normal.
+  - El nuevo toma el tramo tranquilo del original (8.15 s, con un coche que pasa), cierra el bucle con un fundido y
+    queda a −24 LUFS. La unión ahora salta 1.1× lo normal.
+- **Precarga 2.8 MB más ligera.** `guadalajara_aventura_v24.mp3` (2.7 MB) se descargaba en cada instalación pero
+  ningún código la usaba. Tampoco se descarga ya el bucle viejo de la calle. Los dos siguen en el repositorio y quedan
+  fuera del paquete (`tools/assets_retirados.txt`).
+
+## 2. El fundido de las uniones cuesta la mitad
+Al componer el reflejo, la ampliación es ahora al píxel más cercano en vez de bilineal. Con la unión a la vista, en un
+teléfono simulado sin aceleración, el costo pasó de ~+5 ms a ~+2.5 ms por cuadro. Aumentado al doble no se distingue.
+
+Perfil de Portales, el tramo más lento, con lo que cuesta cada imagen por cuadro:
+- El panel pintado y su capa de cornisas: 2.6–5.2 ms.
+- El cielo y la ciudad lejana de los lados: 3.9 ms.
+- El fundido: 2.4 ms antes, ~1.2 ms ahora.
+- El JavaScript del juego no llega al 2 %: el costo es pintar imágenes.
+
+## 3. Opción «Tamaño del texto» (Opciones → Pantalla y controles)
+- **GRANDE** agranda el marcador, los avisos y los letreros ~25 %.
+  - En el teléfono vertical, el objetivo pasa de 8 a 10 px, el mundo de 7 a 9 px y las gatas de 8 a 10 px.
+  - En horizontal y escritorio, el objetivo pasa de 9 a 11 px, la vida y los cristales de 15 a 18 px, y los avisos
+    de 11 a 13 px.
+- En vertical el marcador se ensancha, cabiendo en el hueco hasta la vida, y el letrero del tramo baja 24 px para no
+  encimarse.
+- En horizontal el ancho no cambia, porque al lado está el letrero; el objetivo usa sus dos renglones.
+- Por defecto sigue en NORMAL. Se guarda como las demás opciones.
+
+## Revisado sin cambios
+- **Azoteas:** el fondo dibujado en código para las azoteas es un collage roto (recortes de otro atlas que no llenan
+  el ancho). Por eso se queda con el cielo de Guadalajara.
+- **Costados del centro histórico y Portales:** siguen con el cielo de Guadalajara. Repetir su arte trazado a los lados
+  dejaría cornisas pintadas que parecen pisos y no lo son.
+
+## QA
+- **Node:** 189 de 189. Prueba nueva `v59_2_0`:
+  - Las cuentas de sonoridad y que ningún pico pase de −1 dBFS.
+  - Web Audio con un contexto simulado: las pistas y los efectos con su ganancia, el elemento al 100 %, el volumen del
+    jugador, el cambio de ambiente con la pista vieja desconectada y los efectos que sueltan sus nodos.
+  - El respaldo sin Web Audio.
+  - La precarga del audio.
+  - La opción de texto.
+- **Chromium:**
+  - Las pistas pasan por Web Audio con las ganancias esperadas (música 0.16, calle 0.105), con el audio desbloqueado
+    por un clic real en «JUGAR» y sin errores.
+  - Los 23 tramos, sin errores ni archivos faltantes.
+  - La interfaz: 20 pantallas en 3 tamaños, con texto normal y con texto grande, sin errores ni textos cortados.
+  - Teclado y mando.
+  - La precarga completa: 418 rutas escritas (una menos que en V59.1.0) más 3 que se arman en código, todas existen;
+    los 33 recursos versionados del HTML tienen la misma versión en el service worker.
+- **No probado:** un iPhone real (el arreglo sigue la regla documentada de iOS: allí el volumen de un `<audio>` no se
+  puede cambiar) y escuchar la mezcla: las medidas son numéricas.
