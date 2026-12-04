@@ -160,7 +160,15 @@
       padPrev = gp.buttons.map((x) => !!x && (x.pressed || x.value > 0.5));
     }
     // Un toque en la pantalla devuelve los controles táctiles (el mando los esconde para no tapar el juego).
-    on(window, 'pointerdown', () => { if (pad.active) { pad.active = false; if (typeof document !== 'undefined' && document.body) document.body.classList.remove('padOn'); } }, true);
+    on(window, 'pointerdown', (e) => {
+      if (pad.active) { pad.active = false; if (typeof document !== 'undefined' && document.body) document.body.classList.remove('padOn'); }
+      if (e && e.pointerType === 'touch' && typeof document !== 'undefined' && document.body) document.body.classList.remove('keysOn');
+    }, true);
+    // V60: jugar con el teclado también los esconde (en una computadora con pantalla táctil, un toque los devuelve).
+    on(window, 'keydown', (e) => {
+      if (!e || e.repeat || !(e.key && /^(Arrow|[ wasdWASDjkJKxzXZcC]$)/.test(e.key))) return;
+      if (typeof document !== 'undefined' && document.body && !document.body.classList.contains('keysOn')) document.body.classList.add('keysOn');
+    }, true);
     on(window, 'gamepadconnected', (e) => { if (opts.onPadConnect) opts.onPadConnect(e.gamepad); });
 
     function consumePause() { const p = edge.pause; edge.pause = false; return p; }

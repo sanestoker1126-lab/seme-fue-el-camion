@@ -29,6 +29,7 @@ CÓMO JUGAR
 CONTROLES
 - Teclado: flechas o A/D para moverse, ESPACIO, W, K o flecha arriba para saltar (bajo el agua, brazada),
   S o flecha abajo para bajar, SHIFT, J o L para DASH, X o U para patear, C o E para las gatas, P o ESC para pausa.
+  En la portada, ENTER o ESPACIO para empezar. En los menús, ENTER acepta y ESC regresa.
 - Teléfono: joystick a la izquierda y botones a la derecha (se pueden agrandar o poner para zurdos en Opciones).
 - Mando (Xbox, PlayStation u otro compatible): palanca o cruceta para moverse, A saltar, X patear, B o gatillo
   derecho DASH, cruceta abajo bajar, Y gatas, START pausa. En los menús, la cruceta elige, A acepta y B regresa.

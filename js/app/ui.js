@@ -9,7 +9,7 @@
 
   function createUI(cb) {
     const ST = NS.STORY, C = NS.CONFIG;
-    const panels = ['menu', 'intro', 'cinematic', 'bossCinematic', 'guide', 'pausePanel', 'result', 'optionsPanel', 'shopPanel'];
+    const panels = ['title', 'menu', 'intro', 'cinematic', 'bossCinematic', 'guide', 'pausePanel', 'result', 'optionsPanel', 'shopPanel', 'progressPanel', 'credits'];
     const LV = NS.LEVELS.LEVEL_SEQUENCE;
     const MISSIONS = NS.LEVELS.MISSIONS || [{ id: 'escuela', label: 'MISIÓN 1', levels: LV }];
     const TOTAL_LEVELS = MISSIONS.reduce((n, M) => n + M.levels.length, 0);
@@ -94,10 +94,14 @@
        sigue de ahí); con toques o ratón no se enfoca nada, así no aparece un anillo en el teléfono. Espacio y las
        flechas siguen siendo del juego (input.js los toma): saltar justo cuando aparece un resultado no pulsa nada. */
     const PRIMARY = { menu: 'start', pausePanel: 'resumeBtn', optionsPanel: 'optBack', guide: 'guidePlay', shopPanel: 'shopBack',
-      cinematic: 'cineNext', bossCinematic: 'bossCineNext', intro: 'introNext' };
+      cinematic: 'cineNext', bossCinematic: 'bossCineNext', intro: 'introNext', title: 'titleStart', progressPanel: 'progressBack' };
     let keyMode = false;
     const usable = (el) => !!el && !el.hidden && !el.disabled;
-    function primaryOf(id) { return id === 'result' ? [$('nextSchoolMission'), $('postCredits'), $('retry')].find(usable) : $(PRIMARY[id]); }
+    function primaryOf(id) {
+      if (id === 'result') return [$('rollCredits'), $('nextSchoolMission'), $('postCredits'), $('retry')].find(usable);
+      if (id === 'credits') return [$('creditsNext'), $('creditsBack')].find(usable);
+      return $(PRIMARY[id]);
+    }
     function focusPrimary(id) {
       const b = primaryOf(id);
       if (usable(b) && b.focus) { try { b.focus({ preventScroll: true }); } catch (_) { /* navegadores viejos */ } }
@@ -106,7 +110,8 @@
        código: en el menú los mundos van en cuadrícula), A acepta (el botón enfocado o el principal) y B regresa (cerrar
        opciones, guía o tienda; reanudar la pausa; saltar una cinemática). En los resultados, B no hace nada: salir al
        menú por accidente borraría el resumen. */
-    const BACK = { optionsPanel: 'optBack', guide: 'guideBack', shopPanel: 'shopBack', pausePanel: 'resumeBtn', cinematic: 'cineSkip', bossCinematic: 'bossCineSkip', intro: 'introSkip' };
+    const BACK = { optionsPanel: 'optBack', guide: 'guideBack', shopPanel: 'shopBack', pausePanel: 'resumeBtn', cinematic: 'cineSkip', bossCinematic: 'bossCineSkip', intro: 'introSkip',
+      progressPanel: 'progressBack', credits: 'creditsBack' };
     function padNav(action) {
       if (!activePanel) return false;
       keyMode = true;
@@ -143,6 +148,19 @@
       window.addEventListener('pointerdown', () => { keyMode = false; }, true);
       window.addEventListener('keydown', (e) => {
         keyMode = true;
+        // V60: en el título también ESPACIO empieza (es lo primero que se aprieta en un juego).
+        if (activePanel === 'title' && (e.key === ' ' || e.code === 'Space') && !e.repeat) {
+          const t = $('titleStart'); if (usable(t)) { e.preventDefault(); t.click(); }
+          return;
+        }
+        // V60 · ESC regresa como B en el mando: cierra opciones, guía, mejoras, logros y créditos, y salta las cinemáticas.
+        // La pausa sigue en input.js (ESC reanuda); en los resultados no hace nada; el prólogo maneja su propio ESC.
+        if (e.key === 'Escape' && activePanel && activePanel !== 'pausePanel' && BACK[activePanel]) {
+          if (e.repeat || (NS.ToxiPlayer && NS.ToxiPlayer.active)) return;
+          const b = $(BACK[activePanel]);
+          if (usable(b) && !b.closest('[hidden]')) { e.preventDefault(); e.stopPropagation(); b.click(); }
+          return;
+        }
         if (e.key !== 'Enter' || e.repeat || !activePanel) return;
         if (NS.ToxiPlayer && NS.ToxiPlayer.active) return; // el prólogo o el epílogo van encima: ENTER es suyo (siguiente línea)
         const panel = $(activePanel), a = document.activeElement;
@@ -186,10 +204,20 @@
     function sign(text) { const el = $('bubble'); $('bubbleText').textContent = text; el.hidden = false; el.classList.remove('out'); bubbleT = 4.2; }
     function itemCard(item, first, count, total) { enqueue(() => itemCardNow(item, first, count, total)); }
     function itemCardNow(item, first, count, total) {
+      const card = $('card'); if (card.classList) card.classList.remove('ach');
       $('cardTag').textContent = 'OBJETO RECUPERADO · ' + count + ' / ' + total + (first ? ' · ¡NUEVO!' : '');
       $('cardTitle').textContent = item.name;
       $('cardText').textContent = item.text;
       const el = $('card'); el.hidden = false; el.classList.remove('out'); cardT = 3.4;
+    }
+    /** V60 · Logro desbloqueado durante la partida: tarjeta dorada en la misma cola (nunca se encima con otra). */
+    function achievement(a) { if (a) enqueue(() => achievementNow(a)); }
+    function achievementNow(a) {
+      $('cardTag').textContent = '🏆 LOGRO DESBLOQUEADO';
+      $('cardTitle').textContent = a.icon + ' ' + a.name;
+      $('cardText').textContent = a.text;
+      const el = $('card'); if (el.classList) el.classList.add('ach');
+      el.hidden = false; if (el.classList) el.classList.remove('out'); cardT = 3.6;
     }
     function hurtFlash() { const el = $('flash'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
 
@@ -206,6 +234,7 @@
         if (bar) bar.style.width = (Math.max(0, 1 - bossCineT / BOSS_CINEMATIC_SECONDS) * 100) + '%';
         if (bossCineT <= 0) bossCinematicNext();
       }
+      if (activePanel === 'credits') tickCredits(dt);
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) { $('toast').style.opacity = '0'; toastPri = -1; } }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0.35) $('banner').classList.add('out'); if (bannerT <= 0) { $('banner').hidden = true; document.body.classList.remove('bannerOn'); placeToast(); } }
       if (bubbleT > 0) { bubbleT -= dt; if (bubbleT <= 0.3) $('bubble').classList.add('out'); if (bubbleT <= 0) $('bubble').hidden = true; }
@@ -294,8 +323,18 @@
     }
 
     /* ---------- Menú principal ---------- */
+    let menuSave = null, menuPreselected = false;
+    const cls = (el, c, on) => { if (el && el.classList) el.classList.toggle(c, !!on); };
     function paintMenu(G, opt) {
       const save = G.save, free = true; // V58.8.20: acceso completo; progreso real independiente.
+      const PR = NS.Progress;
+      menuSave = save;
+      // V60: al abrir el juego se elige el primer mundo de la historia que falta terminar; después manda la jugadora.
+      if (!menuPreselected && PR) {
+        menuPreselected = true;
+        const id = PR.nextStory(save), k = id ? MENU.findIndex((E) => E.M.id === id) : -1;
+        if (k >= 0) selMission = k;
+      }
       // Si la misión elegida quedó bloqueada, salta a la primera abierta.
       if (!(free || missionUnlocked(save, MENU[selMission].M.id) >= 1)) {
         const alt = MENU.findIndex((E) => free || missionUnlocked(save, E.M.id) >= 1);
@@ -315,9 +354,14 @@
           b.dataset.m = M.id;
           const short = missionName(M);
           // V58.6: tarjeta con el arte de su mundo, número, nombre y avance (paradas abiertas / total).
-          const meta = open ? (M.special ? 'PERSECUCIÓN · ' + M.levels.length + ' TRAMOS' : M.levels.length + (M.levels.length === 1 ? ' PARADA' : ' PARADAS')) : 'BLOQUEADA';
+          const done = !!(save.cleared && save.cleared[M.id] > 0);   // V60: misión terminada
+          const meta = open ? (done ? '✓ TERMINADA · ' : '') + (M.special ? 'PERSECUCIÓN · ' + M.levels.length + ' TRAMOS' : M.levels.length + (M.levels.length === 1 ? ' PARADA' : ' PARADAS')) : 'BLOQUEADA';
           const best = save.ranks && save.ranks[M.id];
-          b.innerHTML = '<span class="mNum">' + (open ? E.num : '🔒') + '</span><span class="mName">' + esc(short) + '</span><span class="mMeta">' + meta + '</span>' + (best ? '<span class="mRank r' + best + '" title="Mejor calificación">' + best + '</span>' : '');
+          // Avance del mundo: paradas alcanzadas (la última cuenta al terminar la misión).
+          const frac = done ? 1 : Math.max(0, Math.min(1, ((missionUnlocked(save, M.id) | 0) - 1) / Math.max(1, M.levels.length)));
+          if (done) b.className += ' done';
+          b.innerHTML = '<span class="mNum">' + (open ? E.num : '🔒') + '</span><span class="mName">' + esc(short) + '</span><span class="mMeta">' + meta + '</span>' + (best ? '<span class="mRank r' + best + '" title="Mejor calificación">' + best + '</span>' : '') +
+            '<i class="mProg" aria-hidden="true"><i style="width:' + Math.round(frac * 100) + '%"></i></i>';
           b.disabled = !open;
           b.setAttribute('aria-pressed', String(mi === selMission));
           b.setAttribute('aria-label', open ? (M.special ? 'Misión especial' : 'Misión ' + E.num.slice(1)) + ': ' + short + ', ' + meta.toLowerCase() : 'Misión bloqueada');
@@ -326,11 +370,15 @@
         });
       }
       const E = MENU[selMission], M = E.M;
-      $('menu').dataset.selection = M.id;
+      // V60: al cambiar de mundo, el arte de fondo entra con un fundido.
+      const menuEl = $('menu');
+      if (menuEl.dataset.selection !== M.id && menuEl.classList) { menuEl.classList.remove('swap'); void menuEl.offsetWidth; menuEl.classList.add('swap'); }
+      menuEl.dataset.selection = M.id;
       $('worldKicker').textContent = M.special ? 'MISIÓN ESPECIAL' : 'MUNDO ' + String(E.start + 1).padStart(2, '0') + ' / 05';
       $('worldTitle').textContent = worldNames[M.id] || missionName(M);
       $('worldDesc').textContent = worldDescriptions[M.id] || '';
       const unlocked = free ? M.levels.length : missionUnlocked(save, M.id);
+      const here = PR ? PR.resume(save, M.id) : 0;   // V60: parada desde la que se continúa
       const box = $('tramos');
       box.innerHTML = '';
       M.levels.forEach((def, i) => {
@@ -338,7 +386,7 @@
         const ch = def.storyIndex >= 0 ? ST.CHAPTERS[def.storyIndex] : null, title = (ch && ch.title) || def.label;
         const b = document.createElement('button');
         const medal = (save.contracts && save.contracts[def.id]) || {};
-        b.className = 'tramo' + (ok ? '' : ' locked') + (def.isNew ? ' new' : '') + (medal.main ? ' medal' : '') + (medal.bonus ? ' medal2' : '');
+        b.className = 'tramo' + (ok ? '' : ' locked') + (def.isNew ? ' new' : '') + (medal.main ? ' medal' : '') + (medal.bonus ? ' medal2' : '') + (here > 0 && i === here ? ' here' : '');
         b.textContent = ok ? String(i + 1) : '·';
         b.title = ok ? title + (def.isNew ? ' (NUEVO)' : '') + (medal.main ? ' · misión cumplida' : '') + (medal.bonus ? ' · opcional cumplido' : '') : 'Bloqueado: llega a la parada de este tramo';
         b.setAttribute('aria-label', ok ? 'Empezar en la parada ' + (i + 1) + ': ' + title : 'Parada ' + (i + 1) + ' bloqueada');
@@ -358,7 +406,13 @@
       if (save.bestScore) rec.push('Récord ' + save.bestScore + ' pts');
       if (save.wins) rec.push(save.wins + (save.wins === 1 ? ' llegada' : ' llegadas'));
       rec.push('Banco ' + ((save.bank | 0)) + ' ◆');
+      if (PR && !PR.nextStory(save)) rec.unshift('HISTORIA COMPLETA ✓');
       if ($('records')) $('records').textContent = rec.join(' · ') || 'Sin récords todavía.';
+      if (PR && $('menuPct')) {
+        const pct = PR.completion(save).pct;
+        $('menuPct').textContent = pct + ' %';
+        if ($('menuPctBar')) $('menuPctBar').style.width = pct + '%';
+      }
       paintStart();
       const nNew = MENU.reduce((n, E) => n + E.M.levels.filter((d) => d.isNew).length, 0);
       if ($('levelsCount')) $('levelsCount').textContent = String(TOTAL_LEVELS);
@@ -373,8 +427,15 @@
     /** V58.6: el botón principal dice qué misión empieza (solo cuando el juego ya cargó). */
     function paintStart() {
       const b = $('start');
-      if (b && playable) b.textContent = '▶  JUGAR DESDE EL INICIO';
+      if (!b || !playable) return;
+      const at = startStop(), M = MENU[selMission].M;
+      // V60 · CONTINUAR: el mundo sigue desde la parada más lejana alcanzada; empezar de cero es el botón «1».
+      b.textContent = at > 0 ? '▶  CONTINUAR · ' + (M.special ? 'TRAMO ' : 'PARADA ') + (at + 1) : '▶  JUGAR DESDE EL INICIO';
     }
+    /** Parada con la que empieza el botón principal (y «▶ JUGAR» de la guía). */
+    function startStop() { const PR = NS.Progress; return PR && menuSave ? PR.resume(menuSave, MENU[selMission].M.id) : 0; }
+    function playSelected() { cb.start(MENU[selMission].start, startStop()); }
+    function menuNotice(text) { const el = $('menuNotice'); if (!el) return; el.textContent = text || ''; el.hidden = !text; }
     const OPT_LABEL = {
       musicVol: (v) => (v ? v + '%' : 'NO'), sfxVol: (v) => (v ? v + '%' : 'NO'),
       vib: (v) => (v ? 'SÍ' : 'NO'), shake: (v) => ({ normal: 'NORMAL', suave: 'SUAVE', no: 'NO' }[v]),
@@ -553,6 +614,7 @@
       $('resultItems').innerHTML = s.totalItems > 0 ? itemsList(s.items) : '';
       $('retry').textContent = G.checkpoint?.schoolFinal ? 'REINTENTAR DESDE CONSERJERÍA' : G.checkpoint?.abyss ? 'REINTENTAR DESDE LA BALIZA ' + (G.checkpoint.index + 1) : 'REINTENTAR DESDE LA PARADA ' + tr;
       if ($('postCredits')) $('postCredits').hidden = true;
+      if ($('rollCredits')) $('rollCredits').hidden = true;   // V60: los créditos solo tras la última misión
       $('retry').dataset.mode = 'retry';
       show('result');
     }
@@ -579,14 +641,25 @@
       const cs = s.contracts, contractLine = cs && cs.total ? '<br><b>MISIONES CUMPLIDAS: ' + cs.main + ' / ' + cs.total + ' · OPCIONALES: ' + cs.bonus + ' / ' + cs.total + '</b>' : '';
       const rankLine = e.rank ? '<br><span class="rankBadge r' + e.rank + '">' + e.rank + '</span> <b>CALIFICACIÓN ' + e.rank + '</b>' + (e.rankNew ? ' · ¡NUEVO RÉCORD!' : e.fullRun ? '' : ' <small>(solo cuenta desde la parada 1)</small>') : '';
       const bankLine = e.bank != null ? '<br><small>+' + (e.banked | 0) + ' cristales al banco · total ' + e.bank + ' ◆ (gástalos en 🛒 MEJORAS)</small>' : '';
-      $('resultText').innerHTML += (e.mission===0?'<br><b>INTERIORES EXPLORADOS: '+s.schoolRooms+'/'+s.schoolTotalRooms+' · OBJETOS: '+s.items.length+'/'+s.totalItems+'</b>':'')+keysLine+contractLine+rankLine+bankLine;
+      $('resultText').innerHTML += (e.mission===0?'<br><b>INTERIORES EXPLORADOS: '+s.schoolRooms+'/'+s.schoolTotalRooms+' · OBJETOS: '+s.items.length+'/'+s.totalItems+'</b>':'')+keysLine+contractLine+rankLine+bankLine+achLine(e.achievements);
       $('resultItems').innerHTML = s.totalItems > 0 ? itemsList(s.items) : '';
       $('retry').textContent = 'JUGAR OTRA VEZ';
       $('retry').dataset.mode = 'again';
       let pc = $('postCredits');
       if (!pc) { pc = document.createElement('button'); pc.id = 'postCredits'; pc.className = 'primary'; pc.textContent = '▶ ESCENA POST-CRÉDITOS'; $('retry').before(pc); pc.onclick = () => { cb.click(); cb.epilogue && cb.epilogue(); }; }
       pc.hidden = !e.postCredits;
+      // V60: al terminar la última misión, primero los créditos (al final ofrecen la escena post-créditos).
+      let rc = $('rollCredits');
+      if (!rc) { rc = document.createElement('button'); rc.id = 'rollCredits'; rc.className = 'primary'; rc.textContent = '▶ CRÉDITOS'; $('retry').before(rc); }
+      rc.onclick = () => { cb.click(); showCredits({ from: 'result', postCredits: !!e.postCredits }); };
+      rc.hidden = !e.lastMission;
+      if (e.lastMission) pc.hidden = true;
       show('result');
+    }
+    /** V60: logros que se desbloquearon con este resultado. */
+    function achLine(list) {
+      if (!list || !list.length) return '';
+      return '<br><span class="achLine">🏆 ' + (list.length === 1 ? 'LOGRO NUEVO' : list.length + ' LOGROS NUEVOS') + ': ' + list.map((a) => esc(a.icon + ' ' + a.name)).join(' · ') + '</span>';
     }
 
     /** V58.9 · Resultado de LA CALZADA (perder: reintentar desde el tramo; ganar: continuar al submarino). */
@@ -605,6 +678,7 @@
         $('resultStars').innerHTML = '<span class="on">★</span>'.repeat(e.stars || 1) + '<span>★</span>'.repeat(3 - (e.stars || 1));
         $('retry').textContent = 'JUGAR OTRA VEZ'; $('retry').dataset.mode = 'again'; $('retry').dataset.mission = 'calzada';
         if (e.best && e.best.lastRank) $('resultText').innerHTML += '<br><span class="rankBadge r' + e.best.lastRank + '">' + e.best.lastRank + '</span> <b>CALIFICACIÓN ' + e.best.lastRank + '</b>';
+        $('resultText').innerHTML += achLine(e.achievements);
       } else {
         nextButton.hidden = true;
         $('retry').classList.remove('secondary');
@@ -617,7 +691,110 @@
       }
       $('resultItems').innerHTML = '';
       if ($('postCredits')) $('postCredits').hidden = true;
+      if ($('rollCredits')) $('rollCredits').hidden = true;
       show('result');
+    }
+
+    /* ---------- V60 · Progreso: porcentaje, estadísticas y logros ---------- */
+    const fmtPlayed = (t) => { const m = Math.floor((t || 0) / 60), h = Math.floor(m / 60); return h ? h + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m ? m + ' min' : 'menos de 1 min'; };
+    function showProgress() {
+      const PR = NS.Progress, save = cb.getSave && cb.getSave();
+      if (!PR || !save) return;
+      PR.ensure(save);
+      const c = PR.completion(save), st = save.stats, ch = save.chase || {};
+      $('progPct').textContent = c.pct + ' %';
+      $('progPctBar').style.width = c.pct + '%';
+      $('progParts').innerHTML = c.parts.map((q) => '<li class="' + (q.have >= q.of ? 'full' : '') + '"><b>' + q.have + ' / ' + q.of + '</b><span>' + esc(q.label) + '</span></li>').join('');
+      const rows = [['TIEMPO JUGADO', fmtPlayed(st.time)], ['ENEMIGOS', st.kills], ['JEFES', st.bosses], ['CRISTALES AL BANCO', st.gems + ' ◆'],
+        ['AYUDAS DE LAS GATAS', st.cats], ['DERRIBOS', st.takedowns], ['CAÍDAS', st.deaths], ['LLEGADAS', (save.wins | 0) + (ch.wins | 0)],
+        ['RÉCORD', (save.bestScore | 0) + ' pts'], ['MEJOR TIEMPO', save.bestTime ? fmtTime(save.bestTime) : '—']];
+      const ranks = PR.ORDER.map((id) => { const r = save.ranks && save.ranks[id]; return '<span class="progRank" title="' + esc(worldNames[id]) + '"><span class="rankBadge' + (r ? ' r' + r : '') + '">' + (r || '–') + '</span>' + esc(worldNames[id].replace(/^(LA|EL|LAS|LOS) /, '')) + '</span>'; }).join('');
+      $('progStats').innerHTML = rows.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(String(v)) + '</dd></div>').join('') +
+        '<div class="progRanks"><dt>MEJOR CALIFICACIÓN DE CADA MUNDO</dt><dd>' + ranks + '</dd></div>';
+      const got = PR.ACHIEVEMENTS.filter((a) => save.ach[a.id]).length;
+      $('progAchCount').textContent = got + ' / ' + PR.ACHIEVEMENTS.length;
+      $('achGrid').innerHTML = PR.ACHIEVEMENTS.map((a) => {
+        const on = !!save.ach[a.id], q = PR.progressOf(save, a);
+        const bar = !on && q.of ? '<i class="achBar"><i style="width:' + Math.round((100 * q.have) / q.of) + '%"></i></i><em>' + q.have + ' / ' + q.of + '</em>' : '';
+        return '<li class="ach' + (on ? ' on' : '') + '"><span class="achIcon" aria-hidden="true">' + a.icon + '</span><span class="achInfo"><b>' + esc(a.name) + '</b><small>' + esc(a.text) + '</small>' + bar + '</span>' +
+          '<span class="achState">' + (on ? '✓' : '') + '</span></li>';
+      }).join('');
+      show('progressPanel');
+    }
+
+    /* ---------- V60 · Créditos (rodillo que sube solo; SALTAR en todo momento) ---------- */
+    let creditsFrom = 'menu', creditsY = 0, creditsEnd = 0, creditsDone = false, creditsPost = false;
+    const reducedMotion = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const CREDIT_BOSSES = [
+      ['LA ESCUELA', 'PERRO FURIOSO · CHILE DE LA SECUNDARIA · EL MAESTRO ENOJÓN'],
+      ['GUADALAJARA', 'EL DUEÑO DEL PERRO · MURCIÉLAGO CAPITÁN · CHILE DEL TENDEDERO · PALOMA JEFA · PERRO BRAVO DE ZAPOPAN · RATA DE LAS ARCADAS · RATA DEL TÚNEL · PERRO DEL MERCADO · GUARDIÁN DEL PARQUE · MURCIÉLAGO DEL CALLEJÓN · PALOMA DEL ANDÉN · GUARDIÁN DE LAS JACARANDAS'],
+      ['LA CALZADA', 'EL MAESTRO ENOJÓN EN SU MOTO ROJA · LA SEÑORA DE LA CUCHARA · EL TRÁILER BLINDADO DE LOS ZOPILOTES'],
+      ['EL SUBMARINO', 'POSEIDÓN, REY DEL MAR · PULPO REY DEL ABISMO (SECRETO)'],
+      ['EL ESPACIO', 'EMPERADOR MARCIANO · MARCIANO COMANDANTE (SECRETO)']
+    ];
+    function creditsHTML() {
+      const sec = (title, lines) => '<section><h3>' + esc(title) + '</h3>' + lines.map((l) => '<p>' + esc(l) + '</p>').join('') + '</section>';
+      // Personas: solo las que el autor haya escrito en CONFIG.credits (vacío a propósito: no se inventan nombres).
+      const people = (C.credits || []).map((r) => ({ role: r && r.role, names: ((r && r.names) || []).map((n) => String(n).trim()).filter(Boolean) })).filter((r) => r.role && r.names.length);
+      const worlds = MENU.map((E) => worldNames[E.M.id] + ' · ' + E.M.levels.length + (E.M.special ? ' TRAMOS' : E.M.levels.length === 1 ? ' PARADA' : ' PARADAS'));
+      return '<div class="crLogo"><span>¡SE ME FUE</span> <span>EL CAMIÓN!</span></div><p class="crSub">LA AVENTURA DE SOFÍA, LUNA Y MORITA</p>' +
+        people.map((r) => sec(r.role, r.names)).join('') +
+        sec('PROTAGONISTAS', ['SOFÍA', 'LUNA Y MORITA, SUS GATITAS']) +
+        sec('LA TOXIFAMILIA', ['DOÑA TÓXICA', 'PAPITO ESTOKER']) +
+        '<section><h3>JEFES</h3>' + CREDIT_BOSSES.map(([w, b]) => '<p><b>' + esc(w) + '</b><br>' + esc(b) + '</p>').join('') + '</section>' +
+        sec('LOS MUNDOS', worlds) +
+        sec('MÚSICA DEL MUNDO MARINO', ['«CHINOS DE SEDA», APORTADA POR EL AUTOR']) +
+        sec('ARTE APORTADO POR EL AUTOR', ['LA SOFÍA CÚBICA DE LAS CASCADAS', 'SOFÍA EN LA MOTO AZUL', 'LAS 30 POSES DE DOÑA TÓXICA', 'EL GUION DE LA TOXIFAMILIA · ARCHIVO 01']) +
+        '<div class="crEnd">GRACIAS POR JUGAR</div>';
+    }
+    function showCredits(o = {}) {
+      creditsFrom = o.from || 'menu'; creditsPost = !!o.postCredits; creditsDone = false; creditsY = 0;
+      $('creditsRoll').innerHTML = creditsHTML();
+      $('creditsNext').hidden = true; $('creditsBack').textContent = 'SALTAR';
+      show('credits');
+      const vp = $('creditsViewport'), roll = $('creditsRoll');
+      if (reducedMotion()) { roll.style.transform = 'none'; finishCredits(); return; }
+      creditsEnd = roll.scrollHeight + vp.clientHeight;
+      roll.style.transform = 'translate3d(0,' + vp.clientHeight + 'px,0)';
+    }
+    /** Hasta dónde sube el rodillo: se detiene con «GRACIAS POR JUGAR» al centro (se recalcula si cambia el tamaño). */
+    function creditsStop(h) {
+      const end = $('creditsRoll').querySelector('.crEnd');
+      return end ? h / 2 + end.offsetTop + end.offsetHeight / 2 : creditsEnd;
+    }
+    function tickCredits(dt) {
+      if (creditsDone) return;
+      const vp = $('creditsViewport'), h = vp.clientHeight || 400, stop = creditsStop(h);
+      creditsY = Math.min(stop, creditsY + dt * Math.max(36, h / 11));
+      $('creditsRoll').style.transform = 'translate3d(0,' + Math.round(h - creditsY) + 'px,0)';
+      if (creditsY >= stop) finishCredits();
+    }
+    /** SALTAR: si después viene la escena post-créditos, salta al final del rodillo (no la pierde); si no, sale. */
+    function skipCredits() {
+      if (creditsDone || !creditsPost) { leaveCredits(); return; }
+      const vp = $('creditsViewport'), h = vp.clientHeight || 400;
+      creditsY = creditsStop(h);
+      if (!reducedMotion()) $('creditsRoll').style.transform = 'translate3d(0,' + Math.round(h - creditsY) + 'px,0)';
+      finishCredits();
+    }
+    function finishCredits() {
+      creditsDone = true;
+      $('creditsBack').textContent = creditsFrom === 'progress' ? 'VOLVER A PROGRESO' : 'VOLVER AL MENÚ';
+      $('creditsNext').hidden = !creditsPost;
+      if (keyMode) focusPrimary('credits');
+    }
+    function leaveCredits() {
+      if (creditsFrom === 'progress') showProgress();
+      else cb.menu();
+    }
+
+    /* ---------- V60 · Pantalla de título ---------- */
+    function titleProgress(frac) { const bar = $('titleBar'); if (bar) bar.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%'; }
+    function titleReady() {
+      const b = $('titleStart'); if (!b) return;
+      b.disabled = false; b.textContent = '▶  TOCA PARA EMPEZAR';
+      const t = $('title'); if (t && t.classList) t.classList.add('ready');
+      if (activePanel === 'title' && keyMode) focusPrimary('title');
     }
 
     function setLoading(text, ready) {
@@ -629,12 +806,21 @@
 
     /* ---------- Cableado de botones ---------- */
     function bind() {
-      $('start').onclick = () => cb.start(MENU[selMission].start, 0);
+      $('start').onclick = () => playSelected();
+      if ($('titleVersion')) $('titleVersion').textContent = 'V' + C.version;
+      // V60 · logros, créditos y título.
+      if ($('btnProgress')) $('btnProgress').onclick = () => { cb.click(); showProgress(); };
+      if ($('progressBack')) $('progressBack').onclick = () => { cb.click(); cb.menu(); };
+      if ($('btnCredits')) $('btnCredits').onclick = () => { cb.click(); showCredits({ from: 'progress' }); };
+      if ($('creditsBack')) $('creditsBack').onclick = () => { cb.click(); skipCredits(); };
+      if ($('creditsNext')) $('creditsNext').onclick = () => { cb.click(); cb.epilogue && cb.epilogue(); };
+      if ($('titleStart')) $('titleStart').onclick = (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); if (cb.titleStart) cb.titleStart(); };
+      if ($('title')) $('title').onclick = () => { const b = $('titleStart'); if (b && !b.disabled && cb.titleStart) cb.titleStart(); };
       // V58: VER CINEMÁTICA reproduce el prólogo ARCHIVO 01 (si no está disponible, la cinemática anterior).
       $('btnStory').onclick = () => { cb.click(); if (!(cb.story && cb.story())) showCinematic(null); };
       $('btnHowto').onclick = () => { cb.click(); show('guide'); };
       $('guideBack').onclick = () => { cb.click(); cb.menu(); };
-      $('guidePlay').onclick = () => { cb.click(); cb.start(MENU[selMission].start, 0); };
+      $('guidePlay').onclick = () => { cb.click(); playSelected(); };
       $('cineNext').onclick = () => { cb.click(); cinematicNext(); };
       $('cineSkip').onclick = () => { cb.click(); cinematicFinish(); };
       $('bossCineNext').onclick = () => { cb.click(); bossCinematicNext(); };
@@ -716,7 +902,7 @@
       }, true);
     })();
 
-    return { show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showShop, setLoading, setPlaying, fmtTime, paintPause, padNav, usingPad };
+    return { achievement, menuNotice, showProgress, showCredits, titleProgress, titleReady, show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showShop, setLoading, setPlaying, fmtTime, paintPause, padNav, usingPad };
   }
 
   NS.UI = { createUI };

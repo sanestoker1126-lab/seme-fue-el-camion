@@ -204,13 +204,13 @@
       S.section = start; S.checkpoint = start; S.boss = null; S.finale = null; S.mb = null; S.shift = 0;
       S.timeScale = 1; S.slowT = 0; S.shakeT = 0; S.flashT = 0;
       S.cats = { cd: 0, t: 0, target: null };
-      S.stats = Object.assign({ score: 0, takedowns: 0, nearMiss: 0, jumps: 0, gems: 0, startSection: start, t: 0 }, o.carry || {});
+      S.stats = Object.assign({ score: 0, takedowns: 0, nearMiss: 0, jumps: 0, gems: 0, hits: 0, startSection: start, t: 0 }, o.carry || {});
       S.cam.x = S.P.x - 160;
       S.t = 0; S.state = 'playing'; S.events.length = 0;
       emit('chapter', { index: start, section: SECTIONS[start], total: SECTIONS.length });
       return S;
     }
-    function retry() { newRun({ section: S.checkpoint, carry: { score: Math.round(S.stats.score * 0.5) } }); S.deaths++; }
+    function retry() { newRun({ section: S.checkpoint, carry: { score: Math.round(S.stats.score * 0.5), hits: S.stats.hits | 0 } }); S.deaths++; }
 
     /* ---------- Utilidades de colisión ---------- */
     const laneOverlap = (a, b, tol = 0.55) => Math.abs(a - b) < tol;
@@ -219,6 +219,7 @@
       const P = S.P;
       if (P.invT > 0 || S.state !== 'playing') return false;
       P.hp -= 1; P.invT = TUNE.invuln; P.hurtT = 0.45; S.shakeT = 0.4; S.flashT = 0.18;
+      S.stats.hits = (S.stats.hits | 0) + 1;   // V60: golpes recibidos (hazaña «sin un rasguño»)
       P.v = Math.max(TUNE.vMin, P.v * 0.72);
       if (push) { P.ly = clamp(P.ly + push * 0.35, 0, LANES - 1); }
       emit('hurt', { reason, hp: P.hp });
@@ -883,7 +884,7 @@
       }
     }
     function stars() { return 1 + (S.deaths === 0 && S.stats.startSection === 0 ? 1 : 0) + (S.stats.takedowns >= 6 ? 1 : 0); }
-    function summary() { return Object.assign({}, S.stats, { hp: S.P.hp, maxHp: S.P.maxHp, deaths: S.deaths, section: S.section, practice: S.practice }); }
+    function summary() { return Object.assign({}, S.stats, { hp: S.P.hp, maxHp: S.P.maxHp, deaths: S.deaths, section: S.section, practice: S.practice, difficulty: S.difficulty }); }
     function drainEvents() { const e = S.events.slice(); S.events.length = 0; return e; }
 
     /** Posición en el trazado original (para la barra de progreso): el duelo del maestro no avanza la ruta. */
@@ -916,6 +917,12 @@
         const g = UP.rank({ contracts: { total: 1, main: 1, bonus: (stats.takedowns | 0) >= 6 ? 1 : 0 }, lives: stats.hp, maxLives: stats.maxHp, deaths: stats.deaths });
         save.chase.lastRank = g.rank; UP.recordRank(save, 'calzada', g.rank);
       }
+    }
+    // V60: misión terminada, hazañas y cristales que pasaron por el banco (js/core/progress.js).
+    const PR = NS.Progress;
+    if (PR && stats) {
+      PR.win(save, 'calzada', { fullRun: stats.startSection === 0, hits: stats.hits | 0, deaths: stats.deaths | 0, difficulty: stats.difficulty });
+      PR.add(save, 'gems', stats.gems | 0);
     }
     return save;
   }

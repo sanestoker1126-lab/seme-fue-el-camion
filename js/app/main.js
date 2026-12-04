@@ -8,6 +8,8 @@
   const DT = C.phys.dt || 1 / 60, MAX_STEPS = 5;
   const params = new URLSearchParams(location.search);
   const QA = params.has('qa'), MANUAL = QA && params.get('manual') === '1';
+  // V60: la pantalla de título se salta en las pruebas automáticas (?qa=1) salvo que se pida con title=1.
+  const SHOW_TITLE = !QA || params.get('title') === '1';
 
   /* ---------- Almacenamiento (opcional: algunos visores lo bloquean) ---------- */
   const store = {
@@ -132,12 +134,27 @@
     buy: (id) => {
       audio.ensure();
       const r = NS.Upgrades ? NS.Upgrades.buy(G.save, id) : { ok: false };
-      if (r.ok) { store.set(SAVE_KEY, JSON.stringify(G.save)); audio.sfx('item'); } else audio.sfx('alert');
+      // V60: comprar también puede desbloquear logros (primera mejora, todo al máximo); se anuncian en la tienda.
+      if (r.ok) { r.achievements = NS.Progress ? NS.Progress.check(G.save) : []; store.set(SAVE_KEY, JSON.stringify(G.save)); audio.sfx(r.achievements.length ? 'key' : 'item'); } else audio.sfx('alert');
       ui.paintMenu(G, opt);
       return r;
     },
-    click: () => { audio.ensure(); audio.sfx('ui'); }
+    click: () => { audio.ensure(); audio.sfx('ui'); },
+    titleStart: () => leaveTitle()
   });
+  /* V60 · Título → menú: el toque desbloquea el audio del navegador y arranca la música del menú. */
+  let titleOn = false;
+  function leaveTitle() {
+    if (!titleOn) return;
+    titleOn = false;
+    audio.ensure(); audio.sfx('ui');
+    menuMusic();
+    ui.show('menu');
+    document.body.classList.add('menuEnter');
+    root.setTimeout(() => document.body.classList.remove('menuEnter'), 1100);
+  }
+  /** Música del menú (la misma canción de fondo, sin ambiente de calle). Llamarla otra vez no la reinicia. */
+  function menuMusic() { audio.setTramo(0, false, 'menu'); if (opt.music) audio.start(); }
 
   /* V58.8.24 · MISIÓN ESPECIAL · LA CALZADA: persecución en la moto de Doña Tóxica (js/core/chase.js + js/app/chase_render.js).
      Mientras está activa, el bucle simula y dibuja la persecución en lugar del mundo de plataformas. */
@@ -187,7 +204,11 @@
   function retryChase() { if (!chase) return; chase.retry(); ui.show(null); if (opt.music) audio.start(); audio.sfx('motor'); handleChaseEvents(chase.drainEvents()); }
   function saveNow() { if (!(chase && chase.practice)) store.set(SAVE_KEY, JSON.stringify(G.save)); }
   function handleChaseEvents(list) {
+    // V60: la Calzada (fuera de práctica) también cuenta derribos, jefes, ayudas de las gatas y caídas.
+    const PRG = NS.Progress, counts = !!(PRG && chase && !chase.practice);
+    let check = false;
     for (const e of list) {
+      if (counts) { PRG.chaseEvent(G.save, e); if (e.type === 'takedown' || e.type === 'bossDefeated' || e.type === 'cats') check = true; }
       switch (e.type) {
         case 'message': ui.toast(e.text, e.priority, 2); break;
         case 'chapter': ui.chapter(e.index, { title: e.section.title, line: e.section.line, driver: e.index === 4 ? 'Al fondo, la barranca. Del otro lado sigue el camino a Puente Grande.' : 'Sirenas a lo lejos. ¡No te detengas!' }, e.total, true); if (chase.t > 0.5) audio.sfx('chapter'); break;
@@ -210,14 +231,19 @@
           break;
         case 'victory': {
           audio.sfx('win'); audio.sfx('luna'); audio.sfx('morita');
-          if (!chase.practice) { NS.Chase.applyVictory(G.save, e.stats); saveNow(); }
-          const show = () => ui.showChaseResult({ won: true, stats: e.stats, stars: e.stars, best: G.save.chase });
+          let achievements = [];
+          if (!chase.practice) { NS.Chase.applyVictory(G.save, e.stats); if (PRG) achievements = PRG.check(G.save); saveNow(); }
+          const show = () => ui.showChaseResult({ won: true, stats: e.stats, stars: e.stars, best: G.save.chase, achievements });
           if (opt.cinematics && NS.ToxiPlayer && NS.ToxiPlayer.play({ set: 'calzada_fin', finishLabel: 'CONTINUAR', onDone: show })) break;
           show();
           break;
         }
         default: break;
       }
+    }
+    if (check && chase && chase.state === 'playing') {
+      const got = PRG.check(G.save);
+      if (got.length) { for (const a of got) ui.achievement(a); audio.sfx('key'); saveNow(); }
     }
   }
 
@@ -273,6 +299,7 @@
     for (let i = 0; i < 40; i++) { try { root.localStorage.removeItem('camion-boss-cinematic-v38-scene-' + i); } catch (_) { /* nada */ } }
     bossCinematicSeen.clear();
     G.save = NS.Game.defaultSave();
+    if (NS.Progress) NS.Progress.ensure(G.save);
     store.set(SAVE_KEY, JSON.stringify(G.save));
     ui.paintMenu(G, opt);
     refreshCineMenu();
@@ -341,10 +368,16 @@
     handleEvents(G.drainEvents());
   }
   function toMenu() {
-    audio.stop(); input.releaseAll(); ui.clearOverlays();
+    // V60: volver de un panel del menú (guía, logros…) no corta la música; volver de una partida sí la cambia.
+    const fromPlay = !!chase || G.state !== 'menu';
+    if (fromPlay) audio.stop();
+    input.releaseAll(); ui.clearOverlays();
+    // V60: guarda los contadores de la partida (tiempo jugado, enemigos…); en práctica G.save no cambió.
+    if (G.run && !G.run.practice) store.set(SAVE_KEY, JSON.stringify(G.save));
     exitChase();
     if (G.world) { G.state = 'menu'; }
     ui.paintMenu(G, opt); ui.show('menu');
+    if (!titleOn) menuMusic();
   }
   const sceneTheme = (i) => { const sc = G.world && G.world.scenes[i]; return sc ? (sc.bg === 'metro' ? 'metro' : sc.theme) : 'guadalajara'; };
   // V58.8.43: la pausa muestra la misión del tramo actual (o el tramo de la Calzada).
@@ -385,6 +418,7 @@
           audio.bossCue(e.foe.kind, 'windup', e.foe.scene);
           break;
         case 'bossHit':
+          impact(HIT_STOP.boss);
           e.foe.bossHitStart = animT;
           G.shakeT = Math.max(G.shakeT || 0, 0.18);
           audio.bossCue(e.foe.kind, 'hit', e.foe.scene);
@@ -415,11 +449,12 @@
         case 'power': audio.sfx('power'); break;
         case 'key': audio.sfx('key'); break;
         case 'item': audio.sfx('item'); ui.itemCard(e.item, e.first, e.count, e.total); break;
+        case 'achievement': audio.sfx('key'); ui.achievement(e.a); break;   // V60
         case 'gateOpen': audio.sfx('gate'); break;
         case 'doorEnter': audio.sfx('door'); break;
         case 'secretFound': audio.sfx('item'); audio.vibrate && audio.vibrate([30, 40, 30]); break;   // V58.7
         case 'secretNear': audio.sfx('drip'); break;   // V58.7: un goteo apenas audible junto a la grieta
-        case 'doorSwap': audio.setTramo(G.tramo, !!e.room, sceneTheme(G.tramo)); break;
+        case 'doorSwap': if (interp) interp.reset(); audio.setTramo(G.tramo, !!e.room, sceneTheme(G.tramo)); break;
         case 'checkpoint': audio.sfx('checkpoint'); audio.sfx(((e.cp?.scene ?? G.tramo) % 2) ? 'morita' : 'luna'); break;
         case 'companionWarning':
           audio.sfx(e.cat === 'morita' ? 'moritaAlert' : 'lunaAlert');
@@ -475,6 +510,7 @@
           }
           break;
         case 'foeKilled':
+          impact(e.foe?.isBoss ? HIT_STOP.bossDown : HIT_STOP.foe);   // V60
           if (e.foe?.isBoss) {
             e.foe.bossDefeatStart = animT;
             G.shakeT = Math.max(G.shakeT || 0, 0.22);
@@ -494,7 +530,8 @@
           if (G.mission < 2) audio.sfx('honk');
           break;
         }
-        case 'rescued': ui.toast('VUELVES A LA ÚLTIMA PARADA', 2); break;
+        case 'rescued': if (interp) interp.reset(); ui.toast('VUELVES A LA ÚLTIMA PARADA', 2); break;
+        case 'runStart': if (interp) interp.reset(); break;
         default: break;
       }
     }
@@ -544,6 +581,14 @@
 
   /* ---------- Bucle ---------- */
   let acc = 0, last = performance.now(), animT = 0, errors = 0, hudT = 0, qAcc = 0, qN = 0, quality = 1;
+  // V60 · Interpolación del dibujo (js/core/interp.js). Estados en los que cada paso avanza el reloj del mundo.
+  const interp = NS.Interp ? NS.Interp.createInterp() : null;
+  // V60 · Pausa de impacto: al vencer a un enemigo o golpear a un jefe el mundo se congela unas centésimas (el golpe
+  // «pesa»). Solo frena el reloj del bucle: la simulación da los mismos pasos, nada más un poco después.
+  let hitStop = 0;
+  const HIT_STOP = { foe: 0.045, boss: 0.08, bossDown: 0.16 };
+  const impact = (s) => { if (opt.shake !== 'no' && !MANUAL) hitStop = Math.max(hitStop, s); };
+  const LIVE_STATES = new Set(['playing', 'transition', 'dying', 'victory']);
   function frame(now) {
     const frameElapsed = Math.max(0, (now - last) / 1000);
     const real = Math.min(0.1, frameElapsed);
@@ -561,9 +606,15 @@
       if (chase) {
         if (!MANUAL) {
           acc += real;
-          let n = 0;
-          while (acc >= DT && n < MAX_STEPS) { chase.step(DT, input.snapshot()); acc -= DT; n++; }
-          if (n === MAX_STEPS) acc = 0;
+          // V60: antes del último paso del cuadro se guarda dónde estaba cada cosa, para dibujar en el punto intermedio.
+          const steps = Math.min(MAX_STEPS, Math.floor(acc / DT));
+          for (let i = 0; i < steps; i++) {
+            if (interp && i === steps - 1) interp.captureChase(chase);
+            // V60: tiempo jugado (fuera de práctica) mientras se maneja.
+            if (chase.state === 'playing' && !chase.practice && NS.Progress) NS.Progress.add(G.save, 'time', DT);
+            chase.step(DT, input.snapshot()); acc -= DT;
+          }
+          if (steps === MAX_STEPS) acc = 0;
         }
         animT += real;
         handleChaseEvents(chase.drainEvents());
@@ -574,7 +625,8 @@
         }
         ui.tick(real);
         tickFps(real);
-        CR.draw(chase, animT);
+        const lerpOn = !!(interp && !MANUAL && chase && interp.applyChase(chase, acc / DT));
+        try { CR.draw(chase, animT); } finally { if (lerpOn) interp.restore(); }
         // V58.8.30: la Calzada también adapta la resolución y recorta sus efectos en equipos lentos (antes salía antes
         // de llegar al ajuste de abajo y nunca se adaptaba).
         if (!MANUAL && chase.state === 'playing') adaptQuality(frameElapsed, now);
@@ -582,10 +634,14 @@
         return;
       }
       if (!MANUAL) {
-        acc += real;
-        let n = 0;
-        while (acc >= DT && n < MAX_STEPS) { G.step(DT, input.snapshot()); acc -= DT; n++; }
-        if (n === MAX_STEPS) acc = 0;
+        if (hitStop > 0 && G.state === 'playing') hitStop = Math.max(0, hitStop - real);
+        else { hitStop = 0; acc += real; }
+        const steps = Math.min(MAX_STEPS, Math.floor(acc / DT));
+        for (let i = 0; i < steps; i++) {
+          if (interp && i === steps - 1) interp.captureGame(G);
+          G.step(DT, input.snapshot()); acc -= DT;
+        }
+        if (steps === MAX_STEPS) acc = 0;
       }
       animT = G.world ? G.world.t : animT + real;
       handleEvents(G.drainEvents());
@@ -593,8 +649,13 @@
       tickFps(real);
       hudT -= real;
       if (hudT <= 0) { ui.hud(G); hudT = 0.1; }
-      if (G.state !== 'menu' || now - lastMenuPaint >= 90) {
-        R.draw(G, animT); lastMenuPaint = now;
+      if (G.state !== 'menu' || (!titleOn && now - lastMenuPaint >= 90)) {
+        // V60: posiciones y reloj de animación en el punto intermedio entre los dos últimos pasos (ver js/core/interp.js).
+        // El reloj solo se corre hacia atrás si la simulación avanzó (en pausa o en un panel se dibuja tal cual).
+        const a = Math.min(1, acc / DT), live = LIVE_STATES.has(G.state);
+        const lerpOn = !!(interp && !MANUAL && live && interp.applyGame(G, a));
+        try { R.draw(G, lerpOn ? animT - (1 - a) * DT : animT); } finally { if (lerpOn) interp.restore(); }
+        lastMenuPaint = now;
       }
     } catch (err) {
       errors++;
@@ -648,15 +709,32 @@
     // Fondo del menú: la azotea del tramo 1, congelada.
     G.newRun({ mission: 0, practice: true, startTramo: 0, difficulty: opt.difficulty });
     G.state = 'menu'; G.drainEvents();
-    ui.paintMenu(G, opt); ui.show('menu');
+    // V60: una partida de antes reconoce de una vez los logros que ya había cumplido (un solo aviso en el menú).
+    const already = NS.Progress ? NS.Progress.check(G.save) : [];
+    if (already.length) { store.set(SAVE_KEY, JSON.stringify(G.save)); ui.menuNotice('🏆 ' + (already.length === 1 ? '1 LOGRO DESBLOQUEADO' : already.length + ' LOGROS DESBLOQUEADOS') + ' CON TU PROGRESO'); }
+    ui.paintMenu(G, opt);
+    titleOn = SHOW_TITLE;
+    ui.show(titleOn ? 'title' : 'menu');
     refreshCineMenu();
     root.requestAnimationFrame(frame);
     R.enterWorld(G.missionId);
     const essential = R.entryArt(G);
-    let timer;
-    const res = await Promise.race([R.preload(essential), new Promise((r) => { timer = setTimeout(() => r(null), 1500); })]);
+    // V60: la barra del título avanza con lo que de verdad ya cargó (de 3 en 3, como R.preload).
+    let timer, loaded = 0;
+    const loading = (async () => {
+      const out = [];
+      for (let i = 0; i < essential.length; i += 3) {
+        const part = essential.slice(i, i + 3);
+        out.push(...await R.preload(part));
+        loaded += part.length; ui.titleProgress(loaded / Math.max(1, essential.length));
+      }
+      return out;
+    })();
+    const res = await Promise.race([loading, new Promise((r) => { timer = setTimeout(() => r(null), titleOn ? 6000 : 1500); })]);
     clearTimeout(timer);
+    ui.titleProgress(1);
     ui.setLoading('JUGAR HISTORIA', true);
+    ui.titleReady();
     prepareOffline();
     if (!res) ui.toast('Algunos gráficos terminarán de cargar durante la partida.', 2, 3);
     else if (res.slice(0, 3).some((ok) => !ok)) ui.toast('No se pudo cargar todo el arte: extrae el ZIP completo con la carpeta assets.', 5, 6);

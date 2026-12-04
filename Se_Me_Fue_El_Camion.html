@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/toxifamilia_style.css?v=58.8.17">
 <link rel="stylesheet" href="css/toxifamilia.css?v=58.8.40">
 <link rel="stylesheet" href="css/release_visual.css?v=59.2.0">
+<link rel="stylesheet" href="css/v60_pro.css?v=60.0.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -28,11 +29,39 @@
 <div id="bubble" hidden aria-live="polite"><span class="who">LETRERO</span><span id="bubbleText"></span></div>
 <div id="card" hidden aria-live="polite"><div class="tag" id="cardTag"></div><h3 id="cardTitle"></h3><p id="cardText"></p></div>
 
+<!-- V60 · Pantalla de título: la Ruta 6 se va y Sofía, Luna y Morita corren tras ella. Carga real y «toca para empezar»
+     (el toque también desbloquea el audio del navegador). -->
+<section id="title" class="panel title" hidden aria-labelledby="titleLogo">
+ <div class="tSky" aria-hidden="true"><i class="tGlow"></i><i class="tStars"></i></div>
+ <div class="tStage" aria-hidden="true">
+  <img class="tFacade" src="assets/scenes/school_pro/school_exit_facade.webp" alt="" decoding="async">
+  <div class="tStreet"></div>
+  <div class="tBus"><img src="assets/scenes/school_pro/school_bus.png" alt="" decoding="async"><i class="tSmoke"></i></div>
+  <div class="tRunners">
+   <div class="tSofia"><img src="assets/player/sofia/run_01.png" alt=""><img src="assets/player/sofia/run_02.png" alt=""><img src="assets/player/sofia/run_03.png" alt=""><img src="assets/player/sofia/run_04.png" alt=""></div>
+   <div class="tCat luna"><img src="assets/companions/luna_walk_v38_01.png" alt=""><img src="assets/companions/luna_walk_v38_02.png" alt=""><img src="assets/companions/luna_walk_v38_03.png" alt=""><img src="assets/companions/luna_walk_v38_04.png" alt=""></div>
+   <div class="tCat morita"><img src="assets/companions/morita_walk_v38_01.png" alt=""><img src="assets/companions/morita_walk_v38_02.png" alt=""><img src="assets/companions/morita_walk_v38_03.png" alt=""><img src="assets/companions/morita_walk_v38_04.png" alt=""></div>
+  </div>
+ </div>
+ <div class="tCopy">
+  <div class="tEyebrow">LA AVENTURA DE SOFÍA, LUNA Y MORITA</div>
+  <h1 id="titleLogo" class="tLogo"><span class="l1">¡SE ME FUE</span> <span class="l2">EL CAMIÓN!</span></h1>
+  <div class="tLoad" aria-hidden="true"><i id="titleBar"></i></div>
+  <button class="primary tStart" id="titleStart" type="button" disabled>CARGANDO…</button>
+  <p class="tHint" id="titleHint">ENTER · ESPACIO · BOTÓN A · O TOCA LA PANTALLA</p>
+ </div>
+ <p class="tFoot" id="titleVersion"></p>
+</section>
+
 <div id="menu" class="panel menu" data-selection="escuela">
  <header class="menuHead">
   <div class="menuBrand">
    <div class="eyebrow">LA AVENTURA DE SOFÍA · 5 MUNDOS</div>
    <h1>¡SE ME FUE <span>EL CAMIÓN!</span></h1>
+  </div>
+  <div class="menuStat menuPct" title="Porcentaje del juego completado">
+   <b id="menuPct">0 %</b><small>COMPLETADO</small>
+   <div class="pctBar" aria-hidden="true"><i id="menuPctBar"></i></div>
   </div>
   <div class="menuStat" title="Objetos de la mochila recuperados">
    <b id="collectionCount">0 / 6</b><small>OBJETOS</small>
@@ -50,12 +79,14 @@
    <button class="primary" id="start" disabled>CARGANDO…</button>
    <p class="menuMeta"><button class="chip" id="optDiff" type="button"></button><span id="diffHelp"></span></p>
    <p class="menuMeta" id="records"></p>
+   <p class="menuNotice" id="menuNotice" hidden></p>
   </section>
  </div>
  <nav class="menuFoot menuActions" aria-label="Más opciones">
   <button class="opt ghost" id="btnStory" type="button">▶ HISTORIA</button>
   <button class="opt ghost" id="btnHowto" type="button">? CÓMO JUGAR</button>
   <button class="opt ghost" id="btnOptions" type="button">⚙ OPCIONES</button>
+  <button class="opt ghost achBtn" id="btnProgress" type="button">🏆 LOGROS</button>
   <button class="opt ghost shopBtn" id="btnShop" type="button">🛒 MEJORAS</button>
  </nav>
 </div>
@@ -69,6 +100,32 @@
  <div id="shopList" class="shopList"></div>
  <p class="shopMsg" id="shopMsg" aria-live="polite"></p>
  <button class="primary secondary" id="shopBack" type="button">VOLVER AL MENÚ</button>
+</div>
+
+<!-- V60 · Carrera de Sofía: porcentaje completado, estadísticas y los 26 logros (js/core/progress.js). -->
+<div id="progressPanel" class="panel progress" hidden role="dialog" aria-modal="true" aria-labelledby="progressTitle">
+ <div class="eyebrow">LA CARRERA DE SOFÍA · LOGROS Y ESTADÍSTICAS</div>
+ <h1 id="progressTitle">PROGRE<span>SO</span></h1>
+ <div class="progTop">
+  <div class="progPct"><b id="progPct">0 %</b><small>COMPLETADO</small><div class="pctBar" aria-hidden="true"><i id="progPctBar"></i></div></div>
+  <ul class="progParts" id="progParts"></ul>
+ </div>
+ <dl class="progStats" id="progStats"></dl>
+ <div class="label achLabel">LOGROS <span id="progAchCount"></span></div>
+ <ul class="achGrid" id="achGrid"></ul>
+ <div class="panelActions progActions">
+  <button class="opt" id="btnCredits" type="button">✦ CRÉDITOS</button>
+  <button class="primary secondary" id="progressBack" type="button">VOLVER AL MENÚ</button>
+ </div>
+</div>
+
+<!-- V60 · Créditos: rodillo que sube solo (se puede saltar). Solo datos comprobables del juego. -->
+<div id="credits" class="panel credits" hidden role="dialog" aria-modal="true" aria-label="Créditos">
+ <div class="creditsViewport" id="creditsViewport"><div class="creditsRoll" id="creditsRoll"></div></div>
+ <div class="creditsActions">
+  <button class="primary" id="creditsNext" type="button" hidden>▶ ESCENA POST-CRÉDITOS</button>
+  <button class="primary secondary" id="creditsBack" type="button">SALTAR</button>
+ </div>
 </div>
 
 <div id="cinematic" class="panel cinematic" hidden>
@@ -184,7 +241,7 @@
 
 <!-- Núcleo sin DOM (probado con node --test) -->
 <script src="js/core/util.js?v=58.8.1"></script>
-<script src="js/core/config.js?v=59.2.0"></script>
+<script src="js/core/config.js?v=60.0.0"></script>
 <script src="js/core/parafalls_data.js?v=58.8.13"></script>
 <script src="js/core/levels.js?v=58.8.42"></script>
 <script src="js/core/story.js?v=58.8.42"></script>
@@ -195,9 +252,11 @@
 <script src="js/core/obstacles.js?v=58.8.1"></script>
 <script src="js/core/contracts.js?v=58.8.42"></script>
 <script src="js/core/upgrades.js?v=58.8.27"></script>
+<script src="js/core/progress.js?v=60.0.0"></script>
 <script src="js/core/world.js?v=58.8.42"></script>
-<script src="js/core/game.js?v=58.8.38"></script>
-<script src="js/core/chase.js?v=58.8.37"></script>
+<script src="js/core/game.js?v=60.0.0"></script>
+<script src="js/core/chase.js?v=60.0.0"></script>
+<script src="js/core/interp.js?v=60.0.0"></script>
 <!-- Capa de navegador -->
 <script src="js/app/art_data.js?v=58.8.1"></script>
 <script src="js/app/art_secretos.js?v=58.8.6"></script>
@@ -208,10 +267,10 @@
 <script src="js/app/parafalls_roblox_atlases.js?v=58.8.14"></script>
 <script src="js/app/render.js?v=59.2.0"></script>
 <script src="js/app/chase_render.js?v=58.8.42"></script>
-<script src="js/app/input.js?v=59.1.0"></script>
-<script src="js/app/audio.js?v=59.2.0"></script>
-<script src="js/app/ui.js?v=59.2.0"></script>
-<script src="js/app/main.js?v=59.2.0"></script>
+<script src="js/app/input.js?v=60.0.0"></script>
+<script src="js/app/audio.js?v=60.0.0"></script>
+<script src="js/app/ui.js?v=60.0.0"></script>
+<script src="js/app/main.js?v=60.0.0"></script>
 <script src="js/app/toxifamilia_cinematic.js?v=58.8.40"></script>
 </body>
 </html>

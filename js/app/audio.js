@@ -145,7 +145,8 @@
     }
     // V50: el ambiente depende del tema del tramo (antes, del índice: al agregar niveles se desfasaba).
     // V58.3: en el mar no suena el ambiente de calle (tráfico bajo el agua); solo su banda sonora de fondo.
-    function chooseAmbience() { return theme === 'submarino' ? null : theme === 'escuela' ? AUDIO.school : AUDIO.city; }
+    // V60: el menú lleva solo la canción de fondo (sin el rumor de la escuela ni de la calle).
+    function chooseAmbience() { return theme === 'submarino' || theme === 'menu' ? null : theme === 'escuela' ? AUDIO.school : AUDIO.city; }
     function chooseMusic() { return theme === 'submarino' ? AUDIO.mar : AUDIO.music; }
     const leaving = new Set();   // pistas que se están desvaneciendo: se pausan también si el juego se detiene a la mitad
     /** Cambia una pista en bucle por otra con un fundido corto; null la apaga. Devuelve la pista que queda. */

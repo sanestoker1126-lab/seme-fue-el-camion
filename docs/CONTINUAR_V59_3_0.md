@@ -1,5 +1,8 @@
 # Continuar V59.3.0 · «de demo a juego terminado»
 
+> **Estado (V60.0.0):** este plan quedó hecho en V60.0.0 (ver `CHANGELOG_V60.md`), con la versión 60.0.0 en vez de
+> 59.3.0. Siguen abiertas las dos preguntas del final para el usuario. Se conserva como registro del diseño.
+
 Documento de traspaso para seguir en otro chat. Léelo completo antes de tocar código.
 
 ## Estado al guardar

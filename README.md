@@ -20,11 +20,25 @@ Controles en pantalla (táctil) y teclado. Se instala como app (PWA) y funciona 
 **Paquete para jugar**: `bash tools/empaquetar.sh` arma `Se_Me_Fue_El_Camion_V<versión>.zip`. Lleva solo lo que usa
 el juego y un `LEEME.txt` con instrucciones. En GitHub: Actions → «Empaquetar juego completo» → Run workflow.
 
-> **Versión principal: V59** en `main` (`js/core/config.js` → 59.0.0). V59 continúa la línea V58.8.x
+> **Versión de esta rama: V60.0.0** (`js/core/config.js`); lo nuevo está en `CHANGELOG_V60.md`.
+> **Versión principal: V59** en `main`. V59 continúa la línea V58.8.x
 > (compilación **V58.8.23 · Santuario de Poseidón**, ver `ENTREGA_V58_8_23.md`, hasta V58.8.43). El número salta a
 > 59 para quedar por encima de la antigua V58.9 (`release/v58.9.33-unificado`), que ya está contenida en `main`.
 > Las secciones «V58.9» y anteriores de este archivo son historia; lo nuevo desde V58.8.24 está en
 > `CHANGELOG_V58_8_24.md` y `CHANGELOG_V59.md`.
+
+## Novedades V60.0.0 · Presentación, menú, progreso, créditos y fluidez
+
+- Pantalla de título animada con la carga real del juego; se entra con ENTER, ESPACIO, A del mando o un toque.
+- Menú a pantalla completa con el arte del mundo, **CONTINUAR** desde la parada más lejana, mundos terminados ✓ y
+  porcentaje completado.
+- 26 logros, estadísticas (tiempo jugado, enemigos, jefes, cristales…) y panel de progreso. La práctica no cuenta.
+- Créditos con la escena post-créditos al final. No inventan nombres: los roles de personas se llenan en
+  `CONFIG.credits` (`js/core/config.js`).
+- Dibujo interpolado entre pasos de la simulación: sin cuadros repetidos en 90, 120 y 144 Hz ni a 60 Hz con tirones
+  (medido en Node y en Chromium). Pausa breve al golpear (45–160 ms).
+- ESC regresa en los menús. Corregidos: la fuga del modo práctica al guardado y ESC en la cinemática de un jefe.
+- Detalle, medidas y lo que no se probó: `CHANGELOG_V60.md`.
 
 ## Novedades V59.2.0 · Audio parejo y texto grande
 

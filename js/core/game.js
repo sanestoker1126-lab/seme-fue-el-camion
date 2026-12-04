@@ -39,6 +39,9 @@
     // Compatibilidad: saves anteriores a V53 no traen progreso por misión.
     G.save.missions = Object.assign({ escuela: 1, guadalajara: 0, submarino: 0, espacial: 0 }, G.save.missions || {});
     if (!(G.save.missions.escuela > 0)) G.save.missions.escuela = 1;
+    // V60 · carrera de Sofía (js/core/progress.js): estadísticas, misiones terminadas y logros.
+    const PR = NS.Progress;
+    if (PR) PR.ensure(G.save);
 
     // La práctica usa una copia privada del progreso durante toda la partida.
     let runSave = G.save;
@@ -52,6 +55,16 @@
       emit('message', { text, priority, key });
     }
 
+    /** V60 · Logros que ya se cumplen (fuera de práctica): un aviso por logro y se guarda. */
+    function award() {
+      if (!PR || !G.run || G.run.practice) return;
+      const got = PR.check(runSave);
+      if (!got.length) return;
+      for (const a of got) emit('achievement', { a });
+      persist();
+    }
+    const stat = (key, n) => { if (PR) PR.add(runSave, key, n); };
+
     /* ---------- V58.8.27 · Progreso: banco de cristales y mejoras (js/core/upgrades.js) ---------- */
     const UP = NS.Upgrades;
     const upFx = () => (UP ? UP.effects(runSave) : null);
@@ -63,6 +76,7 @@
       G.run.banked = G.run.gems | 0;
       if (!n) return 0;
       UP.deposit(runSave, n);
+      stat('gems', n);
       if (announce) message('bank', '+' + n + ' CRISTALES AL BANCO · TOTAL ' + runSave.bank, 2, 1.5);
       emit('bank', { n, total: runSave.bank });
       return n;
@@ -183,7 +197,10 @@
     /* ---------- Partida ---------- */
     function newRun(o = {}) {
       const practice = !!o.practice;
-      runSave = practice ? { ...G.save, missions: { ...G.save.missions }, items: { ...G.save.items }, secrets: { ...G.save.secrets } } : G.save;
+      if (PR) PR.ensure(G.save);   // V60: también si main.js cambió el guardado (borrar progreso)
+      // V60: copia profunda (el guardado es JSON puro). Antes se copiaba un solo nivel y las medallas de los contratos
+      // (runSave.contracts[tramo]) caían en el mismo objeto que G.save.contracts: se colaban al guardado real.
+      runSave = practice ? JSON.parse(JSON.stringify(G.save)) : G.save;
       if (o.difficulty) G.difficulty = o.difficulty;
       const d = diff();
       const missions = NS.LEVELS.MISSIONS;
@@ -205,7 +222,7 @@
       G.P.invuln = startTramo > 0 || mid || cp.schoolFinal ? 1.2 : 0;
       G.run = {
         practice, t: 0, score: 0, combo: 0, comboT: 0, gems: 0, banked: 0, lives: d.lives + (UP ? upFx().lives : 0), maxLives: d.lives + (UP ? upFx().lives : 0), items: [],
-        keys: new Set(), deaths: o.deaths || 0, startTramo, maxDepth: 0, kills: 0, bosses: 0, secretBosses: 0, secrets: 0, seenChapters: new Set(), busSeen: false, contracts: {}, contract: null,
+        keys: new Set(), deaths: o.deaths || 0, hits: o.hits || 0, startTramo, maxDepth: 0, kills: 0, bosses: 0, secretBosses: 0, secrets: 0, seenChapters: new Set(), busSeen: false, contracts: {}, contract: null,
         carriedItems: o.carriedItems ? o.carriedItems.slice() : [], schoolRooms: new Set(W.schoolMission ? (o.schoolRooms || []) : [])
       };
       for (const it of G.run.carriedItems) {
@@ -233,7 +250,7 @@
       // V58: se compara el tramo donde estaba el objeto, no su índice de historia (en la misión 2 no coinciden).
       const sceneOfItem = (idx) => { const pk = G.world.pickups.find((p) => p.type === 'item' && p.itemIndex === idx); return pk ? pk.scene : Infinity; };
       const carried = G.run ? G.run.items.filter((i) => sceneOfItem(i) < cpScene || (cp && cp.mid && sceneOfItem(i) === cpScene)) : [];
-      newRun({ mission: G.runMission, practice: !!G.run?.practice, ...(G.world.schoolMission ? {seed:G.world.seed,schoolRooms:[...G.run.schoolRooms]} : {}), startTramo: cpScene, startMid: !!(cp && cp.mid && !cp.abyss && !cp.schoolFinal), startSchoolFinal: !!cp?.schoolFinal, startAbyss: cp?.abyss?cp.id:null, deaths: G.run ? G.run.deaths : 0, carriedItems: carried });
+      newRun({ mission: G.runMission, practice: !!G.run?.practice, ...(G.world.schoolMission ? {seed:G.world.seed,schoolRooms:[...G.run.schoolRooms]} : {}), startTramo: cpScene, startMid: !!(cp && cp.mid && !cp.abyss && !cp.schoolFinal), startSchoolFinal: !!cp?.schoolFinal, startAbyss: cp?.abyss?cp.id:null, deaths: G.run ? G.run.deaths : 0, hits: G.run ? G.run.hits : 0, carriedItems: carried });
     }
 
     function activateCheckpoint(cp, silent) {
@@ -251,7 +268,7 @@
       if (cp.scene + 1 > (runSave.missions[G.missionId] || 0)) { runSave.missions[G.missionId] = cp.scene + 1; changed = true; }
       if (cp.scene + 1 > runSave.unlocked) { runSave.unlocked = cp.scene + 1; changed = true; } // espejo heredado
       if (changed) persist();
-      if (!silent) { emit('checkpoint', { cp }); message('cp', ST.MESSAGES.checkpoint, 3); }
+      if (!silent) { emit('checkpoint', { cp }); message('cp', ST.MESSAGES.checkpoint, 3); award(); }
     }
 
     function enterTramo(i) {
@@ -460,6 +477,7 @@
         burst(f.x, f.y - 14, 0xfff3c4, 16);
         emit('catCommand', { cat: 'luna', foe: f });
         message('catCmd', ST.MESSAGES.catsAttack, 1.2, 2);
+        stat('cats'); award();
         return 'luna';
       }
       let n = 0;
@@ -478,6 +496,7 @@
       emit('catCommand', { cat: 'morita', gems: n });
       message('catCmd', n ? ST.MESSAGES.catsFetch.replace('{n}', n) : ST.MESSAGES.catsNothing, 1.4, 2);
       if (!n) c.cmdCD = Math.min(c.cmdCD, 1.2);   // sin nada que traer, se recupera pronto
+      stat('cats'); award();
       return 'morita';
     }
 
@@ -509,6 +528,7 @@
         burst(P.x, P.y, 0x69d7d2, 22);
         return true;
       }
+      G.run.hits++;   // V60: golpes recibidos (la hazaña «sin un rasguño»); el escudo los absorbe
       if (!G.assist.relaxed) G.run.lives--; // modo relajado: los golpes empujan pero no quitan vidas
       G.run.combo = 0; G.run.comboT = 0;
       P.invuln = CB.invuln * diff().invulnMul;
@@ -532,7 +552,7 @@
       P.zip = null; P.rope = null;
       P.dead = true; P.vx = 0; P.vy = P.water ? 40 : -260; P.ground = null; P.noCut = true;   // en el agua se hunde
       G.state = 'dying'; G.timers.dying = 0;
-      G.run.deaths++;
+      G.run.deaths++; stat('deaths');
       emit('dying');
     }
 
@@ -591,10 +611,13 @@
       const sum = summary();
       const grade = UP ? UP.rank({ contracts: sum.contracts, lives: r.lives, maxLives: r.maxLives, deaths: r.deaths }) : null;
       const rankNew = !!(grade && fullRun && !r.practice && UP.recordRank(runSave, G.missionId, grade.rank));
+      // V60: misión terminada, hazañas y logros. Van en el evento (el panel de resultado tapa los avisos sueltos).
+      if (PR && !r.practice) PR.win(runSave, G.missionId, { fullRun, hits: r.hits, deaths: r.deaths, difficulty: G.difficulty });
+      const achievements = PR && !r.practice ? PR.check(runSave) : [];
       persist();
       emit('victory', { summary: sum, stars, newTime, newScore, fullRun, ending: ST.ending(items, total, r.lives, G.missionId),
         postCredits, keys, totalKeys: ST.ITEMS.length, missingKeys, lastMission, mission:G.mission, nextMission: special || (next ? G.mission+1 : null),
-        rank: grade && grade.rank, rankPoints: grade && grade.points, rankNew, banked, bank: runSave.bank | 0 });
+        rank: grade && grade.rank, rankPoints: grade && grade.points, rankNew, banked, bank: runSave.bank | 0, achievements });
     }
 
     /** Llaves USB (objetos) que faltan en el guardado y la parada cuyo cuarto secreto las guarda. */
@@ -684,6 +707,7 @@
           addScore(C.scoring.secret);
           emit('secretFound', { room, first });
           contractEvent(G.run.contract, { type: 'secret' });
+          award();
         }
         if (room && !room.visited) { room.visited = true; }
         if (room?.schoolArt) G.run.schoolRooms.add(room.id);
@@ -763,6 +787,7 @@
           runSave.items[pk.itemId] = true; persist();
           addScore(C.scoring.item);
           emit('item', { item: ST.ITEMS[pk.itemIndex], index: pk.itemIndex, first, count: G.run.items.length, total: W.totalItems });
+          award();
           contractEvent(G.run.contracts[pk.scene], { type: 'item', itemIndex: pk.itemIndex });
           burst(pk.x, pk.y, 0xffe27a, 26);
         }
@@ -808,7 +833,7 @@
       if (!W) return;
       if (G.state === 'paused' || G.state === 'menu' || G.state === 'gameover' || G.state === 'won') return;
       W.t += dt;
-      G.run.t += G.state === 'playing' || G.state === 'transition' ? dt : 0;
+      if (G.state === 'playing' || G.state === 'transition') { G.run.t += dt; if (!G.run.practice) stat('time', dt); }
       const P = G.P;
       P.invuln = Math.max(0, P.invuln - dt);
       P.hurtT = Math.max(0, P.hurtT - dt);
@@ -1036,6 +1061,7 @@
           break;
         case 'foeKilled':
           G.run.kills++; G.run.gems++; addCombo(1); addScore(C.scoring.foe);
+          stat('kills'); if (e.foe && e.foe.isBoss && PR) PR.bossBeaten(runSave, e.foe.kind, e.foe.secret);
           if (e.foe && e.foe.isBoss) {
             // V50: vencer al jefe ahora premia: +1 corazón (o escudo si vas completa), 5 cristales y 400 pts.
             // V58.7: el jefe de una zona secreta premia igual, pero se cuenta aparte (no es «un jefe que faltó»).
@@ -1046,6 +1072,7 @@
           }
           if(G.world.schoolFinal?.bossId===e.foe?.id)message('schoolBusOpen','¡SALIDA LIBRE! SUBE AL CAMIÓN DE LA RUTA 6',7,4);
           emit('foeKilled', { foe: e.foe, how: e.how });
+          award();
           if (e.foe && !e.foe.secret) contractEvent(G.run.contracts[e.foe.scene], { type: 'kill', how: e.how, boss: !!e.foe.isBoss });
           burst(e.foe.x, e.foe.y - 10, 0xff9a5a, 16);
           burst(e.foe.x, e.foe.y - 14, 0xffffff, 6);                 // chispa blanca de impacto
