@@ -1,6 +1,6 @@
 // Cargador común: ejecuta los módulos de js/core en el ámbito global de Node, igual que en el navegador.
 const path = require('path');
-const ORDER = ['util', 'config', 'parafalls_data', 'levels', 'story', 'physics', 'enemies', 'obstacles', 'contracts', 'upgrades', 'world', 'game', 'chase'];
+const ORDER = ['util', 'config', 'parafalls_data', 'levels', 'story', 'physics', 'enemies', 'obstacles', 'contracts', 'upgrades', 'world', 'parafalls_build', 'game', 'chase'];
 let loaded = false;
 function load() {
   if (!loaded) {
@@ -18,7 +18,7 @@ function miniWorld({ platforms = [], solids = [], hazards = [] } = {}) {
   return W;
 }
 
-const NONE = Object.freeze({ left: false, right: false, jumpPressed: false, jumpHeld: false, dashPressed: false, downPressed: false });
+const NONE = Object.freeze({ left: false, right: false, jumpPressed: false, jumpHeld: false, dashPressed: false, downPressed: false, buildPressed: false, springPressed: false });
 const input = (o = {}) => Object.assign({}, NONE, o);
 
 /** Simula n pasos con una función de entrada por paso. */

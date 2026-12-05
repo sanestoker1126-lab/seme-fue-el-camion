@@ -144,7 +144,7 @@
 
   let canvas, ctx, dpr = 1, cw = 1, ch = 1, debug = false, qScale = 1;
   // V50: opciones visuales (menú OPCIONES).
-  const ropt = { shake: 1, landingRing: true, ninaLook: 'original' };
+  const ropt = { shake: 1, landingRing: true, ninaLook: 'original', spaceSword: false };
   function setOptions(o) { Object.assign(ropt, o || {}); }
 
   /* Silueta de color de un sprite (cacheada): destellos de golpe y tintes sin depender de ctx.filter,
@@ -186,14 +186,14 @@
   let loadedWorld = null;
   function enterWorld(id) {
     if (loadedWorld === id) return;
-    if (loadedWorld !== null) { images.clear(); tinted.clear(); sils.clear(); depthFxCache.clear(); fused.clear(); bgCache.clear(); }
+    if (loadedWorld !== null) { images.clear(); tinted.clear(); sils.clear(); depthFxCache.clear(); fused.clear(); bgCache.clear(); gdlBandCache.clear(); }
     loadedWorld = id;
   }
   function entryArt(G) {
     const sc = G.world.scenes[G.tramo], art = sc.map.worldArt;
     const first = sc.index === 0 && G.world.shore ? G.world.shore.file : art ? art.dir + art.pages[0] : sc.file;
     const main = G.missionId === 'parafalls' ? PARAFALLS_ROBLOX_URLS :
-      G.missionId === 'espacial' ? ['assets/production/sofia_astronauta/atlas.png','assets/production/luna_space/atlas.png','assets/production/morita_space/atlas.png'] :
+      G.missionId === 'espacial' ? ['assets/production/sofia_astronauta/atlas.png','assets/production/sofia_astronauta_espada/atlas.png','assets/production/luna_space/atlas.png','assets/production/morita_space/atlas.png'] :
       [ninaSrc('idle_01', outfitFor(sc.theme)), COMPANIONS.luna.idle[0], COMPANIONS.morita.idle[0]];
     return [...new Set([first, ...main].filter(Boolean))];
   }
@@ -301,28 +301,108 @@
      se repiten en mosaico espejo (las uniones coinciden). Cada capa se desplaza a su propia velocidad.
      `top` es la mitad alta (trazado original), `bottom` la mitad nueva; null = el fondo propio del nivel. */
   const PXD = 'assets/parallax/';
-  // Guadalajara V58.4.1: capas independientes del paquete adaptadas a la escala del renderer vigente.
-  // Se usan solo cielo y ciudad lejana; los primeros planos incluyen repisas de otra versión y no coinciden con las colisiones V58.8.1.
-  const GDL_V584 = PXD + 'guadalajara_v584/';
-  /* V58.8.38: la «ciudad lejana» del paquete es una viñeta (ciudad dentro de una nube con sombra negra translúcida y un
-     fleco magenta de recorte). Repetida en espejo dejaba columnas moradas y bordes rosas. Ahora es una franja limpia
-     recortada de su interior (576 × 524 px, la ciudad en la mitad baja de la capa): al repetirse queda continua. */
-  const GDL = () => [[[GDL_V584 + '00_cielo_atardecer.webp'], 0.16], [[GDL_V584 + '01_ciudad_lejana_franja.webp'], 0.08]];
-  // El primer Guadalajara ya trae ciudad/plataformas en su arte central; conservar solo el cielo fuera del panel.
-  const GDL_SKY = () => [[[GDL_V584 + '00_cielo_atardecer.webp'], 0.16]];
+  // Guadalajara: bandas procedurales, deterministas y cacheadas. Evitan reusar un atardecer en escenas nocturnas o
+  // diurnas; las antiguas capas auxiliares de guadalajara/ tenían franjas de recorte y no se activan.
+  const GDL_PROFILES = {
+    day:  { sky: ['#61b7db', '#b6d5d2', '#f4d4a0'], sun: '#fff1b5', cloud: '#f7f1dc', city: '#58717a', lit: '#ffe3a0', hill: 'rgba(67,112,116,.24)', trees: false, stars: false, landmark: 'cathedral' },
+    dawn: { sky: ['#3a527e', '#a75f78', '#f3a66f', '#ffe1a6'], sun: '#ffe1a0', cloud: '#e9b9a7', city: '#403d56', lit: '#ffd07e', hill: 'rgba(45,55,80,.44)', trees: false, stars: false, landmark: 'dome' },
+    warm: { sky: ['#43335f', '#a85979', '#ee9b70', '#f4d39a'], sun: '#ffd18a', cloud: '#d89c9e', city: '#393447', lit: '#ffd27e', hill: 'rgba(38,38,62,.42)', trees: false, stars: false, landmark: 'dome' },
+    dusk: { sky: ['#344263', '#a55d78', '#e89a72', '#f0ce9b'], sun: '#ffd29a', cloud: '#d6a1a0', city: '#34364b', lit: '#ffd483', hill: 'rgba(37,46,67,.43)', trees: false, stars: false, landmark: null },
+    night:{ sky: ['#08172d', '#132745', '#273850'], sun: '#e4efff', cloud: '#8295ad', city: '#20283a', lit: '#ffce72', hill: 'rgba(15,26,45,.7)', trees: false, stars: true, landmark: 'dome' },
+    park: { sky: ['#39435e', '#a66571', '#e6a070', '#f2d6a9'], sun: '#ffd591', cloud: '#e5b6a5', city: '#454752', lit: '#ffd382', hill: 'rgba(35,72,61,.72)', trees: true, stars: false, landmark: null }
+  };
+  const gdlBandCache = new Map();
+  function gdlBandCanvas(token) {
+    if (gdlBandCache.has(token)) return gdlBandCache.get(token);
+    const [, profileName, layer] = token.split(':');
+    const p = GDL_PROFILES[profileName];
+    if (!p || typeof document === 'undefined') return null;
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    const x = c.getContext('2d');
+    let seed = profileName.split('').reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 17);
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    if (layer === 'sky') {
+      const sky = x.createLinearGradient(0, 0, 0, c.height);
+      p.sky.forEach((color, i) => sky.addColorStop(i / (p.sky.length - 1), color));
+      x.fillStyle = sky; x.fillRect(0, 0, c.width, c.height);
+      if (p.stars) for (let i = 0; i < 115; i++) {
+        const sx = rnd() * c.width, sy = rnd() * c.height * 0.68, r = 0.6 + rnd() * 1.3;
+        x.globalAlpha = 0.28 + rnd() * 0.62; x.fillStyle = i % 6 ? '#dbe8ff' : '#ffd896';
+        x.beginPath(); x.arc(sx, sy, r, 0, Math.PI * 2); x.fill();
+      }
+      x.globalAlpha = 1;
+      if (profileName === 'night') {
+        x.fillStyle = '#e3eaff'; x.beginPath(); x.arc(790, 108, 22, 0, Math.PI * 2); x.fill();
+        x.fillStyle = p.sky[0]; x.beginPath(); x.arc(800, 100, 20, 0, Math.PI * 2); x.fill();
+      } else {
+        const sy = profileName === 'day' ? 170 : 248;
+        const glow = x.createRadialGradient(790, sy, 4, 790, sy, 100);
+        glow.addColorStop(0, 'rgba(255,235,177,.44)'); glow.addColorStop(1, 'rgba(255,220,170,0)');
+        x.fillStyle = glow; x.fillRect(680, sy - 110, 220, 220);
+        x.fillStyle = p.sun; x.globalAlpha = 0.82; x.beginPath(); x.arc(790, sy, 29, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1;
+      }
+      for (let i = 0; i < 5; i++) {
+        const cx = 90 + i * 205 + rnd() * 50, cy = 95 + rnd() * 85, alpha = profileName === 'night' ? 0.12 : 0.25;
+        x.globalAlpha = alpha; x.fillStyle = p.cloud;
+        x.beginPath(); x.ellipse(cx, cy, 66, 13, 0, 0, Math.PI * 2); x.ellipse(cx - 27, cy + 3, 27, 11, 0, 0, Math.PI * 2); x.ellipse(cx + 22, cy - 5, 34, 16, 0, 0, Math.PI * 2); x.fill();
+      }
+      x.globalAlpha = 1;
+    } else {
+      const hills = x.createLinearGradient(0, 170, 0, c.height);
+      hills.addColorStop(0, p.hill); hills.addColorStop(1, p.city);
+      x.fillStyle = hills; x.beginPath(); x.moveTo(0, 326);
+      for (let px = 0; px <= c.width; px += 64) x.lineTo(px, 270 + rnd() * 62);
+      x.lineTo(c.width, c.height); x.lineTo(0, c.height); x.closePath(); x.fill();
+      // Perfiles variables, con densidad de luces acorde al horario y sin texturas externas defectuosas.
+      let bx = -10;
+      while (bx < c.width) {
+        const bw = 24 + rnd() * 46, bh = 68 + rnd() * 170, by = c.height - bh;
+        x.fillStyle = p.city; x.fillRect(bx, by, bw, bh);
+        if (rnd() > 0.72) { x.fillRect(bx + bw * .38, by - 15, bw * .24, 16); x.fillRect(bx + bw * .46, by - 23, 2, 9); }
+        const rows = Math.floor((bh - 14) / 19);
+        for (let row = 0; row < rows; row++) for (let col = 0; col < 3; col++) {
+          const lit = rnd() < (profileName === 'day' ? 0.06 : profileName === 'night' ? 0.72 : 0.44);
+          if (lit) { x.globalAlpha = profileName === 'day' ? 0.34 : 0.78; x.fillStyle = p.lit; x.fillRect(bx + 5 + col * 11, by + 9 + row * 19, 4, 7); }
+        }
+        x.globalAlpha = 1; bx += bw + 3;
+      }
+      if (p.trees) for (let tx = 12; tx < c.width; tx += 48 + rnd() * 20) {
+        const th = 42 + rnd() * 38, ty = c.height - th;
+        x.fillStyle = 'rgba(26,65,53,.92)'; x.fillRect(tx + 8, ty + 21, 4, th - 20);
+        x.beginPath(); x.arc(tx + 10, ty + 18, 15 + rnd() * 8, 0, Math.PI * 2); x.fill();
+      }
+      if (p.landmark === 'cathedral') {
+        const mx = 770, base = 420;
+        x.fillStyle = 'rgba(73,79,78,.62)'; x.fillRect(mx - 48, base - 130, 96, 130);
+        for (const tx of [mx - 54, mx + 35]) { x.fillRect(tx, base - 220, 20, 220); x.beginPath(); x.moveTo(tx - 5, base - 220); x.lineTo(tx + 10, base - 247); x.lineTo(tx + 25, base - 220); x.fill(); }
+        x.fillRect(mx - 5, base - 180, 10, 34);
+      } else if (p.landmark === 'dome') {
+        const mx = 770, base = 420;
+        x.fillStyle = 'rgba(50,54,70,.72)'; x.fillRect(mx - 64, base - 88, 128, 88);
+        x.beginPath(); x.ellipse(mx, base - 86, 59, 36, 0, Math.PI, 0); x.fill();
+        x.fillRect(mx - 2, base - 144, 4, 25); x.fillRect(mx - 11, base - 137, 22, 3);
+      }
+      x.fillStyle = 'rgba(15,25,38,.26)'; x.fillRect(0, 436, c.width, 76);
+    }
+    gdlBandCache.set(token, c);
+    if (gdlBandCache.size > 12) gdlBandCache.delete(gdlBandCache.keys().next().value);
+    return c;
+  }
+  const GDL = (profile) => [[[`@gdl:${profile}:sky`], 0.055], [[`@gdl:${profile}:city`], 0.16]];
+  const GDL_SKY = (profile) => [[[`@gdl:${profile}:sky`], 0.055]];
   const BACKDROPS = {
-    // V58.8.30: también en la mitad alta (pintada): a los lados del panel quedaba un relleno gris plano.
-    // V58.8.38: la mitad baja (arena del jefe, sin panel pintado) lleva además la ciudad lejana, como los demás tramos.
-    guadalajara: { top: GDL_SKY('barrios_inferiores'), bottom: GDL('barrios_inferiores') },
-    gdl_noche: { bottom: GDL('barrios_inferiores') },
-    azoteas: { top: GDL('azoteas'), bottom: GDL('azoteas') },
-    centro_historico: { top: GDL('mercado_parque'), bottom: GDL('mercado_parque') },
-    portales: { top: GDL('mercado_parque'), bottom: GDL('mercado_parque') },
-    zapopan: { bottom: GDL('barrios_inferiores') },
-    mercado_tapatio: { top: GDL('mercado_parque') },
-    parque_metropolitano: { bottom: GDL('mercado_parque') },
-    anden_tren_ligero: { bottom: GDL('barrios_inferiores') },
-    plaza_jacarandas: { bottom: GDL('azoteas') }
+    guadalajara: { top: GDL_SKY('day'), bottom: GDL('dusk') },
+    gdl_noche: { top: GDL('night'), bottom: GDL('night') },
+    // Azoteas dibuja su ciudad al fondo; no añadir bandas comunes que la tapen.
+    centro_historico: { top: GDL_SKY('day'), bottom: GDL('day') },
+    portales: { top: GDL('warm'), bottom: GDL('warm') },
+    zapopan: { top: GDL('night'), bottom: GDL('night') },
+    arcadas: { top: GDL('dawn'), bottom: GDL('dawn') },
+    mercado_tapatio: { top: GDL('dawn'), bottom: GDL('dawn') },
+    parque_metropolitano: { top: GDL('park'), bottom: GDL('park') },
+    tlaquepaque: { top: GDL('warm'), bottom: GDL('warm') },
+    anden_tren_ligero: { top: GDL('dusk'), bottom: GDL('dusk') },
+    plaza_jacarandas: { top: GDL('night'), bottom: GDL('night') }
   };
   /* SOFT_FX (V58.8.35): las capas de ambiente difusas (atmósfera y vegetación de las cascadas, plancton y burbujas
      del canal) se amplían ×3–6 desde lienzos a media resolución. Con suavizado bilineal cuestan la mitad que con el
@@ -536,7 +616,7 @@
   }
   function backdropUrls() {
     const out = new Set();
-    for (const b of Object.values(BACKDROPS)) for (const part of [b.top, b.bottom]) for (const [srcs] of part || []) for (const src of srcs) out.add(src);
+    for (const b of Object.values(BACKDROPS)) for (const part of [b.top, b.bottom]) for (const [srcs] of part || []) for (const src of srcs) if (!src.startsWith('@gdl:')) out.add(src);
     for (const src of depthUrls()) if (!/\/layers\//.test(src)) out.add(src);   // V58.1: páginas de los mundos pintados
     out.add(UFO.src);
     return [...out];
@@ -544,14 +624,16 @@
 
   /* Planos fundidos (cielo + nubes, arquitectura + vegetación): se componen una vez y se guardan (máx. 6). */
   const fused = new Map();
+  const bandSource = (src) => src.startsWith('@gdl:') ? gdlBandCanvas(src) : image(src);
+  const drawable = (im) => !!(im && ((im.naturalWidth || im.width) > 0) && ((im.naturalHeight || im.height) > 0) && (typeof im.complete === 'undefined' || im.complete));
   function planeImage(srcs) {
-    if (srcs.length === 1) { const im = image(srcs[0]); return ready(im) ? im : null; }
+    if (srcs.length === 1) { const im = bandSource(srcs[0]); return drawable(im) ? im : null; }
     const key = srcs.join('|');
     if (fused.has(key)) { const c = fused.get(key); fused.delete(key); fused.set(key, c); return c; }
-    const ims = srcs.map(image);
-    if (!ims.every(ready)) return ready(ims[0]) ? ims[0] : null;
+    const ims = srcs.map(bandSource);
+    if (!ims.every(drawable)) return drawable(ims[0]) ? ims[0] : null;
     const c = document.createElement('canvas');
-    c.width = ims[0].naturalWidth; c.height = ims[0].naturalHeight;
+    c.width = ims[0].naturalWidth || ims[0].width; c.height = ims[0].naturalHeight || ims[0].height;
     const x = c.getContext('2d');
     for (const im of ims) x.drawImage(im, 0, 0, c.width, c.height);
     fused.set(key, c);
@@ -937,9 +1019,10 @@
   function drawBackdrop(G, V) {
     const top = G.world.scenes[0];
     if (top.theme === 'guadalajara' && V.y1 < top.startY) {
-      const sky = image('assets/parallax/guadalajara_v584/00_cielo_atardecer.webp');
+      const profile = top.id === 'gdl_noche' ? 'night' : 'day';
+      const sky = gdlBandCanvas(`@gdl:${profile}:sky`);
       const h = top.startY - V.y1;
-      if (ready(sky)) ctx.drawImage(sky, V.x1, V.y1, V.x2 - V.x1, h);
+      if (drawable(sky)) ctx.drawImage(sky, V.x1, V.y1, V.x2 - V.x1, h);
     }
     drawSceneBands(G, V);
   }
@@ -1182,8 +1265,6 @@
     /* Azoteas de la colonia al anochecer: cielo, ciudad lejana (capas del atlas de paralaje pixel-art del
        proyecto, sin las tiendas), azoteas vecinas con tinacos y antenas, y tendederos con papel picado. */
     azoteas(x, w, h) {
-      const atlas = image('assets/backgrounds/atlas_parallax_city.webp');
-      if (!ready(atlas)) return false;
       const r = rngOf(4417);
       skyGradient(x, w, h, [[0, '#14173c'], [0.35, '#3a2c63'], [0.58, '#8c4a6e'], [0.74, '#f08a4b'], [0.86, '#ffb86b'], [1, '#3b2a4a']]);
       for (let i = 0; i < 70; i++) { x.globalAlpha = 0.4 + r() * 0.5; x.fillStyle = '#fff6d8'; x.fillRect(r() * w, r() * h * 0.42, 1.6, 1.6); }
@@ -1198,10 +1279,14 @@
         for (let k = 0; k < 4; k++) { x.beginPath(); x.ellipse(cx + (k - 1.5) * cw * 0.28, cy + Math.sin(k * 1.7) * 5, cw * 0.32, 9 + r() * 6, 0, 0, Math.PI * 2); x.fill(); }
       }
       x.globalAlpha = 1;
-      x.imageSmoothingEnabled = false;
-      // Capa lejana: nubes y siluetas (franja 300–600 del atlas).
-      x.globalAlpha = 0.9; x.drawImage(atlas, 330, 300, w, 300, 0, h * 0.40, w, 300); x.globalAlpha = 1;
-      x.imageSmoothingEnabled = true;
+      // Horizonte de la ciudad: íntegramente procedural; evita recortes que excedían el atlas antiguo.
+      x.globalAlpha = 0.78; skyline(x, w, h * 0.405, 38, 168, '#282442', 0.08, r, '#ffd18a'); x.globalAlpha = 1;
+      for (let bx = 0; bx < w; bx += 170 + r() * 100) {
+        const bw = 78 + r() * 82, bh = 58 + r() * 58, by = h * 0.405 - bh;
+        x.fillStyle = 'rgba(39,35,66,0.82)'; x.fillRect(bx, by, bw, bh);
+        x.fillStyle = 'rgba(247,190,119,0.55)';
+        for (let wy = by + 10; wy < h * 0.405 - 8; wy += 17) for (let wx = bx + 10; wx < bx + bw - 8; wx += 19) if (r() < 0.32) x.fillRect(wx, wy, 6, 8);
+      }
       // V51: azoteas vecinas en silueta; los tinacos y antenas se apoyan en ellas (antes flotaban en el cielo).
       const roofs = [];
       for (let rx = -10; rx < w;) { const rw = 46 + r() * 74, top = h * 0.365 - r() * 26; roofs.push({ x1: rx, x2: rx + rw, top }); rx += rw; }
@@ -1230,10 +1315,10 @@
         const f = roofs[Math.floor(r() * roofs.length)], ax = f.x1 + r() * (f.x2 - f.x1), top = f.top - 24 - r() * 22;
         x.beginPath(); x.moveTo(ax, f.top); x.lineTo(ax, top); x.moveTo(ax - 8, top + 6); x.lineTo(ax + 8, top + 6); x.moveTo(ax - 5, top + 12); x.lineTo(ax + 5, top + 12); x.stroke();
       }
-      x.imageSmoothingEnabled = false;
-      x.drawImage(atlas, 420, 0, w, 300, 0, h * 0.55, w, 300);                                   // capa cercana con postes
-      x.drawImage(atlas, 460, 600, w, 258, 0, h - 258, w, 258);                                  // departamentos (sin tiendas)
-      x.imageSmoothingEnabled = true;
+      // Sombra inferior y reflejo cálido de las ventanas; no tapa los tinacos ni la ropa del tendido.
+      const street = x.createLinearGradient(0, h * 0.9, 0, h);
+      street.addColorStop(0, 'rgba(20,16,36,0)'); street.addColorStop(1, 'rgba(15,14,28,0.56)');
+      x.fillStyle = street; x.fillRect(0, h * 0.9, w, h * 0.1);
       const flags = ['#ff5d8f', '#ffd166', '#06d6a0', '#4cc9f0', '#f77f00', '#b5179e'];
       for (let row = 0; row < 3; row++) {
         const y0 = 70 + row * 210 + r() * 30, sag = 18 + r() * 10;
@@ -1276,7 +1361,7 @@
         x.fillStyle = '#0b1218'; x.fillRect(px - 3, py - 3, pw + 6, ph + 6);
         x.fillStyle = '#d8d2c0'; x.fillRect(px, py, pw, ph);
         const ix = px + 5, iy = py + 5, iw = pw - 10, ih = ph - 26;
-        x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 10px system-ui,sans-serif';
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 11px system-ui,sans-serif';
         if (kind === 'bus') {
           x.fillStyle = '#f6c344'; x.fillRect(ix, iy, iw, ih);
           x.fillStyle = '#2f9a6a'; x.fillRect(ix + 8, iy + 26, iw - 16, 30); x.fillStyle = '#e8453c'; x.fillRect(ix + 8, iy + 48, iw - 16, 6);
@@ -1320,7 +1405,7 @@
         x.beginPath(); x.moveTo(sx + 14, sy - 16); x.lineTo(sx + 14, sy); x.moveTo(sx + sw - 14, sy - 16); x.lineTo(sx + sw - 14, sy); x.stroke();
         x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(sx + 3, sy + 4, sw, 30);
         x.fillStyle = bg; x.fillRect(sx, sy, sw, 30); x.fillStyle = '#ffffff22'; x.fillRect(sx, sy, sw, 3);
-        x.fillStyle = fg; x.font = '900 15px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, sx + sw / 2, sy + 16);
+        x.fillStyle = fg; x.font = '900 16px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, sx + sw / 2, sy + 16);
       };
       sign(110, 70, 170, 'LÍNEA 3', '#1d4e89', '#ffffff');
       sign(w - 290, 420, 190, '→ ANDÉN CENTRO', '#1b2b38', '#ffcf3a');
@@ -1342,7 +1427,7 @@
         x.fillStyle = '#f2c230'; x.fillRect(dx - 3, trY + 10, 3, 94); x.fillRect(dx + 44, trY + 10, 3, 94);
       }
       x.fillStyle = '#0b1218'; x.fillRect(w / 2 - 70, trY + 4, 140, 12);
-      x.fillStyle = '#ffb547'; x.font = '900 9px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('L3 → ZAPOPAN', w / 2, trY + 10.5);
+      x.fillStyle = '#ffcf72'; x.font = '900 11px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('L3 → ZAPOPAN', w / 2, trY + 10.5);
       x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, trY + 104, w, 14);
       grain(x, 0, 0, w, h, r, 0.03, 0.08);
       return true;
@@ -1360,10 +1445,22 @@
       x.globalAlpha = 1;
       const pc = w * 0.62;                                                                    // parroquia de San Pedro
       glow(x, pc, h * 0.3, 190, '255,190,140', 0.18);
-      x.fillStyle = 'rgba(70,40,70,0.75)';
-      x.fillRect(pc - 90, h * 0.32, 180, h * 0.5); x.fillRect(pc - 110, h * 0.12, 40, h * 0.7); x.fillRect(pc + 70, h * 0.12, 40, h * 0.7);
-      for (const tx of [pc - 90, pc + 90]) { x.beginPath(); x.moveTo(tx - 22, h * 0.12); x.lineTo(tx, h * 0.02); x.lineTo(tx + 22, h * 0.12); x.fill(); }
-      x.beginPath(); x.arc(pc, h * 0.32, 52, Math.PI, 0); x.fill();
+      x.fillStyle = 'rgba(61,39,68,0.8)'; x.fillRect(pc - 84, h * 0.33, 168, h * 0.49);
+      // Fachada de la parroquia con torres, campanas y frontón: silueta reconocible al fondo de la calle.
+      for (const tx of [pc - 93, pc + 55]) {
+        x.fillRect(tx, h * 0.13, 38, h * 0.69);
+        x.fillStyle = 'rgba(222,164,134,0.3)'; x.fillRect(tx + 6, h * 0.28, 26, 2);
+        x.fillStyle = 'rgba(61,39,68,0.8)';
+        x.beginPath(); x.moveTo(tx - 5, h * 0.13); x.lineTo(tx + 19, h * 0.035); x.lineTo(tx + 43, h * 0.13); x.closePath(); x.fill();
+        x.fillStyle = 'rgba(21,25,43,0.72)'; x.beginPath(); x.arc(tx + 19, h * 0.22, 9, Math.PI, 0); x.lineTo(tx + 28, h * 0.28); x.lineTo(tx + 10, h * 0.28); x.closePath(); x.fill();
+        x.fillStyle = 'rgba(61,39,68,0.8)';
+      }
+      x.fillRect(pc - 7, h * 0.18, 14, 34); x.fillRect(pc - 18, h * 0.205, 36, 4);
+      x.beginPath(); x.moveTo(pc - 48, h * 0.34); x.quadraticCurveTo(pc, h * 0.22, pc + 48, h * 0.34); x.closePath(); x.fill();
+      x.fillRect(pc - 52, h * 0.34, 104, 9);
+      x.fillStyle = 'rgba(239,195,141,0.32)';
+      for (let wx = pc - 37; wx <= pc + 23; wx += 20) { x.fillRect(wx, h * 0.43, 9, 37); x.fillRect(wx - 4, h * 0.42, 17, 3); }
+      x.fillStyle = 'rgba(25,20,36,0.75)'; x.beginPath(); x.arc(pc, h * 0.71, 20, Math.PI, 0); x.lineTo(pc + 20, h * 0.82); x.lineTo(pc - 20, h * 0.82); x.closePath(); x.fill();
       const cols = ['#e8a0a8', '#f2d06b', '#6cc4b8', '#e98a5c', '#b79ad8', '#f4f0e0', '#e86a6a'];
       const joints = [];
       let fx = -20;
@@ -1414,8 +1511,13 @@
       for (let row = 0; row < 2; row++) for (let ux = 20 + row * 40; ux < w; ux += 80) {
         const uy = 22 + row * 34 + Math.sin(ux * 0.05) * 6, rad = 20;
         x.strokeStyle = 'rgba(40,24,30,0.45)'; x.lineWidth = 1; x.beginPath(); x.moveTo(ux, uy - rad - 6); x.lineTo(ux, uy + 7); x.stroke();
-        x.globalAlpha = 0.6; x.fillStyle = uc[(ux / 80 + row) % uc.length | 0]; x.beginPath(); x.arc(ux, uy, rad, Math.PI, 0); x.fill();
-        x.fillStyle = 'rgba(0,0,0,0.2)'; x.fillRect(ux - rad, uy - 1, rad * 2, 2); x.globalAlpha = 1;
+        x.globalAlpha = 0.72;
+        for (let panel = 0; panel < 5; panel++) {
+          const a0 = Math.PI + panel * Math.PI / 5, a1 = Math.PI + (panel + 1) * Math.PI / 5;
+          x.fillStyle = uc[(panel + (ux / 80 | 0) + row) % uc.length]; x.beginPath(); x.moveTo(ux, uy);
+          x.arc(ux, uy, rad, a0, a1); x.closePath(); x.fill();
+        }
+        x.fillStyle = 'rgba(0,0,0,0.24)'; x.fillRect(ux - rad, uy - 1, rad * 2, 2); x.globalAlpha = 1;
       }
       const pf = ['#ff5d8f', '#ffd166', '#06d6a0', '#4cc9f0', '#f77f00'];                          // papel picado
       for (let fxp = 0; fxp < w; fxp += 18) { const yy = h * 0.47 + Math.sin(fxp / 80) * 8; x.globalAlpha = 0.7; x.fillStyle = pf[(fxp / 18) % pf.length | 0]; x.fillRect(fxp, yy, 13, 12); }
@@ -2257,6 +2359,16 @@
       }
       if (p.hidden && !(sc && sc.missingArt)) continue; // cornisa pintada en el propio fondo
       const x = p.x1, y = p.y, w = p.x2 - p.x1, h = p.h || 12;
+      if (p.lunarReturn) {
+        const pulse = 0.72 + 0.18 * Math.sin(T * 3.2);
+        fillRR(x - 4, y + 4, w + 8, 13, 4, '#101c3b', 0.96);
+        fillRR(x, y, w, 7, 3, '#355b82', 0.98);
+        line(x + 5, y + 1, x + w - 5, y + 1, '#9cf3ff', pulse, 3);
+        line(x + 12, y + 9, x + 28, y + 18, '#69d9ef', 0.82, 2);
+        line(x + w - 12, y + 9, x + w - 28, y + 18, '#69d9ef', 0.82, 2);
+        for (let i = 0; i < 5; i++) circle(x + 18 + i * (w - 36) / 4, y + 4, 2, '#e4fcff', pulse);
+        continue;
+      }
       if(p.schoolFurniture&&schoolMaterial(p.schoolFurniture==='archivo'?'wood_shelf':p.schoolFurniture==='laboratorio'?'lab_top':'locker_top',x,y,w,p.drop?9:15)){if(p.drop){line(x+3,y+2,x+w-3,y+2,'#f0d8a0',.6,1);}continue;}
       if (p.kind === 'bounce') { if (p.artPainted) drawPaintedBounce(p, G); else if (p.umbrella) drawUmbrella(p, T, G); else drawAwning(p, T); continue; }
       if (p.kind === 'pigeon') { if (p.look) drawLookPlatform(p, T, G); else drawPigeon(p, T); continue; }
@@ -2852,7 +2964,7 @@
     const i = progress === null ? waterFrameIndex(t, ms || c.ms, n, loop) : Math.min(n-1,Math.floor(Math.max(0,Math.min(1,progress))*n));
     const f = c.frames[i];
     if (!f || f[0]+f[2]>im.naturalWidth || f[1]+f[3]>im.naturalHeight) return null;
-    return {im, f, ref:a.ref};
+    return {im, f, ref:a.ref, scale:a.scale || 1};
   }
   function drawProductionFrame(p, x, y, sc, face, alpha = 1, rot = 0) {
     const [sx,sy,sw,sh,ax,ay,direction] = p.f;
@@ -3956,7 +4068,11 @@
     else ix = Math.floor(P.animT * 1000 / (FRAME_MS[state] || 100)) % list.length;
     const name = list[Math.max(0, Math.min(list.length - 1, ix))];
     const astroClip = {idle:'idle',run:'walk',fastRun:'walk',jump:'jump',fall:'fall',land:'land',climb:'walk',dash:'dash',kick:'kick',hurt:'hurt',dead:'ko',cheer:'victory'}[state];
-    const prodAstro = outfit==='astronauta' && astroClip ? productionFrame('sofia_astronauta',astroClip,P.dead?G.timers.dying:P.stateT,['idle','run','fastRun','climb'].includes(state),state==='fastRun'?64:0,state==='kick'?1-P.kickT/0.22:null) : null;
+    // V59: reposo con espada y corte sobre el estado kick; los demás estados conservan el atlas existente.
+    const swordClip = outfit==='astronauta' && ropt.spaceSword ? ({idle:'idle_sword',kick:'sword_slash'})[state] : null;
+    const prodClip = swordClip || astroClip;
+    const prodAtlas = swordClip ? 'sofia_astronauta_espada' : 'sofia_astronauta';
+    const prodAstro = outfit==='astronauta' && prodClip ? productionFrame(prodAtlas,prodClip,P.dead?G.timers.dying:P.stateT,swordClip ? state==='idle' : ['idle','run','fastRun','climb'].includes(state),state==='fastRun'?64:0,state==='kick'?1-P.kickT/0.22:null) : null;
     const im = prodAstro ? prodAstro.im : image(astro ? ASTRO_DIR + name + '.webp' : ninaSrc(name, outfit));
     const meta = astro ? ASTRO_META : (NS.ART && NS.ART.SOFIA[name]) || [1, 96, 218];
     if (SH && (astro || prodAstro)) return;
@@ -4004,7 +4120,7 @@
       else rot = Math.max(-1, Math.min(1, P.vx / NS.CONFIG.phys.move)) * 0.05;
       ctx.rotate(rot);
       if (ready(im)) {
-        const sc = SOFIA_BASE / meta[0];
+        const sc = SOFIA_BASE * (prodAstro ? prodAstro.scale : 1) / meta[0];
         // Respiración sutil en reposo y aplastado breve al aterrizar.
         const breathe = state === 'idle' ? Math.sin(T * 2.6) * 0.012 : 0;
         const land = state === 'land' ? 0.05 * Math.max(0, 1 - P.stateT / 0.16) : 0;
@@ -4032,7 +4148,7 @@
       for (let i = 1; i <= 3; i++) line(P.x - P.zip.ux * (10 + i * 8), P.y - 8 + i * 6, P.x - P.zip.ux * (24 + i * 8), P.y - 8 + i * 6, '#cfe8ff', 0.35, 1.5);
     }
     if (P.dashT > 0) for (let i = 1; i <= 3; i++) line(P.x - P.face * (14 + i * 9), P.y - 10 + i * 6, P.x - P.face * (30 + i * 9), P.y - 10 + i * 6, '#4ce7ee', 0.5, 2);
-    if (P.kickT > 0 && !drawHdFx('slash', P.x + P.face * 29, P.y - 9, 1 - P.kickT / 0.22, 85, P.face, 0.88)) { const k = P.kickT / 0.22; line(P.x + P.face * 16, P.y - 9, P.x + P.face * 58, P.y - 9, '#ffd35a', 0.35 * k, 3); ring(P.x + P.face * 58, P.y - 9, 9, 9, '#ffe9a8', 0.5 * k, 2); }
+    if (P.kickT > 0 && !(swordClip === 'sword_slash' && prodAstro) && !drawHdFx('slash', P.x + P.face * 29, P.y - 9, 1 - P.kickT / 0.22, 85, P.face, 0.88)) { const k = P.kickT / 0.22; line(P.x + P.face * 16, P.y - 9, P.x + P.face * 58, P.y - 9, '#ffd35a', 0.35 * k, 3); ring(P.x + P.face * 58, P.y - 9, 9, 9, '#ffe9a8', 0.5 * k, 2); }
   }
 
   function drawCinematic(G, T) {
@@ -4041,10 +4157,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     fillRect(0, 0, cw, Math.max(28, ch * 0.09), '#050a10', 0.92);
     fillRect(0, ch - Math.max(28, ch * 0.09), cw, Math.max(28, ch * 0.09), '#050a10', 0.92);
-    const phrases = G.world.portal ? ['¡VENGAN, GATAS!', 'EL PORTAL SE ABRE…', 'LAS CASCADAS QUEDAN ATRÁS'] :
-      G.missionId === 'submarino' ? ['¡A LA ESCOTILLA!', 'LA CÁMARA SE SELLA…', 'RUMBO A LA SUPERFICIE'] :
-      G.missionId === 'espacial' ? ['¡TODAS AL MÓDULO!', 'DESPEGUE LUNAR…', 'REGRESO DE LA ÓRBITA'] :
-      ['¡LUNA, MORITA, SUBAN!', 'EL MOTOR ARRANCA…', 'RUTA 6 · A CASA'];
+    const phrases = NS.STORY.victoryCinematic(G.missionId, !!G.world.portal);
     text(phrases[p < .38 ? 0 : p < .72 ? 1 : 2], cw / 2, ch * 0.14, Math.max(12, Math.min(22, cw * 0.035)), '#ffe9a8');
   }
 
@@ -4121,6 +4234,61 @@
     const g=ctx.createLinearGradient(0,V.y1,0,V.y2);
     g.addColorStop(0,a[0]+'10'); g.addColorStop(.5,'#00000000'); g.addColorStop(1,a[1]+'30');
     ctx.fillStyle=g; ctx.fillRect(V.x1,V.y1,w,h);
+  }
+  const PARAFALLS_BUILD_ASSET_DIR = 'assets/scenes/waterfalls/parafalls_v2/roblox/';
+  const PARAFALLS_BUILD_SPRITES = Object.freeze({
+    wood_crate: 'wood_crate.png', crystal_rock: 'crystal_rock.png',
+    gold_ore: 'gold_ore.png', brick_pile: 'brick_pile.png', wood_bridge: 'wood_bridge.png'
+  });
+  function drawRobloxSpring(p, t) {
+    const cx = (p.x1 + p.x2) / 2, w = p.x2 - p.x1, bob = Math.sin(t * 5 + p.x1 * 0.03) * 1.5;
+    fillRR(p.x1 + 2, p.y - 8, w - 4, 9, 3, '#25344a');
+    fillRR(p.x1 + 5, p.y - 11, w - 10, 5, 2, '#21d5e7');
+    fillRect(p.x1 + 8, p.y - 9, w - 16, 1.5, '#d5ffff', 0.86);
+    ctx.save();
+    ctx.strokeStyle = '#ffcf4a'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.moveTo(cx - 15, p.y - 11 + bob); ctx.lineTo(cx - 10, p.y - 19 + bob);
+    ctx.lineTo(cx - 5, p.y - 11 + bob); ctx.lineTo(cx, p.y - 19 + bob);
+    ctx.lineTo(cx + 5, p.y - 11 + bob); ctx.lineTo(cx + 10, p.y - 19 + bob);
+    ctx.lineTo(cx + 15, p.y - 11 + bob); ctx.stroke(); ctx.restore();
+    fillRR(cx - 19, p.y - 22 + bob, 38, 3, 1.5, '#fff0a3', 0.9);
+  }
+  function drawRobloxStud(drop, t) {
+    const bob = Math.sin(t * 4.5 + drop.x * 0.02) * 3, x = drop.x, y = drop.y + bob;
+    circle(x, y, 13, '#ffc72c', 0.18);
+    fillRR(x - 8, y - 7, 16, 14, 3, '#d99a21');
+    fillRR(x - 6, y - 9, 12, 13, 3, '#ffd84e');
+    fillRR(x - 3, y - 13, 6, 6, 2, '#fff2a6');
+    fillRect(x - 4, y + 1, 8, 2, '#bd781b', 0.85);
+  }
+  function drawParafallsBuild(G, V) {
+    const state = G.robloxBuild;
+    if (!state || G.room) return;
+    for (const placed of state.bridges) {
+      const p = placed.platform;
+      if (placed.scene !== G.tramo || p.x2 < V.x1 || p.x1 > V.x2 || p.y < V.y1 - 120 || p.y > V.y2 + 40) continue;
+      const im = image(PARAFALLS_BUILD_ASSET_DIR + PARAFALLS_BUILD_SPRITES[placed.sprite]);
+      if (!ready(im)) continue;
+      const w = p.x2 - p.x1, h = w * im.naturalHeight / im.naturalWidth;
+      ctx.drawImage(im, (p.x1 + p.x2 - w) / 2, p.y - h, w, h);
+    }
+    for (const placed of state.springPads) {
+      const p = placed.platform;
+      if (placed.scene !== G.tramo || p.x2 < V.x1 || p.x1 > V.x2 || p.y < V.y1 - 40 || p.y > V.y2 + 30) continue;
+      drawRobloxSpring(p, G.world.t);
+    }
+    for (const drop of state.studDrops) {
+      if (drop.got || drop.scene !== G.tramo || drop.x < V.x1 - 20 || drop.x > V.x2 + 20 || drop.y < V.y1 - 30 || drop.y > V.y2 + 30) continue;
+      drawRobloxStud(drop, G.world.t);
+    }
+    for (const prop of state.props) {
+      if (prop.broken || prop.scene !== G.tramo || prop.x < V.x1 - prop.w || prop.x > V.x2 + prop.w || prop.y < V.y1 - prop.h || prop.y > V.y2 + 30) continue;
+      const im = image(PARAFALLS_BUILD_ASSET_DIR + PARAFALLS_BUILD_SPRITES[prop.sprite]);
+      if (!ready(im)) continue;
+      const scale = Math.min(prop.w / im.naturalWidth, prop.h / im.naturalHeight);
+      const w = im.naturalWidth * scale, h = im.naturalHeight * scale;
+      ctx.drawImage(im, prop.x - w / 2, prop.y - h, w, h);
+    }
   }
   function drawPlatformFinish(G,V) {
     // Only surfaces actually rendered, never hidden background ledges or moving/unstable props.
@@ -4214,6 +4382,7 @@
     drawRopes(G, V, T);
     drawPlatforms(G, V);
     drawPlatformFinish(G,V);
+    drawParafallsBuild(G,V);
     drawDoors(G, V, T);
     drawCheckpoints(G, V, T);
     drawMidpoints(G, V, T);

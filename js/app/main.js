@@ -6,6 +6,8 @@
   const NS = root.CAMION;
   const C = NS.CONFIG, ST = NS.STORY, R = NS.Render;
   const DT = C.phys.dt || 1 / 60, MAX_STEPS = 5;
+  const SPACE_PLAYER_ART = ['assets/production/sofia_astronauta/atlas.png', 'assets/production/sofia_astronauta_espada/atlas.png'];
+  const SPACE_ART_WAIT_MS = 1500;
   const params = new URLSearchParams(location.search);
   const QA = params.has('qa'), MANUAL = QA && params.get('manual') === '1';
 
@@ -72,10 +74,13 @@
   const GDL_CINE_KEY = 'camion-cinematic-guadalajara-seen';
   const SPACE_CINE_KEY = 'camion-cinematic-espacio-seen';
   const PARAFALLS_CINE_KEY = 'camion-cinematic-parafalls-seen';
+  const EPILOGUE_CINE_KEY = 'camion-cinematic-epilogue-seen';
   const marineCineSeen = () => store.get(MARINE_CINE_KEY, '0') === '1';
   const guadalajaraCineSeen = () => store.get(GDL_CINE_KEY, '0') === '1';
   const parafallsCineSeen = () => store.get(PARAFALLS_CINE_KEY, '0') === '1';
-  const refreshCineMenu = () => { if (NS.ToxiPlayer) NS.ToxiPlayer.refreshMenu(!!G.save.epilogue, marineCineSeen(), guadalajaraCineSeen(), parafallsCineSeen(), store.get(SPACE_CINE_KEY, '0') === '1'); };
+  const refreshCineMenu = () => { if (NS.ToxiPlayer) NS.ToxiPlayer.refreshMenu(!!G.save.epilogue, marineCineSeen(), guadalajaraCineSeen(), parafallsCineSeen(),
+    store.get(SPACE_CINE_KEY, '0') === '1', store.get(CALZADA_CINE_KEY, '0') === '1',
+    !!(G.save.missions && G.save.missions.calzada >= NS.Chase.SECTIONS.length)); };
   // El reproductor carga después de este archivo: al estar listo recibe el vestuario y pinta los botones del menú.
   root.addEventListener('camion:toxiplayer-ready', () => {
     if (NS.ToxiPlayer.setLook) NS.ToxiPlayer.setLook(opt.ninaLook);
@@ -207,7 +212,7 @@
         case 'victory': {
           audio.sfx('win'); audio.sfx('luna'); audio.sfx('morita');
           if (!chase.practice) { NS.Chase.applyVictory(G.save, e.stats); saveNow(); }
-          const show = () => ui.showChaseResult({ won: true, stats: e.stats, stars: e.stars, best: G.save.chase });
+          const show = () => { refreshCineMenu(); ui.showChaseResult({ won: true, stats: e.stats, stars: e.stars, best: G.save.chase }); };
           if (opt.cinematics && NS.ToxiPlayer && NS.ToxiPlayer.play({ set: 'calzada_fin', finishLabel: 'CONTINUAR', onDone: show })) break;
           show();
           break;
@@ -262,15 +267,15 @@
   }
 
   function resetProgress() {
-    for (const key of [SAVE_KEY, 'camion-v35-save', 'camion-v34-save', 'camion-v33-save', 'camion-unlocked', 'camion-best-score', 'camion-descent-best', 'camion-cinematic-seen', MARINE_CINE_KEY, GDL_CINE_KEY, SPACE_CINE_KEY, 'camion-cinematic-calzada-seen', PARAFALLS_CINE_KEY]) {
+    for (const key of [SAVE_KEY, 'camion-v35-save', 'camion-v34-save', 'camion-v33-save', 'camion-unlocked', 'camion-best-score', 'camion-descent-best', 'camion-cinematic-seen', MARINE_CINE_KEY, GDL_CINE_KEY, SPACE_CINE_KEY, CALZADA_CINE_KEY, PARAFALLS_CINE_KEY, EPILOGUE_CINE_KEY]) {
       try { root.localStorage.removeItem(key); } catch (_) { /* sin almacenamiento */ }
     }
     for (let i = 0; i < 40; i++) { try { root.localStorage.removeItem('camion-boss-cinematic-v38-scene-' + i); } catch (_) { /* nada */ } }
     bossCinematicSeen.clear();
     G.save = NS.Game.defaultSave();
+    G.discardRun();
     store.set(SAVE_KEY, JSON.stringify(G.save));
-    ui.paintMenu(G, opt);
-    refreshCineMenu();
+    toMenu();
     ui.toast('PROGRESO BORRADO', 2, 2);
   }
 
@@ -280,12 +285,27 @@
     exitChase();
     mission = mission | 0; tramo = tramo | 0;
     const practice = !!opt.freeSelect; // acceder a cualquier tramo no falsifica el progreso ni fuerza práctica
-    const go = () => {
+    const begin = (swordReady) => {
       if (!practice && mission === 0 && tramo === 0) store.set('camion-cinematic-seen', '1');
+      R.setOptions({ spaceSword: mission === 3 && swordReady });
       input.releaseAll(); ui.clearOverlays();
       if(mission===2){bossCinematicSeen.delete('practice:2');bossCinematicSeen.delete('story:2');}
       G.newRun({ mission, startTramo: tramo, difficulty: opt.difficulty, practice });
       afterStart();
+    };
+    const go = () => {
+      if (mission !== 3) { begin(false); return; }
+      // enterWorld primero: al cambiar de misión el renderer vacía los atlases del mundo anterior.
+      R.enterWorld('espacial');
+      let timer;
+      const timeout = new Promise((resolve) => { timer = root.setTimeout(() => resolve(null), SPACE_ART_WAIT_MS); });
+      Promise.race([R.preload(SPACE_PLAYER_ART), timeout]).then((loaded) => {
+        root.clearTimeout(timer);
+        begin(Array.isArray(loaded) && loaded.every(Boolean));
+      }).catch(() => {
+        root.clearTimeout(timer);
+        begin(false);
+      });
     };
     if (!skipIntro && mission === 0 && tramo === 0 && !cinematicSeen()) {
       if (NS.ToxiPlayer && NS.ToxiPlayer.play({ set: 'prologo', onDone: go })) return;
@@ -311,7 +331,10 @@
     if (NS.ToxiPlayer && NS.ToxiPlayer.play({ set: 'prologo', onDone: (fin) => { if (fin) startRun(0, 0, true); } })) return true;
     return false;
   }
-  function playEpilogue() { audio.ensure(); return !!(NS.ToxiPlayer && NS.ToxiPlayer.play({ set: 'epilogo' })); }
+  function playEpilogue() {
+    audio.ensure();
+    return !!(NS.ToxiPlayer && NS.ToxiPlayer.play({ set: 'epilogo', onDone: () => store.set(EPILOGUE_CINE_KEY, '1') }));
+  }
   /* La Toxifamilia: entrega una mision SOLO al completar sus escenas.
      Mantiene intacta la seleccion normal del menu y no repite el intro de Sofía. */
   root.addEventListener('camion:toxifamilia:start-mission', (event) => {
@@ -339,7 +362,7 @@
     audio.stop(); input.releaseAll(); ui.clearOverlays();
     exitChase();
     if (G.world) { G.state = 'menu'; }
-    ui.paintMenu(G, opt); ui.show('menu');
+    ui.paintMenu(G, opt); ui.show('menu'); refreshCineMenu();
   }
   const sceneTheme = (i) => { const sc = G.world && G.world.scenes[i]; return sc ? (sc.bg === 'metro' ? 'metro' : sc.theme) : 'guadalajara'; };
   // V58.8.43: la pausa muestra la misión del tramo actual (o el tramo de la Calzada).
@@ -405,7 +428,11 @@
         case 'dying': audio.stop(); audio.sfx('lose'); break;
         case 'gameover': ui.showGameOver(e, G); break;
         case 'victoryStart': audio.stop(); if (G.mission < 2) { audio.sfx('honk'); audio.sfx('motor'); } audio.sfx('win'); audio.sfx('luna'); audio.sfx('morita'); break;
-        case 'victory': ui.showVictory(e); refreshCineMenu(); break;
+        case 'victory':
+          ui.showVictory(e); refreshCineMenu();
+          // El cierre del Archivo 01 se ve al desbloquearse, una sola vez; el botón de replay sigue disponible.
+          if (e.postCredits && opt.cinematics && store.get(EPILOGUE_CINE_KEY, '0') !== '1') playEpilogue();
+          break;
         case 'gem': audio.sfx('gem'); break;
         case 'power': audio.sfx('power'); break;
         case 'key': audio.sfx('key'); break;

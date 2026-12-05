@@ -41,7 +41,7 @@ test('Parafalls: primer inicio y replay usan progreso persistente y assets cache
   const main = read('js/app/main.js');
   assert.match(main, /mission === 4 && tramo === 0 && opt\.cinematics && !parafallsCineSeen\(\)/);
   assert.match(main, /PARAFALLS_CINE_KEY, '1'/);
-  assert.match(main, /PARAFALLS_CINE_KEY\]\)/);
+  assert.match(main, /PARAFALLS_CINE_KEY, EPILOGUE_CINE_KEY\]\)/);
   const player = read('js/app/toxifamilia_cinematic.js');
   assert.match(player, /SETS\.parafalls = manifest\.validate\(manifest\.PARAFALLS \|\| \[\]\)/);
   assert.match(player, /btnParafalls/);
@@ -50,7 +50,15 @@ test('Parafalls: primer inicio y replay usan progreso persistente y assets cache
     assert.ok(sw.includes(asset), `Service Worker sin ${asset}`);
   }
   const html = read('Se_Me_Fue_El_Camion.html');
-  for (const route of ['js/core/toxifamilia.js?v=58.8.42', 'js/app/main.js?v=58.8.43', 'js/app/toxifamilia_cinematic.js?v=58.8.40', 'css/toxifamilia.css?v=58.8.40']) {
-    assert.ok(html.includes(route), `HTML no versiona ${route}`);
+  const toxifamiliaVersion = html.match(/js\/core\/toxifamilia\.js\?v=([^"']+)/);
+  assert.ok(toxifamiliaVersion, 'HTML conserva la URL versionada de toxifamilia.js');
+  assert.ok(sw.includes(`js/core/toxifamilia.js?v=${toxifamiliaVersion[1]}`), 'Service Worker precarga la versión de toxifamilia.js usada por el HTML');
+  for (const asset of ['js/app/toxifamilia_cinematic.js', 'css/toxifamilia.css']) {
+    const route = asset.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const version = html.match(new RegExp(`${route}\\?v=([^"']+)`));
+    assert.ok(version, `HTML conserva la URL versionada de ${asset}`);
+    assert.ok(sw.includes(`${asset}?v=${version[1]}`), `Service Worker precarga la versión de ${asset} usada por el HTML`);
   }
+  const mainVersion = html.match(/js\/app\/main\.js\?v=([^"']+)/)[1];
+  assert.ok(sw.includes(`js/app/main.js?v=${mainVersion}`), 'Service Worker precarga la versión del main usada por el HTML');
 });

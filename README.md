@@ -20,11 +20,64 @@ Controles en pantalla (táctil) y teclado. Se instala como app (PWA) y funciona 
 **Paquete para jugar**: `bash tools/empaquetar.sh` arma `Se_Me_Fue_El_Camion_V<versión>.zip`. Lleva solo lo que usa
 el juego y un `LEEME.txt` con instrucciones. En GitHub: Actions → «Empaquetar juego completo» → Run workflow.
 
-> **Versión principal: V59** en `main` (`js/core/config.js` → 59.0.0). V59 continúa la línea V58.8.x
+> **Versión de esta rama: V59.0.8** en `release/v59` (`js/core/config.js`). V59 continúa la línea V58.8.x
 > (compilación **V58.8.23 · Santuario de Poseidón**, ver `ENTREGA_V58_8_23.md`, hasta V58.8.43). El número salta a
 > 59 para quedar por encima de la antigua V58.9 (`release/v58.9.33-unificado`), que ya está contenida en `main`.
 > Las secciones «V58.9» y anteriores de este archivo son historia; lo nuevo desde V58.8.24 está en
 > `CHANGELOG_V58_8_24.md` y `CHANGELOG_V59.md`.
+
+## Novedades V59.0.8 · El final lunar ya permite volver a combatir
+
+- El Emperador Marciano principal sigue custodiando el módulo; el jefe secreto no es requisito para terminar la misión.
+- Una repisa celeste vuelve a conectar la calle con la arena mediante dos saltos; el aviso de salida orienta al jugador y el combate usa la física habitual.
+- La ruta de campaña de QA derrota al jefe desde la arena y regresa al módulo. También se protege el descarte de runs y el retry desde una secuencia completa.
+- Continuidad de replay y rótulos narrativos revisada; runtime y caché PWA sincronizados en `59.0.8`.
+
+## Novedades V59.0.7 · La Ruta 6 de Guadalajara tiene un recorrido claro
+
+- La historia ahora presenta Guadalajara como una persecución de 13 paradas: las pistas del chofer llevan del Centro a las Arcadas, de ahí a la Línea 3 y al Mercado, hasta alcanzar el camión en la Plaza de las Jacarandas.
+- Los textos de los capítulos y de los contratos conectan cada objetivo con el siguiente; el HUD identifica el avance como `RUTA 6 · NN/13`.
+- La tarjeta de selección explica el estilo propio de cada mundo: exploración/rescate, persecución urbana, conducción arcade, buceo, combate de baja gravedad y recolección/construcción.
+- No se agrega otro sistema de contratos ni se cambia la obligación de los bonus; el cierre de Plaza conserva el enlace al retén de La Calzada.
+
+## Novedades V59.0.6 · Recolección y resortes Roblox en Parafalls
+
+- Al romper props aparecen studs Roblox que se recogen al acercarse; el HUD muestra su inventario y los límites.
+- Con 3 maderas, 1 piedra y 2 studs se construye un resorte en una repisa ancha; al aterrizar, la física nativa lo lanza hacia arriba. Máximo dos resortes.
+- Tecla N y botón táctil RESORTE; B/V siguen construyendo puentes. Los controles y mecánicas quedan aislados en Parafalls.
+- Caché PWA y recursos runtime sincronizados en `59.0.6`; V59.0.5 se conserva como entrega anterior.
+
+## Novedades V59.0.5 · Caché coherente y entregas protegidas
+
+- Los scripts y estilos runtime modificados usan el token `59.0.5` tanto en HTML como en el precache del Service Worker, evitando servir versiones antiguas desde cachés HTTP/CDN.
+- El empaquetador construye primero en una carpeta temporal y se niega a borrar o reemplazar un ZIP o carpeta de entrega que ya existan.
+- No se cambian las reglas de juego de V59.0.4; esta revisión fortalece actualización PWA y generación de entregas.
+
+## Novedades V59.0.4 · Construcción Roblox en Parafalls
+
+- Las cajas y rocas de las tres láminas se rompen con PATADA y entregan madera o piedra; el inventario por material tiene tope de 12.
+- Con 2 de madera y 1 de piedra se colocan puentes de 120 unidades en bordes válidos; máximo seis, con colisiones de la física del juego.
+- Los recortes PNG de la biblioteca se dibujan sobre el arte pintado; HUD y botón táctil aparecen solo en Parafalls. Teclas B/V.
+- Service Worker, URLs, recursos empaquetados e instrucciones se sincronizan en `59.0.4`.
+
+## Novedades V59.0.3 · Cierre integrado de La Toxi Familia
+
+- La escena final de Puente Grande se reproduce automáticamente al desbloquearse con las seis llaves, una sola vez; se puede repetir desde el menú y saltar como antes.
+- El último plano identifica el cierre del Archivo 01 sin quitar el enlace narrativo a *Legend of Presos*.
+- No cambian la condición de las llaves, la campaña ni las mecánicas.
+
+## Novedades V59.0.2 · Guadalajara con identidad por tramo
+
+- Las trece escenas usan ambientes laterales específicos de día, amanecer, atardecer o noche, con caché limitada y sin activar las capas antiguas defectuosas.
+- Azoteas vuelve a mostrar su skyline procedural; Tlaquepaque gana una parroquia y sombrillas más legibles, y el Metro mejora sus señales.
+- Terminal recibe un tinte cálido acorde con el amanecer. Mapas, hitboxes, controles y mecánicas permanecen intactos.
+
+## Novedades V59.0.1 · Integración visual y correcciones
+
+- Atlas de espada del astronauta integrado para reposo y animación visual de patada; los demás estados conservan el atlas base.
+- La espada se precarga antes de iniciar el mundo espacial; si no está lista, se conserva el aspecto de respaldo durante toda la partida.
+- Se corrige el aislamiento de medallas en práctica, la combinación de teclado/táctil y el paso de eventos de cuerda al audio.
+- No cambian controles, hitboxes, balance ni reglas de combate. Disparo y hoja alternativa de protagonista siguen como referencias no activas.
 
 ## Novedades V59.0.0 · Salto de versión
 
@@ -155,7 +208,7 @@ Opciones incluye **Aspecto de Sofía** (original / uniforme / rosa).
 node --test tests/*.test.js
 ```
 
-Versión de desarrollo: **V59.0.0** en `main` (`js/core/config.js` → 59.0.0), rama principal.
+Versión de desarrollo: **V59.0.7** en `release/v59` (`js/core/config.js`).
 
 ## V54 · Submarino y Espacio ampliados
 

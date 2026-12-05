@@ -1,0 +1,57 @@
+{
+  "format": "camion.library.prepared-sheet.v1",
+  "purpose": "Hojas fuente con fondo plano convertido a transparencia; originales conservados.",
+  "output_format": "PNG RGBA8888",
+  "processing": {
+    "method": "Pillow edge-connected flood fill on RGB copy",
+    "seed_xy": [
+      0,
+      0
+    ],
+    "threshold": 18,
+    "resize": false,
+    "crop": false,
+    "frames_split": false
+  },
+  "assets": [
+    {
+      "file": "astronauta_espada.png",
+      "source_library_file": "43806.jpg",
+      "description": "Hoja de poses de combate con espada y efectos.",
+      "size_px": [
+        2752,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_pixel_fraction": 0.63796,
+      "sha256": "da39ea9a8d60dd17fe2b70188547ab04424ccc223faed7d8b08f6cb7c6dc0ac4",
+      "frame_metadata": "Not yet defined; original positions and dimensions are preserved."
+    },
+    {
+      "file": "astronauta_arma.png",
+      "source_library_file": "43807.jpg",
+      "description": "Hoja de poses de combate con arma de energía y disparos.",
+      "size_px": [
+        2752,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_pixel_fraction": 0.67462,
+      "sha256": "d55bb0c058105f654f5f2423e9c4e963d51ee531148d55ea6763f750b63374e5",
+      "frame_metadata": "Not yet defined; original positions and dimensions are preserved."
+    },
+    {
+      "file": "protagonista_poses.png",
+      "source_library_file": "43809.jpg",
+      "description": "Hoja de poses de la protagonista en ropa casual: espera, caminar, correr, ataques y reacciones.",
+      "size_px": [
+        2752,
+        1536
+      ],
+      "mode": "RGBA",
+      "transparent_pixel_fraction": 0.66132,
+      "sha256": "031b7649c0aa19bf61ae6f2045bfdfe646e57998bd124981c340c5977f2d6622",
+      "frame_metadata": "Not yet defined; original positions and dimensions are preserved."
+    }
+  ]
+}

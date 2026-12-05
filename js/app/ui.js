@@ -70,7 +70,7 @@
     const hudCache = {};
     // V58.8.38: la tarjeta, la portada y el HUD usan el mismo nombre de cada mundo; cada texto dice el objetivo y el jefe.
     const worldNames = {escuela:'LA ESCUELA',guadalajara:'GUADALAJARA',calzada:'LA CALZADA',submarino:'EL SUBMARINO',espacial:'EL ESPACIO',parafalls:'CASCADAS DEL CIELO'};
-    const worldDescriptions = {escuela:'La campana sonó. Baja por la escuela y alcanza la Ruta 6.',guadalajara:'Del centro a la Plaza de las Jacarandas: cruza la ciudad y alcanza la Ruta 6.',calzada:'Sofía arranca la moto de su mamá en el Parque Agua Azul, vence al Maestro y a la Señora de la Cuchara y derriba el tráiler blindado.',submarino:'Baja por la isla, bucea por la ciudad hundida y desciende al abismo de Poseidón.',espacial:'Cruza la Luna hueca y vence al Emperador Marciano para volver a la Tierra.',parafalls:'Parafalls: cruza el portal en versión cúbica y libera a los guardianes de las cascadas.'};
+    const worldDescriptions = {escuela:'Exploración y rescate: cruza aulas, patios y pasadizos; recupera las llaves y abre la salida hacia la Ruta 6.',guadalajara:'Persecución urbana en 13 paradas: usa atajos, supera retenes y sigue las señales del chofer hasta la Plaza de las Jacarandas.',calzada:'Conducción arcade: cambia de carril, frena, acelera y usa nitro para cruzar el retén en la moto de mamá.',submarino:'Exploración y buceo: baja por la isla, nada entre ruinas y usa las balizas de rescate antes del abismo de Poseidón.',espacial:'Plataformas de baja gravedad y combate: controla saltos largos, esquiva drones y derrota al Emperador Marciano.',parafalls:'Recolección y construcción: rompe props, reúne madera, piedra y studs; fabrica puentes y resortes para abrirte paso.'};
 
     function show(id) {
       activePanel = id || null;
@@ -187,7 +187,8 @@
     function hud(G) {
       if (!G.run) return;
       const r = G.run, P = G.P, total = G.world.scenes.length;
-      set('hudTramo', G.room ? (G.room.secret ? 'ZONA SECRETA' : G.room.theme === 'alcantarilla' ? 'ALCANTARILLA' : 'SÓTANO') : 'TRAMO ' + (G.tramo + 1) + '/' + total);
+      const routeLabel = ST.routeHudText ? ST.routeHudText(G.missionId, G.tramo, total) : '';
+      set('hudTramo', G.room ? (G.room.secret ? 'ZONA SECRETA' : G.room.theme === 'alcantarilla' ? 'ALCANTARILLA' : 'SÓTANO') : routeLabel || 'TRAMO ' + (G.tramo + 1) + '/' + total);
       const boss = G.world.foes.find((f) => f.isBoss && !f.dead && f.scene === G.tramo && f.region === 'main');
       // V58.7: en una zona secreta el objetivo es su jefe; ya vencido, la salida (al otro extremo).
       const secretBoss = G.room && G.room.secret ? G.world.foes.find((f) => f.isBoss && !f.dead && f.region === G.room.id) : null;
@@ -252,6 +253,17 @@
       // V58 · Recarga de la orden a las gatitas (texto en el HUD y anillo en el botón).
       const cmd = G.companions ? G.companions.cmdCD || 0 : 0, max = (G.companions && G.companions.cmdMax) || 1;
       set('catsHud', cmd > 0 ? 'GATAS EN ' + Math.ceil(cmd) + ' s' : 'GATAS LISTAS');
+      const buildHud = $('buildHud'), buildButton = document.querySelector('.ctl.build'), springButton = document.querySelector('.ctl.spring');
+      const buildActive = !!(G.robloxBuild && !G.room);
+      if (buildHud) {
+        buildHud.hidden = !buildActive;
+        if (buildActive) {
+          const b = G.robloxBuild, label = 'MADERA ' + b.materials.wood + ' · PIEDRA ' + b.materials.stone + ' · STUDS ' + b.studs + '/' + b.maxStuds + '\nPUENTES ' + b.bridges.length + '/' + b.maxBridges + ' · RESORTES ' + b.springPads.length + '/' + b.maxSpringPads;
+          if (buildHud.textContent !== label) buildHud.textContent = label;
+        }
+      }
+      if (buildButton) buildButton.hidden = !buildActive;
+      if (springButton) springButton.hidden = !buildActive;
       const btn = document.querySelector('.ctl.cats');
       if (btn) { const k = (Math.round((cmd / max) * 20) / 20).toFixed(2); if (btn.dataset.cd !== k) { btn.dataset.cd = k; btn.style.setProperty('--cd', k); btn.classList.toggle('ready', cmd <= 0); } }
     }

@@ -551,8 +551,8 @@
       }
     } else if (b) b.remove();
   }
-  /** Botones del menú: epílogo, llegada al mar y transición urbana aparecen solo cuando ya se desbloquearon. */
-  function refreshMenu(epilogueUnlocked, marineSeen, guadalajaraSeen, parafallsSeen, espacioSeen) {
+  /** Botones del menú: las escenas de campaña aparecen solo cuando ya se vieron o desbloquearon. */
+  function refreshMenu(epilogueUnlocked, marineSeen, guadalajaraSeen, parafallsSeen, espacioSeen, calzadaSeen, calzadaFinUnlocked) {
     // V58.6: etiquetas cortas (van en la franja de opciones del menú compacto).
     menuButton('btnEpilogo', '▶ ESCENA FINAL', !!epilogueUnlocked && SETS.epilogo.length > 0, () => play({ set: 'epilogo' }));
     menuButton('btnMarino', '▶ LLEGADA AL MAR', !!marineSeen && SETS.marino.length > 0, () => play({ set: 'marino' }));
@@ -561,6 +561,10 @@
     menuButton('btnEspacio', '▶ LLEGADA A LA LUNA', !!espacioSeen && SETS.espacio.length > 0, () => play({ set: 'espacio' }));
     menuButton('btnParafalls', '▶ PORTAL DE PARAFALLS', !!parafallsSeen && SETS.parafalls.length > 0,
       () => play({ set: 'parafalls', finishLabel: '¡AL PARAFALLS!' }));
+    menuButton('btnCalzada', '▶ LLEGADA A LA CALZADA', !!calzadaSeen && SETS.calzada.length > 0,
+      () => play({ set: 'calzada', onDone: () => {} }));
+    menuButton('btnCalzadaFin', '▶ FINAL DE LA CALZADA', !!calzadaFinUnlocked && SETS.calzada_fin.length > 0,
+      () => play({ set: 'calzada_fin', onDone: () => {} }));
   }
   /** El menú avisa el vestuario elegido (lo usa la llegada al mar al repetirse desde el menú). */
   function setLook(value) { if (typeof value === 'string') { menuLook = value; if (!active) look = value; } }

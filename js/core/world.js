@@ -497,6 +497,14 @@
         waterZone: bossWater, lane: bossLane || { x1: Math.max(W.bounds.x1 + 30, arena.x1 + 22), x2: Math.min(W.bounds.x2 - 30, arena.x2 - 22) }
       });
       boss.arena = arena;
+      // V59: el módulo está en la calle bajo el Emperador; esta repisa de retorno forma dos saltos
+      // normales (calle → repisa → arena), para que el gate del jefe no convierta el final lunar en un softlock.
+      if (sc.theme === 'espacial' && bossDef.skin === 'emperador_marciano') {
+        const cx = (arena.x1 + arena.x2) / 2;
+        const returnStep = addPlatform({ scope, kind: 'floor', x1: cx - 92, x2: cx + 92,
+          y: arena.y + 96, h: 14, theme: sc.theme, skin: 'scaffold', scene: sc.index, region: 'main', lunarReturn: true });
+        boss.returnStep = returnStep;
+      }
       // V58.8.29: un jefe volador más alto que el dron sube lo necesario para que Sofía siga pasando por debajo.
       if ((bossDef.kind === 'pigeon' || bossDef.kind === 'drone') && boss.h > 42) { boss.y = boss.baseY = arena.y - 63 - boss.h / 2; boss.spawn = { x: boss.x, y: boss.y }; }
       addFoe(boss);

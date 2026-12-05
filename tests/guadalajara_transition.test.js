@@ -42,12 +42,12 @@ test('la transición escuela–Guadalajara valida escenas breves, visuales y sin
   for (const asset of T.assetsOf(scenes)) assert.ok(fs.existsSync(path.join(ROOT, asset)), `falta asset ${asset}`);
   assert.equal(T.SOURCE.status, 'adapted_from_chat_script');
   const render = fs.readFileSync(path.join(ROOT, 'js/app/render.js'), 'utf8');
-  assert.match(render, /GDL_V584 = PXD \+ 'guadalajara_v584\/'/);
-  assert.match(render, /00_cielo_atardecer\.webp/);
-  assert.match(render, /01_ciudad_lejana_franja\.webp/);   // V58.8.38: franja limpia (sin la viñeta ni su fleco)
-  // V58.8.30: el primer Guadalajara usa solo el cielo junto a su panel pintado (mitad alta); V58.8.38: en la mitad
-  // baja (la arena del jefe, sin panel) también la ciudad lejana.
-  assert.match(render, /guadalajara:\s+\{ top: GDL_SKY\('barrios_inferiores'\), bottom: GDL\('barrios_inferiores'\) \}/);
+  assert.match(render, /GDL_PROFILES = \{/);
+  assert.match(render, /night:\s*\{ sky:/);
+  assert.match(render, /day:\s*\{ sky:/);
+  assert.match(render, /guadalajara:\s+\{ top: GDL_SKY\('day'\), bottom: GDL\('dusk'\) \}/);
+  assert.doesNotMatch(render, /GDL_V584 =/);
+  assert.doesNotMatch(render, /assets\/parallax\/guadalajara\//);
   assert.match(render, /own && !\(sc\.artPainted && sc\.map\.art && sc\.map\.art\.length\)/);
   const lv = fs.readFileSync(path.join(ROOT, 'js/core/levels.js'), 'utf8');
   assert.match(lv, /guadalajara:\s+\{ keepWidth: true, painted: true, pieces: \[\'plain\', \'zip\', \'bounce\'\] \}/);

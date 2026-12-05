@@ -70,6 +70,7 @@ test('sin el columpio la barda no se pasa: ni corriendo, ni saltando, ni con DAS
 test('con el columpio sí se pasa: correr, saltar a la cuerda, columpiarse y soltar con SALTAR, sin cortarse', () => {
   const { G, barda, rope } = schoolGame();
   let ok = 0, grabs = 0;
+  const seenEvents = new Set();
   const kList = [14, 20, 26, 32, 40, 50];
   for (const k of kList) {
     place(G, rope.ax - 180, barda.y2);
@@ -86,11 +87,30 @@ test('con el columpio sí se pasa: correr, saltar a la cuerda, columpiarse y sol
         if (i === g + k) rel = true;
       } else o = { right: true, jumpHeld: rel };
       G.step(1 / 60, inp(o));
-      for (const e of G.drainEvents()) if (e.type === 'hurt') hurt = true;
+      for (const e of G.drainEvents()) { if (e.type === 'hurt') hurt = true; if (['ropeGrab', 'ropeJump', 'ropeDrop'].includes(e.type)) seenEvents.add(e.type); }
       if (rel && !P.rope && P.ground) { landed = P.ground; break; }
     }
     if (landed && P.x > barda.x2 && !hurt) ok++;
   }
   assert.equal(grabs, kList.length, 'siempre alcanza la cuerda saltando desde el piso');
   assert.ok(ok >= 3, 'cruza con varios momentos de soltarse (no solo uno perfecto): ' + ok + ' de ' + kList.length);
+  assert.ok(seenEvents.has('ropeGrab'), 'Game.step reenvía el agarre');
+  assert.ok(seenEvents.has('ropeJump'), 'Game.step reenvía el salto desde la cuerda');
+});
+
+test('soltar con ABAJO reenvía ropeDrop desde Game.step', () => {
+  const { G, barda, rope } = schoolGame();
+  place(G, rope.ax - 180, barda.y2);
+  const seen = new Set();
+  let jumpAt = -1;
+  for (let i = 0; i < 300 && !G.P.rope; i++) {
+    if (jumpAt < 0 && G.P.x >= rope.ax - 100) jumpAt = i;
+    G.step(1 / 60, inp({ right: true, jumpPressed: i === jumpAt, jumpHeld: jumpAt >= 0 && i - jumpAt < 16 }));
+    for (const e of G.drainEvents()) seen.add(e.type);
+  }
+  assert.ok(G.P.rope, 'Sofía alcanza la cuerda');
+  G.step(1 / 60, inp({ downPressed: true }));
+  for (const e of G.drainEvents()) seen.add(e.type);
+  assert.ok(seen.has('ropeGrab'));
+  assert.ok(seen.has('ropeDrop'));
 });

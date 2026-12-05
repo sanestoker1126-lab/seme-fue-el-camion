@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="css/game.css?v=58.8.1">
 <link rel="stylesheet" href="css/toxifamilia_style.css?v=58.8.17">
 <link rel="stylesheet" href="css/toxifamilia.css?v=58.8.40">
-<link rel="stylesheet" href="css/release_visual.css?v=58.8.43">
+<link rel="stylesheet" href="css/release_visual.css?v=59.0.8">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -18,7 +18,7 @@
 <div id="hud">
  <div class="pill hudRoute"><span id="hudWorld" class="hudWorld">LA ESCUELA</span><b id="hudTramo">TRAMO 1/12</b> <span class="sub">· <span id="hudTime">0:00</span></span><br><span id="objective" class="sub objective">OBJETIVO: SIGUE BAJANDO</span><br><span class="sub">PTS <b id="score">0</b><b id="combo" style="color:#d9ff65"></b></span><div class="routeTrack" aria-hidden="true"><i id="routeFill"></i></div></div>
  <div id="rightHud">
-  <div class="pill hudVitals"><span class="hudGem">◆ <b id="gems">0</b> <small>CRISTALES</small></span><br><span class="sub">VIDA <b id="life">♥ ♥ ♥</b></span><span class="hudItems"><span class="sub">OBJETOS <b id="items">0/6</b></span> <span id="keyBadge"></span></span><span class="sub hudCats" id="catsHud">GATAS LISTAS</span></div>
+  <div class="pill hudVitals"><span class="hudGem">◆ <b id="gems">0</b> <small>CRISTALES</small></span><br><span class="sub">VIDA <b id="life">♥ ♥ ♥</b></span><span class="hudItems"><span class="sub">OBJETOS <b id="items">0/6</b></span> <span id="keyBadge"></span></span><span class="sub hudCats" id="catsHud">GATAS LISTAS</span><span class="sub hudBuild" id="buildHud" hidden></span></div>
   <button id="pause" aria-label="Pausa">Ⅱ</button>
  </div>
 </div>
@@ -110,7 +110,7 @@
  <p class="guideControls"><b>Nuevo en V58:</b> cada nivel mide el doble. <b>Tirolesas:</b> salta bajo el cable o sal por la orilla y te cuelgas sola; SALTAR te suelta con impulso y BAJAR te deja caer. <b>Vehículos</b> (camiones, carritos, trenes, balsas, mantas, naves) cruzan los huecos y los <b>peces trampolín</b> te lanzan. A mitad de cada nivel hay una <b>parada intermedia</b>. En el mar se bucea a cualquier profundidad y se baja por los desagües; en órbita la gravedad es menor.</p>
  <p class="guideControls"><b>Peligros del mar y de la Luna:</b> en el mar hay <b>corrientes fuertes</b>: cuando ves flechas en el agua, te arrastran de lado más rápido de lo que nadas; sal nadando hacia arriba o abajo, o con DASH. En la Luna caen <b>asteroides</b>: una mira roja con «!» marca dónde caerá la roca; quítate de ahí antes de un segundo.</p>
  <p class="guideControls"><b>GATAS (C / E · botón 🐾):</b> si hay un enemigo cerca, Luna se lanza contra él; si no, Morita te trae los cristales cercanos. Se recargan en unos segundos.</p>
- <p class="guideControls"><b>PC:</b> A/D o ←/→ mover · Espacio/W saltar · X/U patear · Shift/J dash · S/↓ bajar · C/E gatas · P pausa.<br><b>Móvil:</b> joystick para moverte (empújalo hacia ARRIBA para saltar) y botones SALTAR, PATEAR, DASH, BAJAR y GATAS; puedes tocar varios a la vez.</p>
+ <p class="guideControls"><b>PC:</b> A/D o ←/→ mover · Espacio/W saltar · X/U patear · Shift/J dash · S/↓ bajar · C/E gatas · P pausa · B/V puente y N resorte en Parafalls.<br><b>Móvil:</b> joystick para moverte (empújalo hacia ARRIBA para saltar) y botones SALTAR, PATEAR, DASH, BAJAR y GATAS; en Parafalls aparecen PUENTE y RESORTE. Puedes tocar varios a la vez.</p>
  <div class="panelActions pair"><button class="primary" id="guidePlay">JUGAR HISTORIA</button><button class="primary secondary" id="guideBack">VOLVER AL MENÚ</button></div>
 </div>
 
@@ -178,39 +178,42 @@
   <button class="ctl action dash" data-key="dash" aria-label="Dash"><span>✦</span><small>DASH</small></button>
   <button class="ctl down" data-key="down" aria-label="Bajar o entrar"><span>↓</span><small>BAJAR</small></button>
   <button class="ctl action cats" data-key="cats" aria-label="Ordenar a las gatitas: Luna ataca o Morita trae cristales"><span>🐾</span><small>GATAS</small></button>
+  <button class="ctl build" data-key="build" aria-label="Construir puente (teclas B o V)" hidden><span>⚒</span><small>PUENTE</small></button>
+  <button class="ctl spring" data-key="spring" aria-label="Construir resorte Roblox (tecla N)" hidden><span>↟</span><small>RESORTE</small></button>
  </div>
 </div>
 
 <!-- Núcleo sin DOM (probado con node --test) -->
 <script src="js/core/util.js?v=58.8.1"></script>
-<script src="js/core/config.js?v=59.0.0"></script>
+<script src="js/core/config.js?v=59.0.8"></script>
 <script src="js/core/parafalls_data.js?v=58.8.13"></script>
-<script src="js/core/levels.js?v=58.8.42"></script>
-<script src="js/core/story.js?v=58.8.42"></script>
+<script src="js/core/levels.js?v=59.0.8"></script>
+<script src="js/core/story.js?v=59.0.8"></script>
 <script src="js/core/toxifamilia_style.js?v=58.8.42"></script>
-<script src="js/core/toxifamilia.js?v=58.8.42"></script>
+<script src="js/core/toxifamilia.js?v=59.0.8"></script>
 <script src="js/core/physics.js?v=58.8.24"></script>
 <script src="js/core/enemies.js?v=58.8.29"></script>
 <script src="js/core/obstacles.js?v=58.8.1"></script>
-<script src="js/core/contracts.js?v=58.8.42"></script>
+<script src="js/core/contracts.js?v=59.0.8"></script>
 <script src="js/core/upgrades.js?v=58.8.27"></script>
-<script src="js/core/world.js?v=58.8.42"></script>
-<script src="js/core/game.js?v=58.8.38"></script>
+<script src="js/core/world.js?v=59.0.8"></script>
+<script src="js/core/parafalls_build.js?v=59.0.8"></script>
+<script src="js/core/game.js?v=59.0.8"></script>
 <script src="js/core/chase.js?v=58.8.37"></script>
 <!-- Capa de navegador -->
 <script src="js/app/art_data.js?v=58.8.1"></script>
 <script src="js/app/art_secretos.js?v=58.8.6"></script>
 <script src="js/app/art_extra.js?v=58.8.29"></script>
-<script src="js/app/art_production.js?v=58.8.1"></script>
+<script src="js/app/art_production.js?v=59.0.8"></script>
 <script src="assets/player/sofia_roblox/sofia_atlas_data.js?v=58.8.36"></script>
 <script src="assets/player/sofia_roblox/sofia_parafalls_adapter.js?v=58.8.36"></script>
 <script src="js/app/parafalls_roblox_atlases.js?v=58.8.14"></script>
-<script src="js/app/render.js?v=58.8.42"></script>
+<script src="js/app/render.js?v=59.0.8"></script>
 <script src="js/app/chase_render.js?v=58.8.42"></script>
-<script src="js/app/input.js?v=58.8.1"></script>
+<script src="js/app/input.js?v=59.0.8"></script>
 <script src="js/app/audio.js?v=58.8.31"></script>
-<script src="js/app/ui.js?v=58.8.43"></script>
-<script src="js/app/main.js?v=58.8.43"></script>
-<script src="js/app/toxifamilia_cinematic.js?v=58.8.40"></script>
+<script src="js/app/ui.js?v=59.0.8"></script>
+<script src="js/app/main.js?v=59.0.8"></script>
+<script src="js/app/toxifamilia_cinematic.js?v=59.0.8"></script>
 </body>
 </html>

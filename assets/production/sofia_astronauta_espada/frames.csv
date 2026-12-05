@@ -1,0 +1,14 @@
+frame,atlas_x,atlas_y,width,height,pivot_x,pivot_y,direction,source_sheet,source_frame_guide,source_x1,source_y1,source_x2,source_y2,clip
+idle_34,8,1079,306,295,153.0,295.0,right,43806.jpg,34,1257,1223,1563,1518,idle_sword
+idle_35,594,771,280,298,140.0,298.0,right,43806.jpg,35,1568,1220,1848,1518,idle_sword
+idle_36,8,771,276,300,138.0,300.0,right,43806.jpg,36,1853,1219,2129,1519,idle_sword
+idle_37,556,416,284,301,142.0,301.0,right,43806.jpg,37,2131,1216,2415,1517,idle_sword
+idle_38,265,416,283,302,141.5,302.0,right,43806.jpg,38,2436,1216,2719,1518,idle_sword
+slash_21,292,771,294,300,147.0,300.0,right,43806.jpg,21,26,840,320,1140,sword_slash
+slash_22,8,1382,342,274,171.0,274.0,right,43806.jpg,22,373,864,715,1138,sword_slash
+slash_23,491,8,411,349,205.5,349.0,right,43806.jpg,23,767,792,1178,1141,sword_slash
+slash_24,592,1079,303,282,151.5,282.0,right,43806.jpg,24,1224,859,1527,1141,sword_slash
+heavy_25,8,416,249,347,124.5,347.0,right,43806.jpg,25,1505,793,1754,1140,sword_heavy
+heavy_26,8,8,237,400,118.5,400.0,right,43806.jpg,26,1835,742,2072,1142,sword_heavy
+heavy_27,253,8,230,353,115.0,353.0,right,43806.jpg,27,2121,789,2351,1142,sword_heavy
+heavy_28,322,1079,262,293,131.0,293.0,right,43806.jpg,28,2404,848,2666,1141,sword_heavy

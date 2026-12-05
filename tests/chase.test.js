@@ -139,6 +139,12 @@ test('Calzada: cinemáticas válidas, archivos presentes, en precache y conectad
   const main = read('js/app/main.js');
   assert.match(main, /if \(mission === 'calzada'\) \{ startChase/);
   assert.match(main, /set: 'calzada_fin'/);
+  assert.match(main, /missions\.calzada >= NS\.Chase\.SECTIONS\.length/);
+  assert.match(main, /CALZADA_CINE_KEY, '0'\) === '1'/);
+  const player = read('js/app/toxifamilia_cinematic.js');
+  assert.match(player, /menuButton\('btnCalzada', '▶ LLEGADA A LA CALZADA'[\s\S]*play\(\{ set: 'calzada', onDone: \(\) => \{\} \}\)/);
+  assert.match(player, /menuButton\('btnCalzadaFin', '▶ FINAL DE LA CALZADA'[\s\S]*play\(\{ set: 'calzada_fin', onDone: \(\) => \{\} \}\)/);
+  assert.match(player, /if \(done\) \{ done\(!!finished\); return; \}/, 'el callback del replay evita el evento automático de iniciar misión');
   for (const f of NS.ChaseRender ? [] : ['assets/vehicles/camion_frame_02.png', 'assets/companions/luna.png']) assert.ok(sw.includes(f));
 });
 

@@ -14,9 +14,11 @@ test('V58.8.21: 22 imágenes originales retocadas, dimensiones declaradas y hash
 });
 test('V58.8.21: recursos de presentación y estilos versionados están en precache',()=>{
  const sw=read('sw.js').toString(),html=read('Se_Me_Fue_El_Camion.html').toString();
- const ver=read('js/core/config.js').toString().match(/version:\s*'([^']+)'/)[1];
- assert.ok(sw.includes("CACHE_PREFIX + '"+ver+"'"),'CACHE del service worker = versión de config.js');
- for(const [p,v] of [['css/release_visual.css','58.8.43'],['js/app/render.js','58.8.42'],['js/app/ui.js','58.8.43']]){assert.ok(sw.includes(p+'?v='+v));assert.ok(html.includes(p+'?v='+v));}
+	 const ver=read('js/core/config.js').toString().match(/version:\s*'([^']+)'/)[1];
+	 assert.ok(sw.includes("CACHE_PREFIX + '"+ver+"'"),'CACHE del service worker = versión de config.js');
+		 for(const p of ['css/release_visual.css','js/app/ui.js']){const prefix=p+'?v=';const i=html.indexOf(prefix);assert.ok(i>=0,`HTML sin ${p}`);const token=html.slice(i+prefix.length).match(/^[^"']+/)?.[0];assert.ok(token,`HTML sin token para ${p}`);assert.ok(sw.includes(prefix+token),`Service Worker desincronizado para ${p}`);}
+	 const renderVersion=html.match(/js\/app\/render\.js\?v=([^"']+)/)[1];
+ assert.ok(sw.includes('js/app/render.js?v='+renderVersion));
  for(const id of ['escuela','guadalajara','submarino','espacial','parafalls','sofia','luna','morita']){const f=`assets/ui/worlds_v21/${id}.webp`;assert.ok(sw.includes(f));assert.ok(read(f).length>1000);}
  for(const id of ['worldKicker','worldTitle','worldDesc','hudWorld','routeFill'])assert.ok(html.includes('id="'+id+'"'));
 });

@@ -86,7 +86,7 @@
       // V58.8.38: Estoker con su arte real; V58.8.40: Doña Tóxica también, con su sonrisa de medio lado del guion.
       durationMs: 12000, fx: 'apagon', cast: [Object.assign({}, ESTOKER, { entrance: 'enter-rise' }),
         Object.assign({}, TOXICA, { entrance: 'enter-rise', anim: [{ f: [3], ms: 2600 }, { f: [2], ms: 900 }, { f: [3], ms: 2200 }, { f: [0], ms: 900 }] })] },
-    { id: 'pc_legend', tag: '¡SE ME FUE EL CAMIÓN! → …', title: 'LEGEND OF PRESOS',
+    { id: 'pc_legend', tag: '¡SE ME FUE EL CAMIÓN! · CIERRE DEL ARCHIVO 01', title: 'FIN DEL ARCHIVO 01 · LEGEND OF PRESOS',
       text: 'LA VERDADERA BATALLA COMIENZA AHORA…', background: null, durationMs: 9000, fx: 'legend', cast: [] }
   ];
 

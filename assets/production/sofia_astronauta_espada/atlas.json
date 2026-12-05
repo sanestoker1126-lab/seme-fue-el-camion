@@ -1,0 +1,449 @@
+{
+  "schema": "se-me-fue-el-camion.production-atlas.v1",
+  "id": "sofia_astronauta_espada",
+  "image": "assets/production/sofia_astronauta_espada/atlas.png",
+  "size": [
+    1024,
+    1664
+  ],
+  "format": "RGBA8888",
+  "scale": 0.6867,
+  "anchor": "feet",
+  "padding_px": 8,
+  "extrusion_px": 0,
+  "frame_count": 13,
+  "source": {
+    "clean_sheet": "assets/production/biblioteca_preparada/astronauta_espada.png",
+    "reference_guide": "43801.jpg",
+    "reference_mapping": "Los índices 21–28 y 34–38 se cotejaron visualmente con la guía numerada; los recortes se aplican a la hoja limpia 43806.jpg.",
+    "preserves_source_pixels": true
+  },
+  "frames": {
+    "idle_34": {
+      "rect": [
+        8,
+        1079,
+        306,
+        295
+      ],
+      "pivot": [
+        153.0,
+        295.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 34,
+      "source_box": [
+        1257,
+        1223,
+        1563,
+        1518
+      ],
+      "clip": "idle_sword"
+    },
+    "idle_35": {
+      "rect": [
+        594,
+        771,
+        280,
+        298
+      ],
+      "pivot": [
+        140.0,
+        298.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 35,
+      "source_box": [
+        1568,
+        1220,
+        1848,
+        1518
+      ],
+      "clip": "idle_sword"
+    },
+    "idle_36": {
+      "rect": [
+        8,
+        771,
+        276,
+        300
+      ],
+      "pivot": [
+        138.0,
+        300.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 36,
+      "source_box": [
+        1853,
+        1219,
+        2129,
+        1519
+      ],
+      "clip": "idle_sword"
+    },
+    "idle_37": {
+      "rect": [
+        556,
+        416,
+        284,
+        301
+      ],
+      "pivot": [
+        142.0,
+        301.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 37,
+      "source_box": [
+        2131,
+        1216,
+        2415,
+        1517
+      ],
+      "clip": "idle_sword"
+    },
+    "idle_38": {
+      "rect": [
+        265,
+        416,
+        283,
+        302
+      ],
+      "pivot": [
+        141.5,
+        302.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 38,
+      "source_box": [
+        2436,
+        1216,
+        2719,
+        1518
+      ],
+      "clip": "idle_sword"
+    },
+    "slash_21": {
+      "rect": [
+        292,
+        771,
+        294,
+        300
+      ],
+      "pivot": [
+        147.0,
+        300.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 21,
+      "source_box": [
+        26,
+        840,
+        320,
+        1140
+      ],
+      "clip": "sword_slash"
+    },
+    "slash_22": {
+      "rect": [
+        8,
+        1382,
+        342,
+        274
+      ],
+      "pivot": [
+        171.0,
+        274.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 22,
+      "source_box": [
+        373,
+        864,
+        715,
+        1138
+      ],
+      "clip": "sword_slash"
+    },
+    "slash_23": {
+      "rect": [
+        491,
+        8,
+        411,
+        349
+      ],
+      "pivot": [
+        205.5,
+        349.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 23,
+      "source_box": [
+        767,
+        792,
+        1178,
+        1141
+      ],
+      "clip": "sword_slash"
+    },
+    "slash_24": {
+      "rect": [
+        592,
+        1079,
+        303,
+        282
+      ],
+      "pivot": [
+        151.5,
+        282.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 24,
+      "source_box": [
+        1224,
+        859,
+        1527,
+        1141
+      ],
+      "clip": "sword_slash"
+    },
+    "heavy_25": {
+      "rect": [
+        8,
+        416,
+        249,
+        347
+      ],
+      "pivot": [
+        124.5,
+        347.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 25,
+      "source_box": [
+        1505,
+        793,
+        1754,
+        1140
+      ],
+      "clip": "sword_heavy"
+    },
+    "heavy_26": {
+      "rect": [
+        8,
+        8,
+        237,
+        400
+      ],
+      "pivot": [
+        118.5,
+        400.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 26,
+      "source_box": [
+        1835,
+        742,
+        2072,
+        1142
+      ],
+      "clip": "sword_heavy"
+    },
+    "heavy_27": {
+      "rect": [
+        253,
+        8,
+        230,
+        353
+      ],
+      "pivot": [
+        115.0,
+        353.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 27,
+      "source_box": [
+        2121,
+        789,
+        2351,
+        1142
+      ],
+      "clip": "sword_heavy"
+    },
+    "heavy_28": {
+      "rect": [
+        322,
+        1079,
+        262,
+        293
+      ],
+      "pivot": [
+        131.0,
+        293.0
+      ],
+      "direction": "right",
+      "source_sheet": "43806.jpg",
+      "source_frame_guide": 28,
+      "source_box": [
+        2404,
+        848,
+        2666,
+        1141
+      ],
+      "clip": "sword_heavy"
+    }
+  },
+  "clips": {
+    "idle_sword": {
+      "frames": [
+        [
+          8,
+          1079,
+          306,
+          295,
+          153.0,
+          295.0,
+          "right"
+        ],
+        [
+          594,
+          771,
+          280,
+          298,
+          140.0,
+          298.0,
+          "right"
+        ],
+        [
+          8,
+          771,
+          276,
+          300,
+          138.0,
+          300.0,
+          "right"
+        ],
+        [
+          556,
+          416,
+          284,
+          301,
+          142.0,
+          301.0,
+          "right"
+        ],
+        [
+          265,
+          416,
+          283,
+          302,
+          141.5,
+          302.0,
+          "right"
+        ]
+      ],
+      "ms": 180,
+      "loop": true,
+      "anchor": "feet"
+    },
+    "sword_slash": {
+      "frames": [
+        [
+          292,
+          771,
+          294,
+          300,
+          147.0,
+          300.0,
+          "right"
+        ],
+        [
+          8,
+          1382,
+          342,
+          274,
+          171.0,
+          274.0,
+          "right"
+        ],
+        [
+          491,
+          8,
+          411,
+          349,
+          205.5,
+          349.0,
+          "right"
+        ],
+        [
+          592,
+          1079,
+          303,
+          282,
+          151.5,
+          282.0,
+          "right"
+        ]
+      ],
+      "ms": 55,
+      "loop": false,
+      "anchor": "feet"
+    },
+    "sword_heavy": {
+      "frames": [
+        [
+          8,
+          416,
+          249,
+          347,
+          124.5,
+          347.0,
+          "right"
+        ],
+        [
+          8,
+          8,
+          237,
+          400,
+          118.5,
+          400.0,
+          "right"
+        ],
+        [
+          253,
+          8,
+          230,
+          353,
+          115.0,
+          353.0,
+          "right"
+        ],
+        [
+          322,
+          1079,
+          262,
+          293,
+          131.0,
+          293.0,
+          "right"
+        ]
+      ],
+      "ms": 80,
+      "loop": false,
+      "anchor": "feet"
+    }
+  }
+}

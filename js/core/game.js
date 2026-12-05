@@ -26,7 +26,7 @@
       difficulty: opts.difficulty || 'normal',
       view: { pxW: 390, pxH: 844, zoom: 1, w: 390, h: 844 },
       cam: { x: 0, y: 0 },
-      run: null, region: 'main', room: null, tramo: 0, checkpoint: null,
+      run: null, region: 'main', room: null, tramo: 0, checkpoint: null, robloxBuild: null,
       transition: null, timers: { dying: 0, victory: 0 }, shakeT: 0, fx: [], msgCD: Object.create(null),
       companions: { warningT: 0, meowCD: 0, senseCD: 0.8, assistCD: 4.2, warningCat: 'luna', warningKind: '', nextCat: 'luna', action: 'idle', actionT: 0, purrNext: 3.4, agents: null },
       onSave: opts.onSave || null, godMode: false,
@@ -183,7 +183,13 @@
     /* ---------- Partida ---------- */
     function newRun(o = {}) {
       const practice = !!o.practice;
-      runSave = practice ? { ...G.save, missions: { ...G.save.missions }, items: { ...G.save.items }, secrets: { ...G.save.secrets } } : G.save;
+      runSave = practice ? {
+        ...G.save,
+        missions: { ...G.save.missions },
+        items: { ...G.save.items },
+        secrets: { ...G.save.secrets },
+        contracts: Object.fromEntries(Object.entries(G.save.contracts || {}).map(([id, record]) => [id, { ...record }]))
+      } : G.save;
       if (o.difficulty) G.difficulty = o.difficulty;
       const d = diff();
       const missions = NS.LEVELS.MISSIONS;
@@ -195,6 +201,7 @@
       const W = NS.World.buildWorld({ difficulty: G.difficulty, seed: o.seed, preservePopulation: G.assist.relaxed, levels: hasMission ? missions[mi].levels : undefined,
         cast: !!G.assist.contracts });   // V58.8.27: el modo misiones usa el reparto protagonista de cada tramo
       G.world = W;
+      G.robloxBuild = G.missionId === 'parafalls' && NS.ParafallsBuild ? NS.ParafallsBuild.create(W) : null;
       const startTramo = U.clamp(o.startTramo | 0, 0, W.scenes.length - 1);
       // V58: reintentar desde una parada intermedia reaparece ahí y no al inicio del nivel.
       const mid = o.startMid ? (W.midpoints || []).find((q) => q.scene === startTramo) : null;
@@ -223,17 +230,31 @@
       updateCamera(0, true);
       G.state = 'playing';
       enterTramo(startTramo);
+      if (G.robloxBuild) message('parafallsBuildTip', 'PATEA PROPS · RECOGE STUDS · B/V PUENTE · N RESORTE', 999, 0.8);
       emit('runStart', { startTramo });
       return G;
     }
 
     function retry() {
+      if (!G.run) return false;
       const cp = G.checkpoint, cpScene = cp ? cp.scene : 0;
       // Objetos que ya se llevan: los de tramos anteriores a la parada (y, si es intermedia, los del mismo tramo).
       // V58: se compara el tramo donde estaba el objeto, no su índice de historia (en la misión 2 no coinciden).
       const sceneOfItem = (idx) => { const pk = G.world.pickups.find((p) => p.type === 'item' && p.itemIndex === idx); return pk ? pk.scene : Infinity; };
       const carried = G.run ? G.run.items.filter((i) => sceneOfItem(i) < cpScene || (cp && cp.mid && sceneOfItem(i) === cpScene)) : [];
-      newRun({ mission: G.runMission, practice: !!G.run?.practice, ...(G.world.schoolMission ? {seed:G.world.seed,schoolRooms:[...G.run.schoolRooms]} : {}), startTramo: cpScene, startMid: !!(cp && cp.mid && !cp.abyss && !cp.schoolFinal), startSchoolFinal: !!cp?.schoolFinal, startAbyss: cp?.abyss?cp.id:null, deaths: G.run ? G.run.deaths : 0, carriedItems: carried });
+      const retryOptions = { practice: !!G.run.practice, ...(G.world.schoolMission ? {seed:G.world.seed,schoolRooms:[...G.run.schoolRooms]} : {}), startTramo: cpScene,
+        startMid: !!(cp && cp.mid && !cp.abyss && !cp.schoolFinal), startSchoolFinal: !!cp?.schoolFinal, startAbyss: cp?.abyss?cp.id:null,
+        deaths: G.run.deaths, carriedItems: carried };
+      if (Number.isInteger(G.runMission)) retryOptions.mission = G.runMission;
+      newRun(retryOptions);
+    }
+
+    // Descarta una sesión sin dejar al cierre de campaña escribiendo sobre el perfil reemplazado.
+    function discardRun() {
+      runSave = G.save;
+      G.run = null; G.runMission = null; G.checkpoint = null; G.room = null; G.transition = null;
+      G.state = 'menu'; G.prevState = 'menu'; G.events.length = 0;
+      return G;
     }
 
     function activateCheckpoint(cp, silent) {
@@ -865,8 +886,40 @@
         if (G.state === 'playing') {
           const evs = PHY.stepPlayer(P, W, input, dt, []);
           for (const e of evs) handlePhysicsEvent(e);
+          if ((input.buildPressed || input.springPressed) && G.robloxBuild && NS.ParafallsBuild && !G.room) {
+            if (input.springPressed) {
+              const result = NS.ParafallsBuild.placeSpringPad(G.robloxBuild, W, P, G.tramo);
+              if (result.ok) {
+                const pad = result.pad.platform;
+                burst((pad.x1 + pad.x2) / 2, pad.y - 12, 0xffd85a, 14);
+                emit('robloxSpringBuilt', { pad: result.pad, materials: result.materials, studs: result.studs });
+                message('parafallsBuild', 'RESORTE ROBLOX · SALTA ENCIMA · STUDS ' + result.studs, 1.2, 1);
+              } else {
+                const hints = { springMaterials: 'RESORTE: 3 MADERA · 1 PIEDRA · 2 STUDS', springLimit: 'LÍMITE DE 2 RESORTES ALCANZADO', springSpace: 'RESORTE: COLÓCATE EN UNA REPISA ANCHA', ground: 'CONSTRUYE DE PIE SOBRE UNA REPISA', occupied: 'ESE ESPACIO YA ESTÁ OCUPADO', bounds: 'NO PUEDES CONSTRUIR FUERA DEL NIVEL' };
+                message('parafallsBuild', hints[result.reason] || 'NO SE PUEDE COLOCAR EL RESORTE AQUÍ', 1.2, 0.8);
+              }
+            } else {
+              const result = NS.ParafallsBuild.placeBridge(G.robloxBuild, W, P, G.tramo);
+              if (result.ok) {
+                const bridge = result.bridge.platform;
+                burst((bridge.x1 + bridge.x2) / 2, bridge.y - 14, 0xc98d52, 10);
+                emit('robloxBridgeBuilt', { bridge: result.bridge, materials: result.materials });
+                message('parafallsBuild', 'PUENTE COLOCADO · MADERA ' + result.materials.wood + ' · PIEDRA ' + result.materials.stone, 1.1, 1);
+              } else {
+                const hints = { materials: 'NECESITAS 2 MADERA Y 1 PIEDRA', limit: 'LÍMITE DE 6 PUENTES ALCANZADO', edge: 'ACÉRCATE AL BORDE Y MIRA HACIA EL HUECO', ground: 'CONSTRUYE DE PIE SOBRE UNA REPISA', occupied: 'ESE ESPACIO YA ESTÁ OCUPADO', bounds: 'NO PUEDES CONSTRUIR FUERA DEL NIVEL' };
+                message('parafallsBuild', hints[result.reason] || 'NO SE PUEDE CONSTRUIR AQUÍ', 1.2, 0.8);
+              }
+            }
+          }
           updateRegion();
           if (!G.room) {
+            const studs = G.robloxBuild && NS.ParafallsBuild ? NS.ParafallsBuild.collectStuds(G.robloxBuild, P, G.tramo) : null;
+            if (studs && studs.amount > 0) {
+              G.run.score += studs.amount * 25;
+              emit('robloxStudsCollected', { amount: studs.amount, total: studs.total });
+              for (const drop of studs.drops) burst(drop.x, drop.y, 0xffd85a, 5);
+              message('parafallsStuds', 'STUDS +' + studs.amount + ' · TOTAL ' + studs.total, 0.9, 1);
+            }
             const sc = W.sceneAt(P.y);
             if (sc !== G.tramo && P.y < W.bounds.streetY) {
               // V58.8.24: bajar al tramo siguiente cierra el contrato del actual (si falla, se reintenta el tramo).
@@ -911,8 +964,10 @@
           if (!G.room && atGoal && U.overlap(U.bodyRect(P), W.goal)) {
             const guard=W.schoolFinal&&W.foes.find(f=>f.id===W.schoolFinal.bossId&&!f.dead);
             const seaGuard=W.poseidonArena&&W.foes.find(f=>f.id===W.poseidonArena.bossId&&!f.dead);
+            const lunarGuard=G.missionId==='espacial'&&W.foes.find(f=>f.isBoss&&!f.secret&&f.bossName==='EMPERADOR MARCIANO'&&!f.dead);
             if(seaGuard)message('poseidonLocked','ESCOTILLA SELLADA · VENCE A POSEIDÓN',4,3);
             else if(guard)message('schoolBusLocked','EL MAESTRO CUSTODIA EL CAMIÓN · VÉNCELO PARA SUBIR',4,3);
+            else if(lunarGuard)message('lunarModuleLocked','MÓDULO SELLADO · VENCE AL EMPERADOR · VUELVE POR LA REPISA CELESTE A LA IZQUIERDA',4,3);
             else {
               // V58.8.24: el último tramo también es una misión: hay que cumplirla antes de subir.
               const lc = G.run.contracts[G.tramo];
@@ -949,7 +1004,19 @@
       const P = G.P, F = C.fall, d = diff();
       switch (e.type) {
         case 'jump': emit('sfx', { name: 'jump' }); if (G.companions) { G.companions.action = 'excited'; G.companions.actionT = 0.55; } burst(P.x, P.y + P.h / 2, 0x9aff70, 5); break;
-        case 'kick': emit('sfx', { name: 'kick' }); burst(P.x + P.face * 34, P.y - 8, 0xffd35a, 6); break;
+        case 'kick': {
+          emit('sfx', { name: 'kick' }); burst(P.x + P.face * 34, P.y - 8, 0xffd35a, 6);
+          if (G.robloxBuild && NS.ParafallsBuild && !G.room) {
+            const hit = NS.ParafallsBuild.breakNearest(G.robloxBuild, P, G.tramo);
+            if (hit && hit.ok) {
+              const color = hit.material === 'wood' ? 0xc98d52 : 0x4ce7ee;
+              burst(hit.prop.x, hit.prop.y - 20, color, 12);
+              emit('robloxMaterial', { material: hit.material, amount: hit.amount, materials: hit.materials, prop: hit.prop.id });
+              message('parafallsLoot', '+' + hit.amount + ' ' + (hit.material === 'wood' ? 'MADERA' : 'PIEDRA') + ' · MADERA ' + hit.materials.wood + ' · PIEDRA ' + hit.materials.stone, 0.7, 1);
+            } else if (hit && hit.reason === 'full') message('parafallsFull', 'INVENTARIO LLENO · MADERA ' + G.robloxBuild.materials.wood + ' · PIEDRA ' + G.robloxBuild.materials.stone, 1.5, 0.8);
+          }
+          break;
+        }
         case 'dash': emit('sfx', { name: 'dash' }); burst(P.x, P.y - 10, 0x4ce7ee, 10); break;
         case 'drop': emit('sfx', { name: 'drop' }); break;
         case 'crumble': {
@@ -964,6 +1031,8 @@
         case 'zipGrab': emit('sfx', { name: 'zip' }); message('zipHint', ST.MESSAGES.zipHint, 40, 1); burst(P.x, P.y - P.h / 2 - 6, 0xcfe8ff, 6); break;
         case 'zipJump': case 'zipDrop': emit('sfx', { name: 'zipOff' }); break;
         case 'zipEnd': if (!e.landed) emit('sfx', { name: 'zipOff' }); break;
+        // V58.6 · Cuerda de columpio: main.js ya traduce estos eventos al audio de agarrar/soltar.
+        case 'ropeGrab': case 'ropeJump': case 'ropeDrop': emit(e.type); break;
         // V52 · Agua.
         case 'waterEnter': {
           const z = e.zone, big = e.vy > 520, mid = e.vy > 220;
@@ -1095,7 +1164,7 @@
 
     function drainEvents() { const out = G.events.slice(); G.events.length = 0; return out; }
 
-    Object.assign(G, { setView, newRun, retry, pause, resume, step, hurt, drainEvents, mult, onScreen, updateCamera, defaultSave, catCommand });
+    Object.assign(G, { setView, newRun, retry, discardRun, pause, resume, step, hurt, drainEvents, mult, onScreen, updateCamera, defaultSave, catCommand });
     return G;
   }
 

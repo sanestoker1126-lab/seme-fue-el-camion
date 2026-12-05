@@ -230,3 +230,11 @@ body.panelOn[data-panel=menu]:not(.world-arrival) #wrap:after{background:radial-
 @media(orientation:landscape) and (max-height:440px){.bossCineScene,.cineScene{min-height:0}.bossCineFooter,.cineFooter{padding:6px 12px}.bossCineButtons .primary,.bossCineButtons .opt{padding:8px 14px}}
 /* 5) En pantallas anchas el resultado es un poco más ancho: el texto ocupa menos renglones y cabe sin desplazarse. */
 @media(min-width:760px) and (min-height:521px){#result.panel{width:min(92vw,600px)}}
+
+/* V59.0.6 · Inventario Roblox, studs y controles táctiles contextuales de construcción. */
+#hud .hudBuild{display:block;font-size:7.5px;line-height:1.25;letter-spacing:.025em;color:#d8f4c4;white-space:pre-line}
+#hud .hudBuild[hidden],#touch .ctl.build[hidden],#touch .ctl.spring[hidden]{display:none!important}
+#touch .ctl.build,#touch .ctl.spring{grid-row:3;justify-self:center;width:64px;height:44px;border-radius:14px;font-size:16px}
+#touch .ctl.build{grid-column:1;--action:#b9f4a5;color:#e4ffd7;background:radial-gradient(circle at 32% 20%,#527b4c88,#10232de8 74%)}
+#touch .ctl.spring{grid-column:2;--action:#67efff;color:#e4ffff;background:radial-gradient(circle at 32% 20%,#387c9b88,#10232de8 74%)}
+#touch .ctl.build small,#touch .ctl.spring small{font-size:6.5px;color:#d6e8e1}

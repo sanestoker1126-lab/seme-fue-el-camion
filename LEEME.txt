@@ -1,4 +1,4 @@
-¡SE ME FUE EL CAMIÓN! · V59.0.0
+¡SE ME FUE EL CAMIÓN! · V59.0.8
 
 Extrae el ZIP completo y conserva juntas las carpetas assets, css y js.
 El archivo de entrada es Se_Me_Fue_El_Camion.html.
@@ -15,10 +15,20 @@ CÓMO JUGAR
 
 CONTROLES
 - Teclado: flechas o A/D para moverse, ESPACIO, W, K o flecha arriba para saltar (bajo el agua, brazada),
-  S o flecha abajo para bajar, SHIFT, J o L para DASH, X o U para patear, C o E para las gatas, P o ESC para pausa.
-- Teléfono: joystick a la izquierda y botones a la derecha (se pueden agrandar o poner para zurdos en Opciones).
+  S o flecha abajo para bajar, SHIFT, J o L para DASH, X o U para patear, C o E para las gatas,
+  B o V para construir puentes y N para resortes en Parafalls, P o ESC para pausa.
+- Teléfono: joystick y botones a la derecha; PUENTE y RESORTE aparecen solo en Parafalls.
+  Los controles se pueden agrandar o poner para zurdos en Opciones.
 
-V59.0.0: salto de versión (mismo juego que V58.8.43). Novedades en CHANGELOG_V58_8_24.md y CHANGELOG_V59.md.
+V59.0.8: vuelve a la arena lunar por la repisa celeste, vence al Emperador Marciano y regresa al módulo; el jefe secreto sigue opcional. Ver CHANGELOG_V59.md.
+V59.0.7: sigue la Ruta 6 por 13 paradas conectadas hasta las Jacarandas; el HUD marca el avance y cada mundo anuncia su estilo de juego. Ver CHANGELOG_V59.md.
+V59.0.6: rompe props para obtener madera/piedra y studs; construye hasta 6 puentes o 2 resortes de impulso (3 maderas, 1 piedra y 2 studs) en Parafalls. Ver CHANGELOG_V59.md.
+V59.0.5: tokens de caché alineados para los recursos runtime modificados y empaquetador protegido contra sobrescritura accidental. Ver CHANGELOG_V59.md.
+V59.0.4: en Parafalls rompe cajas y rocas con PATADA para recoger madera/piedra, y construye puentes con B/V o el botón táctil (2 maderas + 1 piedra; máximo 6). Ver CHANGELOG_V59.md.
+V59.0.3: la escena final de La Toxi Familia se reproduce al desbloquearse con las seis llaves; replay disponible en el menú. Ver CHANGELOG_V59.md.
+V59.0.2: mejora visual completa de Guadalajara, con fondos por tramo y skyline propio en Azoteas; sin cambios de mapas ni mecánicas. Ver CHANGELOG_V59.md.
+V59.0.1: atlas de espada y correcciones de guardado en práctica, entrada táctil/teclado y audio de cuerda; sin cambios de controles ni combate. Ver CHANGELOG_V59.md.
+V59.0.0: salto de versión (misma base que V58.8.43). Novedades en CHANGELOG_V58_8_24.md y CHANGELOG_V59.md.
 
 V58.8.20: todos los mundos y paradas están disponibles sin completar la campaña.
 El modo práctica es opcional y no guarda progreso.

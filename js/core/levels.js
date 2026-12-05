@@ -1181,7 +1181,7 @@
     },
     {
       id: 'arcadas', label: 'TERMINAL DE GUADALAJARA · LAS ARCADAS', file: 'assets/scenes/generated/terminal_guadalajara_amanecer.webp', map: TERMINAL_MAP, skin: 'stone_long',
-      tint: 0xa7b0a8, wash: 0x344448, shade: 0.2, theme: 'guadalajara', room: 'alcantarilla',
+      tint: 0xffd3a0, wash: 0x765141, shade: 0.09, theme: 'guadalajara', room: 'alcantarilla',
       foes: ['dog', 'chile', 'bat', 'pigeon'], obstacles: ['spark', 'spikes', 'pot', 'puddle'], foeBudget: 9, obstacleBudget: 6, sideFoes: 4,
       boss: { kind: 'rat', name: 'RATA DE LAS ARCADAS', hp: 5 }, music: 9
     },
