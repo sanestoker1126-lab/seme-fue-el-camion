@@ -336,7 +336,8 @@
       { f: 0.18, zone: [0, 1], soft: true, layers: [[`depth/atmosphere_0${page}.webp`, 0.65]] },
       { f: 1.08, near: true, zone: [0, 1], soft: true, layers: [[`depth/foreground_0${page}.webp`, 0.82]] }
     ],
-    above: '#2684d3', below: '#10384b'
+    above: '#2684d3', below: '#10384b',
+    clouds: true   // V60.1: banco de nubes en las uniones (ver cloudBank)
   });
   /* ---------- V58.8.42 · El mar de tres láminas: la isla, la ciudad hundida y el abismo ----------
      Páginas completas fijas al mundo (abyss_v7) con el trazado original encima; las repisas pintadas son la ruta
@@ -444,6 +445,76 @@
       }
     }
   }
+  /* V60.1 · Lados de una lámina más angosta que la vista. La cámara ya no pasa de los muros en los mundos pintados
+     (game.js · cameraBounds), pero Parafalls mide 926 u y hay vistas más anchas: un teléfono acostado (844 × 390 ve
+     ~1020 u) o una pantalla 21:9. Ahí se veía el muro: una franja oscura lisa a cada lado. Ahora la lámina sigue en
+     espejo (la columna del borde queda junto al borde: no hay corte) y edgeShade la oscurece hacia afuera, para que se
+     lea como el final del tramo y no como más camino. Solo el lado que de verdad asoma en pantalla. */
+  const paintedWorld = (W) => !!(W.scenes && W.scenes.length && W.scenes.every((S) => depthCfg(S)));
+  const sideOut = (G, l, r) => [l - G.cam.x > 0.5, G.cam.x + G.view.w - r > 0.5];
+  function mirrorSides(G, im, A, dx, k, y1, sh, sy, V) {
+    const ssx = im.naturalWidth / A.width, ssy = im.naturalHeight / A.pageH, dw = A.width * k, out = sideOut(G, dx, dx + dw);
+    for (const side of [-1, 1]) {
+      if (!out[side < 0 ? 0 : 1]) continue;
+      const edge = side < 0 ? dx : dx + dw, w = Math.min(dw, side < 0 ? edge - V.x1 : V.x2 - edge);
+      if (w <= 0) continue;
+      const cols = w / k;
+      ctx.save(); ctx.translate(edge, 0); ctx.scale(-1, 1);
+      if (side < 0) ctx.drawImage(im, 0, sy * ssy, cols * ssx, sh * ssy, 0, y1, w, sh * k);
+      else ctx.drawImage(im, (A.width - cols) * ssx, sy * ssy, cols * ssx, sh * ssy, -w, y1, w, sh * k);
+      ctx.restore();
+    }
+  }
+  /* V60.1 · Banco de nubes en las uniones de Parafalls. Cada cascada es una pintura aparte: la de arriba acaba en su
+     poza y la siguiente empieza en cielo abierto; antes las unía una bruma azul al 62 % y se seguía viendo un corte
+     recto a lo ancho. Ahora una capa de nubes tapa la unión: casi toda hacia abajo, en el cielo de la lámina siguiente,
+     porque la salida del tramo está 11 u arriba de la unión y tiene que seguir viéndose. Se pinta una vez, a media
+     resolución (las nubes son suaves), y se reutiliza: un drawImage por unión a la vista. */
+  const CLOUD_UP = 34, CLOUD_DOWN = 110, CLOUD_RES = 0.5, CLOUD_PAD = 320;
+  let cloudCv = null;
+  function cloudBank(B) {
+    const x1 = B.x1 - CLOUD_PAD, x2 = B.x2 + CLOUD_PAD;
+    if (cloudCv && cloudCv.x1 === x1 && cloudCv.x2 === x2) return cloudCv;
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas'), H = CLOUD_UP + CLOUD_DOWN;
+    c.width = Math.ceil((x2 - x1) * CLOUD_RES); c.height = Math.ceil(H * CLOUD_RES);
+    const x = c.getContext('2d');
+    x.setTransform(CLOUD_RES, 0, 0, CLOUD_RES, -x1 * CLOUD_RES, CLOUD_UP * CLOUD_RES);   // y = 0 en la unión
+    const st = (y) => (y + CLOUD_UP) / H;
+    const g = x.createLinearGradient(0, -CLOUD_UP, 0, CLOUD_DOWN);
+    g.addColorStop(0, 'rgba(236,246,255,0)'); g.addColorStop(st(-12), 'rgba(236,246,255,0)');
+    g.addColorStop(st(1), 'rgba(236,246,255,0.9)'); g.addColorStop(st(16), 'rgba(232,243,255,0.62)');
+    g.addColorStop(st(40), 'rgba(226,239,255,0.3)'); g.addColorStop(st(70), 'rgba(220,235,255,0.1)'); g.addColorStop(1, 'rgba(220,235,255,0)');
+    x.fillStyle = g; x.fillRect(x1, -CLOUD_UP, x2 - x1, H);
+    // Bultos de nube (degradado radial), deterministas: rompen el borde recto de la banda.
+    for (let k = 0, px = x1; px < x2; k++, px += 36) {
+      const r = 22 + (hash(k, 7) / 997) * 18, cx = px + (hash(k, 13) / 997) * 24, cy = 0.4 * r - 6 + (hash(k, 29) / 997) * 20;
+      const rg = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+      rg.addColorStop(0, 'rgba(255,255,255,0.85)'); rg.addColorStop(0.55, 'rgba(246,251,255,0.45)'); rg.addColorStop(1, 'rgba(240,248,255,0)');
+      x.fillStyle = rg; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    }
+    cloudCv = { c, x1, x2 };
+    return cloudCv;
+  }
+  function drawCloudBank(B, y, V) {
+    if (y + CLOUD_DOWN < V.y1 || y - CLOUD_UP > V.y2) return;
+    const cb = cloudBank(B);
+    if (cb) ctx.drawImage(cb.c, cb.x1, y - CLOUD_UP, cb.x2 - cb.x1, CLOUD_UP + CLOUD_DOWN);
+  }
+  const SIDE_IN = 30, SIDE_OUT = 120;
+  function edgeShade(G, l, r, y1, y2, V) {
+    if (y2 <= y1) return;
+    const out = sideOut(G, l, r);
+    for (const side of [-1, 1]) {
+      if (!out[side < 0 ? 0 : 1]) continue;
+      const edge = side < 0 ? l : r, a = edge - side * SIDE_IN, b = edge + side * SIDE_OUT;
+      const g = ctx.createLinearGradient(a, 0, b, 0);
+      g.addColorStop(0, 'rgba(6,10,18,0)'); g.addColorStop(SIDE_IN / (SIDE_IN + SIDE_OUT), 'rgba(6,10,18,0.12)'); g.addColorStop(1, 'rgba(6,10,18,0.85)');
+      ctx.fillStyle = g;
+      const x1 = side < 0 ? V.x1 : a, x2 = side < 0 ? a : V.x2;
+      if (x2 > x1) ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    }
+  }
   /* Dibuja los tramos pintados de una pieza (mar, Luna, escuela). Devuelve true si TODOS los tramos lo son (entonces
      no hace falta el fondo por franjas); los tramos sin lámina los sigue dibujando drawSceneBands. */
   function drawDepthArt(G, V) {
@@ -482,6 +553,7 @@
         const sourceScaleX = im.naturalWidth / A.width, sourceScaleY = im.naturalHeight / A.pageH;
         if (sh > 0) ctx.drawImage(im, (x1 - dx) / k * sourceScaleX, sy * sourceScaleY,
           (x2 - x1) / k * sourceScaleX, sh * sourceScaleY, x1, y1, x2 - x1, sh * k);
+        if (sh > 0) mirrorSides(G, im, A, dx, k, y1, sh, sy, V);   // V60.1: solo si la vista es más ancha que la lámina
       }
       // Fundido del pie de la última lámina hacia su color de borde (sin corte recto sobre la salida).
       if (sc === last && !W.schoolMission && V.y2 > sc.endY - 90) {
@@ -528,9 +600,18 @@
       const a = W.scenes[i], b = W.scenes[i + 1], cb = depthCfg(b);
       if (!depthCfg(a) || !cb || Math.abs(a.endY - b.startY) > 1 || a.endY < V.y1 - 90 || a.endY > V.y2 + 60) continue;
       if (a.map.worldArt.joinNext) continue;   // V58.8.42: el mar es una sola ilustración: sus láminas se unen sin corte
+      if (cb.clouds && ropt.depthPages !== false) { drawCloudBank(B, b.startY, V); continue; }   // V60.1: Parafalls
       const g = ctx.createLinearGradient(0, a.endY - 90, 0, a.endY + 50);
       g.addColorStop(0, hexA(cb.above, 0)); g.addColorStop(0.64, hexA(cb.above, 0.62)); g.addColorStop(1, hexA(cb.above, 0));
       ctx.fillStyle = g; ctx.fillRect(V.x1, a.endY - 90, V.x2 - V.x1, 140);
+    }
+    if (ropt.depthPages !== false) {
+      // V60.1: la sombra de los lados de las láminas más angostas que la vista (también arriba y abajo de las
+      // láminas: las esquinas quedan parejas).
+      for (const sc of list) {
+        const A = sc.map.worldArt, k = sc.scale * A.px, l = sc.x0 - (A.x0 || 0) * k;
+        edgeShade(G, l, l + A.width * k, sc === first ? V.y1 : Math.max(V.y1, sc.startY), sc === last ? V.y2 : Math.min(V.y2, sc.endY), V);
+      }
     }
     return list.length === W.scenes.length;
   }
@@ -695,12 +776,14 @@
       const own = sceneSource(sc);
       sc.missingArt = !own;
       let featherBand = null;   // V58.8.39: la franja de la mitad pintada, para fundir después los bordes del panel
+      let topJoin = null;       // V60: la unión con el tramo de arriba, para fundir también el borde alto del dibujo
       for (const [a, b, layers] of bands) {
         const band = { x1: B.x1 - 80, x2: B.x2 + 80, y1: a, y2: b };
         // En la mitad pintada el dibujo del nivel tapa el centro: el fondo solo se pinta a los lados (menos sobredibujo).
         const painted = traced && !!own && a < split;
         const art = bandArt(sc, band, layers, camCx, camCy);
         const prev = above; above = { art, sc, y2: b, painted };
+        if (i > 0 && a === y1) topJoin = { prev, a, fade: Math.min(110, (b - a) * 0.2) };
         if (b < V.y1 || a > V.y2) continue;
         const clip = { x1: Math.max(V.x1, band.x1), y1: Math.max(V.y1, a), x2: Math.min(V.x2, band.x2), y2: Math.min(V.y2, b) };
         if (clip.x2 <= clip.x1 || clip.y2 <= clip.y1) continue;
@@ -761,8 +844,46 @@
           if (xl > V.x1 - F && xl < V.x2) featherStrip(xl, Math.min(xl + F, V.x2), fy1, fy2, true, featherBand.paint);
           if (xr < V.x2 + F && xr > V.x1) featherStrip(Math.max(xr - F, V.x1), xr, fy1, fy2, false, featherBand.paint);
         }
+        // V60: el borde de arriba del primer tramo de Guadalajara también se funde con el cielo (antes, una línea recta
+        // entre el atardecer morado de drawBackdrop y el cielo azul del dibujo, a la vista al empezar el mundo).
+        if (i === 0 && sc.theme === 'guadalajara') topHaze(sc.startY + sc.map.art[0].y * sc.scale, V);
+        // V60: en los demás tramos de Guadalajara con dibujo trazado (Centro Histórico, Los Portales), el dibujo se pinta
+        // después de las franjas y tapaba el fundido con el tramo de arriba: quedaba un corte recto a lo ancho del
+        // panel. Se repite aquí el mismo fundido (y la misma sombra de unión) sobre el ancho del panel.
+        if (topJoin && sc.theme === 'guadalajara' && qScale >= 0.85) joinOverPanel(sc, topJoin, V);
       }
     }
+  }
+
+  /* V60 · Fundido de la unión entre tramos sobre el panel dibujado (ver drawSceneBands). */
+  function joinOverPanel(sc, J, V) {
+    // Más corto que a los lados (64 u contra hasta 110): el dibujo es el arte principal y Sofía empieza ahí arriba.
+    const { prev, a } = J, fade = Math.min(J.fade, 64), top = sc.startY + sc.map.art[0].y * sc.scale;
+    if (Math.abs(top - a) > 1 || a + fade <= V.y1 || a >= V.y2) return;
+    const x1 = Math.max(V.x1, sc.x0), x2 = Math.min(V.x2, sc.x0 + sc.drawW);
+    if (x2 <= x1) return;
+    const blend = !!(prev && !prev.painted && Math.abs(prev.y2 - a) < 0.5);
+    if (blend) bandCrossfade(prev, a, fade, { x1, x2, y1: Math.max(V.y1, a), y2: Math.min(V.y2, a + fade) });
+    const g = ctx.createLinearGradient(0, a, 0, a + fade);
+    g.addColorStop(0, blend ? 'rgba(6,10,18,0.3)' : 'rgba(6,10,18,0.6)'); g.addColorStop(1, 'rgba(6,10,18,0)');
+    ctx.fillStyle = g; ctx.fillRect(x1, a, x2 - x1, fade);
+  }
+
+  /* V60 · Bruma en el borde de arriba del dibujo del primer tramo de Guadalajara. Arriba queda el atardecer de
+     drawBackdrop, cuya base es un morado casi parejo (157–164, 117–124, 191–199 de lado a lado): un degradado de ese
+     color tapa la unión (opaco justo en el borde) y se desvanece TOP_HAZE u hacia abajo, antes de la primera repisa.
+     Es parte del fondo: plataformas, personajes y objetos se dibujan después, nítidos. */
+  const TOP_HAZE = 70, HAZE_RGB = '160,120,195';
+  function topHaze(y, V) {
+    const a = y - 26, b = y + TOP_HAZE;
+    if (b < V.y1 || a > V.y2) return;
+    const g = ctx.createLinearGradient(0, a, 0, b), k = 26 / (b - a);
+    g.addColorStop(0, 'rgba(' + HAZE_RGB + ',0)');
+    g.addColorStop(k, 'rgba(' + HAZE_RGB + ',1)');
+    g.addColorStop(k + (1 - k) * 0.3, 'rgba(' + HAZE_RGB + ',0.55)');
+    g.addColorStop(k + (1 - k) * 0.65, 'rgba(' + HAZE_RGB + ',0.18)');
+    g.addColorStop(1, 'rgba(' + HAZE_RGB + ',0)');
+    ctx.fillStyle = g; ctx.fillRect(V.x1, Math.max(a, V.y1), V.x2 - V.x1, Math.min(b, V.y2) - Math.max(a, V.y1));
   }
 
   /* V58.8.39 · Bordes suaves del panel pintado. La franja del fondo (cielo, ciudad lejana y velo) se pinta en un lienzo
@@ -2344,6 +2465,7 @@
       // `draw: false`: sólido que ya pinta otra capa (orillas de las pozas, roca y meseta del mar pintado).
       if (s.kind === 'street' || s.draw === false) continue;
       if (s.kind === 'wall') {
+        if (!G.room && paintedWorld(G.world)) continue;   // V60.1: ahí el borde lo dibuja drawDepthArt (espejo y sombra)
         fillRect(x1, y1, x2 - x1, y2 - y1, '#0c151d');
         fillRect(s.side < 0 ? s.x2 - 8 : s.x1, y1, 8, y2 - y1, '#22323e');
       } else if (s.kind === 'roomwall') {
@@ -3915,6 +4037,32 @@
     ctx.restore();
   }
 
+  /* V60 · Polvo al aterrizar, solo en el dibujo (no toca las partículas de la simulación ni su azar). Cada aterrizaje
+     (estado «land», que la física da a caídas de más de 60 px) deja dos nubecitas en el sitio donde cayó Sofía; duran
+     0,35 s (0,5 s si fue un aterrizaje duro) aunque ella siga corriendo. El reloj es el del mundo: en pausa se detienen. */
+  const landDust = { world: null, start: -9, list: [] };
+  function drawLandDust(G, P, T, foot) {
+    if (landDust.world !== G.world) { landDust.world = G.world; landDust.start = -9; landDust.list.length = 0; }
+    if (P.state === 'land' && P.ground && !P.water && !P.dead) {
+      const start = T - P.stateT;
+      if (Math.abs(start - landDust.start) > 0.05) {
+        landDust.start = start;
+        landDust.list.push({ x: P.x, y: foot, t0: start, hard: P.stunT > 0 });
+        if (landDust.list.length > 4) landDust.list.shift();
+      }
+    }
+    for (let j = landDust.list.length - 1; j >= 0; j--) {
+      const d = landDust.list[j], life = d.hard ? 0.5 : 0.35, k = (T - d.t0) / life;
+      if (k >= 1 || k < 0) { landDust.list.splice(j, 1); continue; }
+      const e = 1 - (1 - k) * (1 - k) * (1 - k), fade = Math.pow(1 - k, 1.4), spread = d.hard ? 44 : 30, big = d.hard ? 1.35 : 1;
+      for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+        const r = (1 - i * 0.18) * big, out = e * (0.55 + i * 0.28);
+        ellipse(d.x + side * (6 + spread * out), d.y - 3 - 9 * e * (0.6 + i * 0.35), (4.5 + 7 * e) * r, (2.8 + 3.6 * e) * r,
+          i === 0 ? '#f6eedf' : '#e9dcc4', (d.hard ? 0.62 : 0.48) * fade * (1 - i * 0.2));
+      }
+    }
+  }
+
   function drawPlayer(G, T) {
     const P = G.P, foot = P.y + P.h / 2, SH = SHADOW25;   // SH: pasada de sombra en la pared (V58.8.41)
     const top = SH ? null : landingBelow(G);
@@ -3928,6 +4076,7 @@
         ring(P.x, top + 2, 26 * k, 7 * k, c, 0.55 * k + 0.15, 1.8);
       }
     }
+    if (!SH) drawLandDust(G, P, T, foot);
     if (P.shield && !SH) ring(P.x, P.y, 38, 40, '#69d7d2', 0.8, 2);
     if (P.magnetT > 0 && !SH) ring(P.x, P.y, NS.CONFIG.powers.magnetRadius * 0.4 + Math.sin(T * 6) * 4, NS.CONFIG.powers.magnetRadius * 0.4, '#ff7ad9', 0.25, 1.5);
     let alpha = 1;
@@ -4007,8 +4156,11 @@
         const sc = SOFIA_BASE / meta[0];
         // Respiración sutil en reposo y aplastado breve al aterrizar.
         const breathe = state === 'idle' ? Math.sin(T * 2.6) * 0.012 : 0;
-        const land = state === 'land' ? 0.05 * Math.max(0, 1 - P.stateT / 0.16) : 0;
-        ctx.scale((P.face < 0 ? -1 : 1) * sc * (1 + land - breathe * 0.4), sc * (1 - land + breathe));
+        // V60: el aplastado es mayor en un aterrizaje duro, y al despegar Sofía se estira un instante.
+        const hardLand = state === 'land' && P.stunT > 0;
+        const land = state === 'land' ? (hardLand ? 0.085 : 0.055) * Math.max(0, 1 - P.stateT / (hardLand ? 0.24 : 0.16)) : 0;
+        const pop = state === 'jump' ? 0.06 * Math.max(0, 1 - P.stateT / 0.14) : 0;
+        ctx.scale((P.face < 0 ? -1 : 1) * sc * (1 + land - pop * 0.55 - breathe * 0.4), sc * (1 - land + pop + breathe));
         if (SH) drawWallSil(im, -meta[1], -meta[2], im.naturalWidth, im.naturalHeight);
         else if (prodAstro) {const [x,y,w,h,ax,ay]=prodAstro.f;ctx.drawImage(im,x,y,w,h,-ax,-ay,w,h);}
         else ctx.drawImage(im, -meta[1], -meta[2]);

@@ -164,6 +164,15 @@
       // El arte escolar acaba en los bordes de la lámina; la cámara debe usar sus límites exactos, no el margen de 50 u.
       const S = W.scenes[0], A = S.map.worldArt, k = S.scale * A.px;
       x1 = S.x0 - (A.x0 || 0) * k; x2 = x1 + A.width * k; y1 = W.bounds.y1; y2 = W.bounds.y2;
+    } else if (W.scenes && W.scenes.length && W.scenes.every((S) => S.map && S.map.worldArt)) {
+      // V60.1: los demás mundos pintados de una pieza (mar, Luna, Parafalls), igual que la escuela: la cámara se queda
+      // entre los muros y dentro de la lámina. Con el margen de 50 u se asomaba al muro: una franja oscura lisa de
+      // 64–77 px a 1280 × 720 al empezar casi todos sus tramos.
+      x1 = W.bounds.x1; x2 = W.bounds.x2; y1 = W.bounds.y1; y2 = W.bounds.y2;
+      for (const S of W.scenes) {
+        const A = S.map.worldArt, k = S.scale * A.px, l = S.x0 - (A.x0 || 0) * k;
+        x1 = Math.max(x1, l); x2 = Math.min(x2, l + A.width * k);
+      }
     } else { x1 = W.bounds.x1 - 50; x2 = W.bounds.x2 + 50; y1 = W.bounds.y1; y2 = W.bounds.y2; }
     const bx = x2 - x1 <= v.w ? [(x1 + x2 - v.w) / 2, (x1 + x2 - v.w) / 2] : [x1, x2 - v.w];
     const by = y2 - y1 <= v.h ? [(y1 + y2 - v.h) / 2, (y1 + y2 - v.h) / 2] : [y1, y2 - v.h];
