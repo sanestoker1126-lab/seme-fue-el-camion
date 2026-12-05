@@ -1,4 +1,4 @@
-¡SE ME FUE EL CAMIÓN! · V60.0.0
+¡SE ME FUE EL CAMIÓN! · V60.1.0
 
 Extrae el ZIP completo y conserva juntas las carpetas assets, css y js.
 El archivo de entrada es Se_Me_Fue_El_Camion.html.
@@ -21,6 +21,7 @@ CONTROLES
 - Mando (Xbox, PlayStation u otro compatible): palanca o cruceta para moverse, A saltar, X patear, B o gatillo
   derecho DASH, cruceta abajo bajar, Y gatas, START pausa. En los menús, la cruceta elige, A acepta y B regresa.
 
+V60.1.0: bordes y uniones de los mundos pintados y de Guadalajara sin franjas ni cortes rectos; polvo al aterrizar.
 V60.0.0: pantalla de título, menú con CONTINUAR, logros y estadísticas, créditos y dibujo más fluido.
 Novedades en CHANGELOG_V60.md.
 

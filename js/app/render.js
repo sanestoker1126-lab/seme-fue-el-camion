@@ -337,7 +337,8 @@
       { f: 1.08, near: true, zone: [0, 1], soft: true, layers: [[`depth/foreground_0${page}.webp`, 0.82]] }
     ],
     above: '#2684d3', below: '#10384b',
-    clouds: true   // V60.1: banco de nubes en las uniones (ver cloudBank)
+    clouds: true,   // V60.1: banco de nubes en las uniones (ver cloudBank)
+    topCap: true    // V60.1: cielo arriba de la primera lámina con el color de su borde alto (ver topCap)
   });
   /* ---------- V58.8.42 · El mar de tres láminas: la isla, la ciudad hundida y el abismo ----------
      Páginas completas fijas al mundo (abyss_v7) con el trazado original encima; las repisas pintadas son la ruta
@@ -470,8 +471,14 @@
      recto a lo ancho. Ahora una capa de nubes tapa la unión: casi toda hacia abajo, en el cielo de la lámina siguiente,
      porque la salida del tramo está 11 u arriba de la unión y tiene que seguir viéndose. Se pinta una vez, a media
      resolución (las nubes son suaves), y se reutiliza: un drawImage por unión a la vista. */
-  const CLOUD_UP = 34, CLOUD_DOWN = 110, CLOUD_RES = 0.5, CLOUD_PAD = 320;
+  const CLOUD_UP = 40, CLOUD_DOWN = 110, CLOUD_RES = 0.5, CLOUD_PAD = 320;
   let cloudCv = null;
+  const rnd = (k, s) => hash(k, s) / 997;
+  function puff(x, cx, cy, r, a) {
+    const rg = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    rg.addColorStop(0, `rgba(255,255,255,${a})`); rg.addColorStop(0.58, `rgba(246,251,255,${a * 0.86})`); rg.addColorStop(1, 'rgba(240,248,255,0)');
+    x.fillStyle = rg; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+  }
   function cloudBank(B) {
     const x1 = B.x1 - CLOUD_PAD, x2 = B.x2 + CLOUD_PAD;
     if (cloudCv && cloudCv.x1 === x1 && cloudCv.x2 === x2) return cloudCv;
@@ -481,20 +488,90 @@
     const x = c.getContext('2d');
     x.setTransform(CLOUD_RES, 0, 0, CLOUD_RES, -x1 * CLOUD_RES, CLOUD_UP * CLOUD_RES);   // y = 0 en la unión
     const st = (y) => (y + CLOUD_UP) / H;
+    // Cuerpo de la banda: su borde alto (de -3 a +7 u) queda debajo de los bultos, así no se lee una línea recta.
     const g = x.createLinearGradient(0, -CLOUD_UP, 0, CLOUD_DOWN);
-    g.addColorStop(0, 'rgba(236,246,255,0)'); g.addColorStop(st(-12), 'rgba(236,246,255,0)');
-    g.addColorStop(st(1), 'rgba(236,246,255,0.9)'); g.addColorStop(st(16), 'rgba(232,243,255,0.62)');
-    g.addColorStop(st(40), 'rgba(226,239,255,0.3)'); g.addColorStop(st(70), 'rgba(220,235,255,0.1)'); g.addColorStop(1, 'rgba(220,235,255,0)');
+    g.addColorStop(0, 'rgba(236,246,255,0)'); g.addColorStop(st(-3), 'rgba(236,246,255,0)');
+    g.addColorStop(st(7), 'rgba(236,246,255,0.9)'); g.addColorStop(st(20), 'rgba(232,243,255,0.62)');
+    g.addColorStop(st(42), 'rgba(226,239,255,0.3)'); g.addColorStop(st(72), 'rgba(220,235,255,0.1)'); g.addColorStop(1, 'rgba(220,235,255,0)');
     x.fillStyle = g; x.fillRect(x1, -CLOUD_UP, x2 - x1, H);
-    // Bultos de nube (degradado radial), deterministas: rompen el borde recto de la banda.
-    for (let k = 0, px = x1; px < x2; k++, px += 36) {
-      const r = 22 + (hash(k, 7) / 997) * 18, cx = px + (hash(k, 13) / 997) * 24, cy = 0.4 * r - 6 + (hash(k, 29) / 997) * 20;
-      const rg = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-      rg.addColorStop(0, 'rgba(255,255,255,0.85)'); rg.addColorStop(0.55, 'rgba(246,251,255,0.45)'); rg.addColorStop(1, 'rgba(240,248,255,0)');
-      x.fillStyle = rg; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    // Silueta de nube (V60.1, segunda pasada): bultos grandes que tapan la unión y, encima, bultos chicos de altura y
+    // paso irregulares. La cresta sube como mucho ~20 u: el piso pintado de la salida del tramo 1 está a 11 u y sigue
+    // viéndose a través del borde suave. Deterministas (hash), se pintan una vez.
+    for (let k = 0, px = x1; px < x2; k++, px += 20 + rnd(k, 3) * 14) puff(x, px, 7 + rnd(k, 29) * 7, 17 + rnd(k, 7) * 12, 0.88);
+    for (let k = 0, px = x1; px < x2; k++, px += 13 + rnd(k, 41) * 22) {
+      if (rnd(k, 43) < 0.22) continue;   // huecos: la cresta baja ahí
+      const r = 8 + rnd(k, 47) * 9;
+      puff(x, px + rnd(k, 53) * 8, -3 - rnd(k, 59) * 7 + r * 0.35, r, 0.62 + rnd(k, 61) * 0.25);
     }
     cloudCv = { c, x1, x2 };
     return cloudCv;
+  }
+  /* V60.1 · Cielo arriba de la primera lámina de Parafalls. Al empezar, la cámara se asoma ~56 u por encima del dibujo
+     y ahí había un relleno azul liso (#2684d3) con un borde recto contra el cielo pintado, más claro (#429cfe de media
+     en sus 4 filas de arriba). Ahora: el perfil de color del 2 % de arriba de la lámina, promediado en 8 tramos a lo
+     ancho (sigue los cambios grandes del cielo pintado de izquierda a derecha; con 48 tramos se veían rayas verticales),
+     estirado hacia arriba y oscureciéndose poco a poco hacia el color de borde; el borde alto del dibujo se funde hacia
+     ese perfil en TOP_FADE u. No se usa espejo (el avión saldría de cabeza). Se compone una vez por lámina en un lienzo
+     de 64 × 64; un drawImage (más los lados en espejo si la vista es más ancha que la lámina). Sin getImageData:
+     funciona aunque el lienzo quede «manchado» (file://). Se pinta después de las capas de ambiente de la cascada, que
+     solo cubren la lámina (si no, el escalón seguía ahí). */
+  const TOP_UP = 260, TOP_FADE = 90, TOP_PROFILE = 8, TOP_COLS = 64, TOP_ROWS = 64;
+  const topCapCache = new Map();
+  function topCap(im, cfg) {
+    let t = topCapCache.get(im);
+    if (t) return t;
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas'); c.width = TOP_COLS; c.height = TOP_ROWS;
+    const x = c.getContext('2d'), rows = Math.max(4, Math.round(im.naturalHeight * 0.02));
+    // Perfil: primero a 256 × 4 (reducción suave) y luego a TOP_COLS × 1, estirado a todo el alto del lienzo.
+    const m = document.createElement('canvas'); m.width = 256; m.height = 4;
+    const mx = m.getContext('2d'); mx.imageSmoothingQuality = 'high';
+    mx.drawImage(im, 0, 0, im.naturalWidth, rows, 0, 0, 256, 4);
+    const pf = document.createElement('canvas'); pf.width = TOP_PROFILE; pf.height = 1;
+    const px = pf.getContext('2d'); px.imageSmoothingQuality = 'high';
+    px.drawImage(m, 0, 0, 256, 4, 0, 0, TOP_PROFILE, 1);
+    // 8 tramos ampliados a 64 columnas con interpolación alta: con la lineal se veían bandas verticales tenues.
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(pf, 0, 0, TOP_PROFILE, 1, 0, 0, TOP_COLS, 1);
+    // Estirar la fila sin suavizado: con él, Chromium mezcla las filas transparentes y el borde de abajo quedaba con
+    // alfa 0,8 (se seguía viendo el escalón contra el dibujo).
+    x.imageSmoothingEnabled = false;
+    x.drawImage(c, 0, 0, TOP_COLS, 1, 0, 0, TOP_COLS, TOP_ROWS);
+    x.imageSmoothingEnabled = true;
+    // Hacia arriba, el color de borde del mundo (cielo más profundo); abajo, transparente sobre el borde del dibujo.
+    const H = TOP_UP + TOP_FADE, ys = (u) => u / H;
+    const sky = x.createLinearGradient(0, 0, 0, TOP_ROWS);
+    sky.addColorStop(0, hexA(cfg.above, 0.7)); sky.addColorStop(ys(TOP_UP * 0.7), hexA(cfg.above, 0)); sky.addColorStop(1, hexA(cfg.above, 0));
+    x.fillStyle = sky; x.fillRect(0, 0, TOP_COLS, TOP_ROWS);
+    x.globalCompositeOperation = 'destination-in';
+    const fade = x.createLinearGradient(0, 0, 0, TOP_ROWS);
+    fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(ys(TOP_UP), 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = fade; x.fillRect(0, 0, TOP_COLS, TOP_ROWS);
+    t = c; topCapCache.set(im, t);
+    return t;
+  }
+  function drawTopCap(G, sc, cfg, V) {
+    const A = sc.map.worldArt, k = sc.scale * A.px, y0 = sc.startY;
+    if (V.y1 >= y0 + TOP_FADE || V.y2 < y0 - TOP_UP) return;
+    const im = image(A.dir + A.pages[0]);
+    if (!ready(im)) return;
+    const cap = topCap(im, cfg);
+    if (!cap) return;
+    const dx = sc.x0 - (A.x0 || 0) * k, dw = A.width * k, y1 = y0 - TOP_UP, h = TOP_UP + TOP_FADE;
+    const q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'low';
+    ctx.drawImage(cap, dx, y1, dw, h);
+    const out = sideOut(G, dx, dx + dw);
+    for (const side of [-1, 1]) {
+      if (!out[side < 0 ? 0 : 1]) continue;
+      const edge = side < 0 ? dx : dx + dw, w = Math.min(dw, side < 0 ? edge - V.x1 : V.x2 - edge);
+      if (w <= 0) continue;
+      const cols = TOP_COLS * w / dw;
+      ctx.save(); ctx.translate(edge, 0); ctx.scale(-1, 1);
+      if (side < 0) ctx.drawImage(cap, 0, 0, cols, TOP_ROWS, 0, y1, w, h);
+      else ctx.drawImage(cap, TOP_COLS - cols, 0, cols, TOP_ROWS, -w, y1, w, h);
+      ctx.restore();
+    }
+    ctx.imageSmoothingQuality = q0;
   }
   function drawCloudBank(B, y, V) {
     if (y + CLOUD_DOWN < V.y1 || y - CLOUD_UP > V.y2) return;
@@ -502,14 +579,15 @@
     if (cb) ctx.drawImage(cb.c, cb.x1, y - CLOUD_UP, cb.x2 - cb.x1, CLOUD_UP + CLOUD_DOWN);
   }
   const SIDE_IN = 30, SIDE_OUT = 120;
-  function edgeShade(G, l, r, y1, y2, V) {
+  const WALL_SHADE = 50;   // V60.1: muros de Guadalajara (la cámara se asoma 50 u; ver drawSolids)
+  function edgeShade(G, l, r, y1, y2, V, sideOutU = SIDE_OUT) {
     if (y2 <= y1) return;
     const out = sideOut(G, l, r);
     for (const side of [-1, 1]) {
       if (!out[side < 0 ? 0 : 1]) continue;
-      const edge = side < 0 ? l : r, a = edge - side * SIDE_IN, b = edge + side * SIDE_OUT;
+      const edge = side < 0 ? l : r, a = edge - side * SIDE_IN, b = edge + side * sideOutU;
       const g = ctx.createLinearGradient(a, 0, b, 0);
-      g.addColorStop(0, 'rgba(6,10,18,0)'); g.addColorStop(SIDE_IN / (SIDE_IN + SIDE_OUT), 'rgba(6,10,18,0.12)'); g.addColorStop(1, 'rgba(6,10,18,0.85)');
+      g.addColorStop(0, 'rgba(6,10,18,0)'); g.addColorStop(SIDE_IN / (SIDE_IN + sideOutU), 'rgba(6,10,18,0.12)'); g.addColorStop(1, 'rgba(6,10,18,0.85)');
       ctx.fillStyle = g;
       const x1 = side < 0 ? V.x1 : a, x2 = side < 0 ? a : V.x2;
       if (x2 > x1) ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
@@ -523,8 +601,10 @@
     const first = W.scenes[0], last = W.scenes[W.scenes.length - 1], B = W.bounds;
     const c0 = depthCfg(first), c1 = depthCfg(last);
     // Arriba y abajo de las láminas: su propio color de borde (la cámara puede asomarse por encima del inicio).
-    if (c0 && V.y1 < first.startY) {
-      const sky=ctx.createLinearGradient(0,first.startY-350,0,first.startY);sky.addColorStop(0,first.theme==='escuela'?'#22538a':c0.above);sky.addColorStop(1,c0.above);ctx.fillStyle=sky;ctx.fillRect(V.x1,V.y1,V.x2-V.x1,first.startY-V.y1+1);
+    // V60.1: con topCap (Parafalls) el remate tapa TOP_UP u arriba de la lámina: el relleno solo hace falta más arriba.
+    const capTop = c0 && c0.topCap && ropt.depthPages !== false && ready(image(first.map.worldArt.dir + first.map.worldArt.pages[0])) ? first.startY - TOP_UP + 1 : first.startY;
+    if (c0 && V.y1 < capTop) {
+      const sky=ctx.createLinearGradient(0,first.startY-350,0,first.startY);sky.addColorStop(0,first.theme==='escuela'?'#22538a':c0.above);sky.addColorStop(1,c0.above);ctx.fillStyle=sky;ctx.fillRect(V.x1,V.y1,V.x2-V.x1,capTop-V.y1+1);
       if(W.schoolMission){const A=first.map.worldArt,im=image(A.dir+A.pages[0]),k=first.scale*A.px,dx=first.x0-(A.x0||0)*k;if(ready(im))ctx.drawImage(im,0,0,im.naturalWidth,Math.max(1,im.naturalHeight/A.pageH),dx,V.y1,A.width*k,first.startY-V.y1+1);}
     }
     if (c1 && V.y2 > last.endY) fillRect(V.x1, last.endY - 1, V.x2 - V.x1, V.y2 - last.endY + 1, c1.below);
@@ -594,6 +674,8 @@
         }
         if (lx) blitLightRows(yy1, yy2);
       }
+      // V60.1: Parafalls, cielo arriba de la primera lámina; después de las capas de ambiente, que solo cubren la lámina.
+      if (sc === first && cfg.topCap && ropt.depthPages !== false) drawTopCap(G, sc, cfg, V);
     }
     // Unión entre dos láminas apiladas (misión 1): bruma corta del color del cielo de la siguiente, sin corte seco.
     for (let i = 0; i + 1 < W.scenes.length; i++) {
@@ -2466,6 +2548,12 @@
       if (s.kind === 'street' || s.draw === false) continue;
       if (s.kind === 'wall') {
         if (!G.room && paintedWorld(G.world)) continue;   // V60.1: ahí el borde lo dibuja drawDepthArt (espejo y sombra)
+        /* V60.1 · Guadalajara (mundos por franjas): la cámara se asoma 50 u más allá de los muros y ahí se veía esta
+           losa lisa: 77 px a 1280 × 720 en los dos extremos de los 13 tramos. Detrás, el fondo ya está pintado: ahora
+           sigue a la vista y se oscurece hacia afuera (0,85 al límite de la cámara). Solo dibujo: el muro sigue igual y
+           la cámara también (acercarla al muro cambia qué está «en pantalla» y desvía la partida grabada de la
+           campaña, campaign_progress.test.js). */
+        if (!G.room) { if (s.side < 0) edgeShade(G, s.x2, Infinity, y1, y2, V, WALL_SHADE); else edgeShade(G, -Infinity, s.x1, y1, y2, V, WALL_SHADE); continue; }
         fillRect(x1, y1, x2 - x1, y2 - y1, '#0c151d');
         fillRect(s.side < 0 ? s.x2 - 8 : s.x1, y1, 8, y2 - y1, '#22323e');
       } else if (s.kind === 'roomwall') {

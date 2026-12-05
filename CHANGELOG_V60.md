@@ -1,3 +1,85 @@
+# V60.1.0 · Acabado de los mundos pintados y de los bordes
+
+Solo dibujo, salvo la cámara del mar, la Luna y Parafalls (punto 3). La física, los niveles y los enemigos no cambian.
+
+## 1. Sofía al saltar y aterrizar
+
+- Polvo al aterrizar (0,35 s; 0,5 s en un aterrizaje duro); se estira al despegar y se aplasta más en un aterrizaje
+  duro (`render.js` · `drawLandDust`, `drawPlayer`).
+
+## 2. Guadalajara
+
+- Bruma en el borde alto del dibujo del tramo 1 (`topHaze`). Antes, una línea recta entre el atardecer morado y el
+  cielo azul del dibujo.
+- En Centro Histórico y Los Portales, el fundido de la unión entre tramos se repite sobre la pintura
+  (`joinOverPanel`). Antes, un corte recto a lo ancho del panel.
+- **Muros:** la cámara se asoma 50 u más allá de los muros y ahí se veía una losa lisa oscura: **77 px a 1280 × 720
+  en los dos extremos de los 13 tramos** (medido en capturas). Ahora no se pinta la losa: el fondo, que ya estaba
+  pintado detrás, sigue a la vista y se oscurece hacia afuera (`drawSolids` · `edgeShade`, 0,85 al límite de la
+  cámara). El muro físico y la cámara no cambian.
+  - Se probó primero llevar la cámara hasta el muro, como en los mundos pintados. Se descartó: cambia qué está «en
+    pantalla» (enemigos que se activan cerca de la vista, gatas que eligen enemigos visibles) y la partida grabada de
+    la campaña (`campaign_progress.test.js`) dejó de terminar Guadalajara. No se cambia el juego de la misión principal
+    por un detalle de dibujo.
+
+## 3. Mar, Luna y Parafalls: la cámara ya no pasa de los muros ni del borde de la lámina
+
+- `game.js` · `cameraBounds`, la misma regla que ya tenía la escuela. Antes se asomaba 50 u y se veía el muro al
+  empezar casi todos sus tramos (77 px a 1280 × 720, 41 px a 844 × 390, 63 px a 390 × 844, 110 px a 1920 × 1080).
+  Ahora, 0.
+- Parafalls mide 926 u: con el teléfono acostado o en 21:9 la vista es más ancha que el mundo y la cámara queda
+  centrada. Ahí los lados se rellenan con la lámina en espejo, oscurecida hacia afuera (`mirrorSides`, `edgeShade`).
+- **Ojo, no es solo dibujo:** en esos tres mundos la cámara llega hasta 50 u menos a los lados; lo que depende de
+  «estar en pantalla» cambia en esa franja. Las partidas grabadas del mar y de Parafalls siguen pasando.
+
+## 4. Parafalls
+
+- **Cielo arriba de la primera lámina.** Al empezar, la cámara se asoma ~56 u por encima del dibujo y ahí había un
+  relleno azul liso (`#2684d3`, ~85 px a 1280 × 720) con un borde recto contra el cielo pintado (más claro). Ahora
+  (`topCap`, `drawTopCap`): el color del 2 % de arriba de la lámina, promediado en 8 tramos a lo ancho, se estira hacia
+  arriba y se oscurece poco a poco hacia el azul de borde; el borde alto del dibujo se funde hacia él en 90 u. Medido
+  en la unión, en las 1280 columnas (cámara en lo más alto, izquierda, centro y derecha): antes, un salto de hasta 200
+  niveles por canal entre la fila de arriba y la de abajo (las nubes blancas del dibujo contra el azul liso); ahora,
+  ≤ 3, lo mismo que entre dos filas vecinas de ese cielo.
+  - Sin espejo (el avión saldría de cabeza) y sin `getImageData` (funciona aunque el lienzo quede «manchado»).
+  - Dos errores corregidos en el camino: con 48 tramos se veían rayas verticales; y estirar la fila con suavizado
+    dejaba el borde de abajo con alfa ~0,8 (el escalón seguía). Además se pinta después de las capas de ambiente de la
+    cascada, que solo cubren la lámina.
+- **Unión entre cascadas.** Cada cascada es una pintura aparte y se veía un corte recto a lo ancho. Ahora un banco de
+  nubes (`cloudBank`), casi todo hacia abajo: la salida del tramo 1 está 11 u arriba de la unión y se sigue viendo. Su
+  borde alto ya no es una línea: bultos grandes tapan la unión y, encima, bultos chicos de altura y paso irregulares
+  (la cresta sube hasta ~20 u).
+
+## Costo
+
+Chromium sin pantalla, CPU, mediana de 40 dibujos a 1280 × 720 forzando el rasterizado:
+
+| Vista | V60.0.0 | V60.1.0 |
+|---|---|---|
+| Parafalls, cámara en lo más alto posible | 8,0 ms | 9,1 ms |
+| Parafalls, cámara en la unión | 11,2 ms | 11,1 ms |
+| Guadalajara, extremo izquierdo | 12,2 ms | 12,0 ms |
+
+La de arriba es la vista más cara para el cielo nuevo (cubre ~260 u); al empezar el tramo la cámara se asoma ~56 u.
+
+## Archivos
+
+`js/app/render.js`, `js/core/game.js`, `js/core/config.js` (versión), `Se_Me_Fue_El_Camion.html` y `sw.js`
+(`?v=` de los tres y `CACHE` → `60.1.0`, para que una instalación PWA reciba el cambio). Pruebas:
+`tests/v60_camara_pintados.test.js` (nueva), `tests/rendimiento_capas.test.js` y `tests/v58_8_21_visual.test.js`.
+
+## QA
+
+- `node --test tests/*.test.js`: 209 de 209 pasan. La prueba de cámara falla con la cámara anterior.
+- Chromium (Playwright), sin errores de consola:
+  - Los 23 tramos (`tools/qa/qa_23_tramos.js`): 23 capturas, sin errores ni archivos faltantes.
+  - Recorrido de interfaz (`tools/qa/tour_interfaz.js`) a 1280 × 720, 844 × 390 y 390 × 844: salida idéntica a la de
+    V60.0.0 (lo que marca —paneles de opciones, tienda y guía que se desplazan— ya estaba).
+  - Capturas de Parafalls (inicio de cada tramo, uniones a la izquierda, centro y derecha, lo más alto) a 1280 × 720,
+    844 × 390 y 390 × 844, y de Guadalajara en los dos extremos de los 13 tramos a 1280 × 720, 844 × 390 y 390 × 844.
+- **No probado:** teléfonos y tabletas reales, pantallas de alta frecuencia reales, la actualización de una instalación
+  PWA existente y una partida jugada a mano.
+
 # V60.0.0 · De demo a juego completo: presentación, menú, progreso, créditos y fluidez
 
 V60 retoma el plan de `docs/CONTINUAR_V59_3_0.md` (continuar, logros, estadísticas y créditos) y agrega la entrada al
