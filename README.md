@@ -20,12 +20,21 @@ Controles en pantalla (táctil) y teclado. Se instala como app (PWA) y funciona 
 **Paquete para jugar**: `bash tools/empaquetar.sh` arma `Se_Me_Fue_El_Camion_V<versión>.zip`. Lleva solo lo que usa
 el juego y un `LEEME.txt` con instrucciones. En GitHub: Actions → «Empaquetar juego completo» → Run workflow.
 
-> **Versión de esta rama: V60.1.0** (`js/core/config.js`); lo nuevo está en `CHANGELOG_V60.md`.
+> **Versión de esta rama: V60.2.0** (`js/core/config.js`); lo nuevo está en `CHANGELOG_V60.md`.
 > **Versión principal: V59** en `main`. V59 continúa la línea V58.8.x
 > (compilación **V58.8.23 · Santuario de Poseidón**, ver `ENTREGA_V58_8_23.md`, hasta V58.8.43). El número salta a
 > 59 para quedar por encima de la antigua V58.9 (`release/v58.9.33-unificado`), que ya está contenida en `main`.
 > Las secciones «V58.9» y anteriores de este archivo son historia; lo nuevo desde V58.8.24 está en
 > `CHANGELOG_V58_8_24.md` y `CHANGELOG_V59.md`.
+
+## Novedades V60.2.0 · Menú: selector de paradas y LA PELÍCULA
+
+- Tocar una parada la elige y muestra su detalle (objetivo, efecto del tramo, opcional y medallas); tocarla otra vez,
+  o el botón grande, la juega.
+- 🎬 PELÍCULA reemplaza HISTORIA y los botones sueltos de cinemáticas: 12 capítulos en orden (con los 4 jefes), cada
+  uno con su tarjeta negra de título y franjas de cine; «VER LA PELÍCULA» los pasa todos seguidos. Los capítulos se
+  abren al verlos en el juego.
+- Detalle y QA: `CHANGELOG_V60.md`.
 
 ## Novedades V60.1.0 · Acabado de los mundos pintados y de los bordes
 

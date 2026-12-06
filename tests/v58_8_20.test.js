@@ -35,7 +35,9 @@ test('selector DOM: 5 mundos + misión especial (28 paradas) habilitados y selec
   starts.forEach((m,c)=>{
    const button=nodes.get('missions').children[c];assert.equal(button.disabled,false);button.onclick();
    const stops=nodes.get('tramos').children;counts.push(stops.length);
-   stops.forEach((s,t)=>{assert.equal(s.disabled,false);s.onclick();assert.deepEqual(calls.at(-1),[m,t]);});
+   // V60.2: tocar una parada la elige (y dice cuál es); tocarla otra vez la empieza. La elegida al abrir empieza al
+   // primer toque. Cada parada empieza exactamente una vez.
+   stops.forEach((s,t)=>{assert.equal(s.disabled,false);const n=calls.length;s.onclick();if(calls.length===n)s.onclick();assert.equal(calls.length,n+1);assert.deepEqual(calls.at(-1),[m,t]);});
   });
   assert.deepEqual(counts,[3,13,5,3,1,3]);assert.equal(calls.length,28);assert.deepEqual(G.save,before);
  }finally{delete global.document;}

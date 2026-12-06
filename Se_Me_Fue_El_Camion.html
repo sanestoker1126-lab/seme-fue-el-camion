@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/toxifamilia.css?v=58.8.40">
 <link rel="stylesheet" href="css/release_visual.css?v=59.2.0">
 <link rel="stylesheet" href="css/v60_pro.css?v=60.0.0">
+<link rel="stylesheet" href="css/v60_2_cine.css?v=60.2.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -75,7 +76,8 @@
   </section>
   <section class="menuCol menuPlayCol" aria-labelledby="tramosLabel">
    <div class="worldHero" aria-hidden="true"><div class="worldHeroCopy"><span id="worldKicker">MUNDO 01</span><strong id="worldTitle">LA ESCUELA</strong><span id="worldDesc">Corre tras la ruta 6.</span></div><div class="heroCast"><img src="assets/ui/worlds_v21/luna.webp" alt=""><img src="assets/ui/worlds_v21/sofia.webp" alt=""><img src="assets/ui/worlds_v21/morita.webp" alt=""></div></div><div class="label" id="tramosLabel">PARADAS</div>
-   <div id="tramos"></div>
+   <div id="tramos" role="group" aria-labelledby="tramosLabel"></div>
+   <p class="tramoInfo" id="tramoInfo" aria-live="polite"></p>
    <button class="primary" id="start" disabled>CARGANDO…</button>
    <p class="menuMeta"><button class="chip" id="optDiff" type="button"></button><span id="diffHelp"></span></p>
    <p class="menuMeta" id="records"></p>
@@ -83,13 +85,35 @@
   </section>
  </div>
  <nav class="menuFoot menuActions" aria-label="Más opciones">
-  <button class="opt ghost" id="btnStory" type="button">▶ HISTORIA</button>
+  <button class="opt ghost cineBtn" id="btnStory" type="button">🎬 PELÍCULA</button>
   <button class="opt ghost" id="btnHowto" type="button">? CÓMO JUGAR</button>
   <button class="opt ghost" id="btnOptions" type="button">⚙ OPCIONES</button>
   <button class="opt ghost achBtn" id="btnProgress" type="button">🏆 LOGROS</button>
   <button class="opt ghost shopBtn" id="btnShop" type="button">🛒 MEJORAS</button>
  </nav>
 </div>
+
+<!-- V60.2 · La película: todas las cinemáticas del juego en orden de la historia (las que ya se vieron). -->
+<section id="cinePanel" class="panel cine" hidden role="dialog" aria-modal="true" aria-labelledby="cineHead">
+ <div class="cineTop">
+  <div><div class="eyebrow">LA AVENTURA DE SOFÍA · <span id="cineCount">0 / 0</span> CAPÍTULOS</div>
+  <h1 id="cineHead">LA <span>PELÍCULA</span></h1></div>
+  <button class="primary" id="cinePlayAll" type="button">▶ VER LA PELÍCULA</button>
+ </div>
+ <ol id="cineList" class="cineList"></ol>
+ <p class="cineHelp" id="cineHelp">Los capítulos se abren al verlos en el juego. ENTER o A avanza · ESC o B salta el capítulo.</p>
+ <div class="row"><button class="opt ghost" id="cineBack" type="button">← MENÚ</button></div>
+</section>
+<section id="cineCard" class="panel cineCard" hidden role="dialog" aria-modal="true" aria-labelledby="cineCardTitle">
+ <div class="cineCardBody">
+  <small id="cineCardKicker">CAPÍTULO 01</small>
+  <h2 id="cineCardTitle"></h2>
+  <p id="cineCardLine"></p>
+  <i class="cineCardBar" aria-hidden="true"><i id="cineCardBarFill"></i></i>
+ </div>
+ <div class="cineCardActions"><button class="opt ghost" id="cineCardExit" type="button">✕ SALIR</button><button class="primary" id="cineCardNext" type="button">▶ VER</button></div>
+</section>
+<div id="cineBar" class="cineBar" hidden aria-hidden="true"></div>
 
 <div id="shopPanel" class="panel shop" hidden>
  <img class="shopKeeper" src="assets/cinematica/toxica/toxica_pie_03.webp" alt="Doña Tóxica" width="148" height="239" loading="lazy" decoding="async">
@@ -241,7 +265,7 @@
 
 <!-- Núcleo sin DOM (probado con node --test) -->
 <script src="js/core/util.js?v=58.8.1"></script>
-<script src="js/core/config.js?v=60.1.0"></script>
+<script src="js/core/config.js?v=60.2.0"></script>
 <script src="js/core/parafalls_data.js?v=58.8.13"></script>
 <script src="js/core/levels.js?v=58.8.42"></script>
 <script src="js/core/story.js?v=58.8.42"></script>
@@ -250,7 +274,7 @@
 <script src="js/core/physics.js?v=58.8.24"></script>
 <script src="js/core/enemies.js?v=58.8.29"></script>
 <script src="js/core/obstacles.js?v=58.8.1"></script>
-<script src="js/core/contracts.js?v=58.8.42"></script>
+<script src="js/core/contracts.js?v=60.2.0"></script>
 <script src="js/core/upgrades.js?v=58.8.27"></script>
 <script src="js/core/progress.js?v=60.0.0"></script>
 <script src="js/core/world.js?v=58.8.42"></script>
@@ -269,8 +293,8 @@
 <script src="js/app/chase_render.js?v=58.8.42"></script>
 <script src="js/app/input.js?v=60.0.0"></script>
 <script src="js/app/audio.js?v=60.0.0"></script>
-<script src="js/app/ui.js?v=60.0.0"></script>
-<script src="js/app/main.js?v=60.0.0"></script>
-<script src="js/app/toxifamilia_cinematic.js?v=58.8.40"></script>
+<script src="js/app/ui.js?v=60.2.0"></script>
+<script src="js/app/main.js?v=60.2.0"></script>
+<script src="js/app/toxifamilia_cinematic.js?v=60.2.0"></script>
 </body>
 </html>

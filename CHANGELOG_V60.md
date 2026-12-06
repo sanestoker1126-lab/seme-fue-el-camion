@@ -1,3 +1,75 @@
+# V60.2.0 · Menú: selector de paradas con detalle y LA PELÍCULA
+
+Solo menú y cinemáticas. La física, los niveles, los enemigos y el arte de los mundos no cambian.
+
+## 1. Selector de paradas
+
+- Tocar una parada la **elige** (queda en el color de acento) y abajo aparece su detalle en un recuadro compacto:
+  `PARADA k/n`, el nombre, las medallas ganadas (✓ terminada, ★ opcional) y, en el renglón chico, el objetivo
+  obligatorio, el efecto del tramo (lluvia, noche, viento…) y el **opcional** (`Contracts.planText`). En La Calzada
+  dice el nombre del tramo de la persecución.
+- **Tocar otra vez la parada elegida la juega**; el botón grande dice `▶ JUGAR PARADA n` cuando la elegida no es la de
+  CONTINUAR. Cambiar de mundo olvida la parada elegida. Antes, un toque en la parada empezaba a jugar de inmediato.
+- Teléfono acostado (≤ 550 px de alto) y parado (≤ 860 px): paradas de 30 px (lo mínimo del recorrido de interfaz),
+  tarjeta del mundo más baja, ★ en lugar de «OPCIONAL:», dificultad y récords en un renglón. Así el detalle cabe sin
+  empujar los récords bajo la franja de botones.
+
+## 2. LA PELÍCULA (🎬 PELÍCULA en la franja de abajo)
+
+- Un solo botón reemplaza HISTORIA y los botones sueltos de repetir cinemáticas (prólogo/epílogo, mar, Guadalajara,
+  espacio, Parafalls). Abre un panel con **▶ VER LA PELÍCULA** y la lista de 12 capítulos, en el orden de la historia:
+
+  | # | Capítulo | Cinemática | Se abre |
+  |---|---|---|---|
+  | 01 | ¡SONÓ LA CAMPANA! | prólogo | siempre |
+  | 02 | EL PERRO FURIOSO | jefe de La Escuela | al ver al jefe en el juego |
+  | 03 | RUMBO A GUADALAJARA | llegada a Guadalajara | al verla en el juego |
+  | 04 | EL DUEÑO DEL PERRO | jefe de Guadalajara | al ver al jefe |
+  | 05 | ¡POR FIN, LA RUTA 6! | entrada a La Calzada | al verla |
+  | 06 | EL VUELO | final de La Calzada | al ganar la persecución |
+  | 07 | ¿DÓNDE ESTOY? | llegada al mar | al verla |
+  | 08 | POSEIDÓN, REY DEL MAR | jefe del mar | al ver al jefe |
+  | 09 | RUMBO A LA LUNA | llegada al espacio | al verla |
+  | 10 | EL EMPERADOR MARCIANO | jefe de la Luna | al ver al jefe |
+  | 11 | EL PORTAL DE PARAFALLS | llegada a Parafalls | al verla |
+  | 12 | JUSTO A TIEMPO | epílogo | al terminar la historia |
+
+  Los cerrados muestran `???` y cómo se abren (sin destripar el título).
+- **VER LA PELÍCULA** pasa todos los capítulos abiertos seguidos. Cada uno empieza con una **tarjeta negra con franjas
+  de cine** (número, mundo, título y una frase), que avanza sola en 3,2 s (o con ▶ VER / ENTER / A). Durante la
+  cinemática hay franjas negras arriba y abajo y el capítulo escrito en la de arriba. Saltar o terminar un capítulo
+  sigue con el siguiente; **✕ SALIR** (ESC / B) en la tarjeta deja la película. Al final vuelve al panel.
+- Las escenas de los jefes salen sin su «PLAN DE BATALLA» (son instrucciones de juego, no historia); la cuenta dice
+  `SECUENCIA 01 / 02` y el último botón `CONTINUAR ▶`. El rótulo de la escena («TRAMO 1 · LA ESCUELA») se queda.
+- Un capítulo suelto se ve tocándolo en la lista.
+- Las frases de las tarjetas salen del guion que ya estaba (`toxifamilia.js`, `story.js`, `ui.js`); no se inventó
+  historia nueva.
+
+## Archivos
+
+`css/v60_2_cine.css` (nueva, después de `v60_pro.css`), `js/app/ui.js`, `js/app/main.js` (`CINE`, `playMovie`),
+`js/core/contracts.js` (`planText`), `js/app/toxifamilia_cinematic.js` (quita los botones sueltos),
+`Se_Me_Fue_El_Camion.html`, `sw.js` (precarga el CSS nuevo; `?v=` y `CACHE` → `60.2.0`), `js/core/config.js`.
+Pruebas: `tests/v60_2_menu_cine.test.js` (nueva); `v58_8_20`, `guadalajara_transition`, `parafalls_cinematic` y
+`v58_8_21_visual` ajustadas (el clic de parada ahora elige; los replays están en la película; versiones).
+`tools/qa/qa_mando.js`: el paso de cinemáticas recorre panel → tarjeta → prólogo.
+
+## QA
+
+- `node --test tests/*.test.js`: 212 de 212.
+- Chromium (Playwright):
+  - Recorrido de interfaz a 1280 × 720, 844 × 390, 390 × 844 y 360 × 740: salida idéntica a la de V60.1.0.
+  - Teclado y mando (`qa_teclado.js`, `qa_mando.js`) y los 23 tramos: sin errores de consola.
+  - Las 28 paradas, una por una, a 1280 × 720, 1920 × 1080, 844 × 390, 740 × 360, 667 × 375 y 390 × 844: el detalle
+    no se corta y «ELIGE TU MUNDO» no se encima con el título.
+  - Récords largos («Mejor tiempo 12:34 · Récord 128450 pts · 7 llegadas · Banco 2350 ◆»): no quedan bajo la franja
+    de botones a 844 × 390, 667 × 375 ni 390 × 844.
+  - La película completa (12 capítulos con todo abierto): orden, avance solo de la tarjeta, jefes con 2 escenas,
+    salir con ESC en la tarjeta y volver al panel al final.
+- **Conocido:** a 360 × 740 con Guadalajara elegida, el menú se desplaza 23 px (en V60.1.0 ya se desplazaba 21 px; los
+  demás mundos no se desplazan).
+- **No probado:** teléfonos y tabletas reales, lectores de pantalla y la actualización de una instalación PWA existente.
+
 # V60.1.0 · Acabado de los mundos pintados y de los bordes
 
 Solo dibujo, salvo la cámara del mar, la Luna y Parafalls (punto 3). La física, los niveles y los enemigos no cambian.

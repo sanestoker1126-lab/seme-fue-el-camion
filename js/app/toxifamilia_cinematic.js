@@ -538,29 +538,12 @@
     frame = root.requestAnimationFrame(tick);
     return true;
   }
-  function menuButton(id, label, show, onClick) {
-    const parent = document.querySelector('#menu .menuActions');
-    if (!parent) return;
-    let b = document.getElementById(id);
-    if (show) {
-      if (!b) {
-        b = document.createElement('button'); b.id = id; b.className = 'opt ghost'; b.type = 'button';
-        b.textContent = label;
-        b.addEventListener('click', onClick);
-        parent.appendChild(b);
-      }
-    } else if (b) b.remove();
-  }
-  /** Botones del menú: epílogo, llegada al mar y transición urbana aparecen solo cuando ya se desbloquearon. */
-  function refreshMenu(epilogueUnlocked, marineSeen, guadalajaraSeen, parafallsSeen, espacioSeen) {
-    // V58.6: etiquetas cortas (van en la franja de opciones del menú compacto).
-    menuButton('btnEpilogo', '▶ ESCENA FINAL', !!epilogueUnlocked && SETS.epilogo.length > 0, () => play({ set: 'epilogo' }));
-    menuButton('btnMarino', '▶ LLEGADA AL MAR', !!marineSeen && SETS.marino.length > 0, () => play({ set: 'marino' }));
-    menuButton('btnGuadalajara', '▶ TRANSICIÓN A GUADALAJARA', !!guadalajaraSeen && SETS.guadalajara.length > 0,
-      () => play({ set: 'guadalajara' }));
-    menuButton('btnEspacio', '▶ LLEGADA A LA LUNA', !!espacioSeen && SETS.espacio.length > 0, () => play({ set: 'espacio' }));
-    menuButton('btnParafalls', '▶ PORTAL DE PARAFALLS', !!parafallsSeen && SETS.parafalls.length > 0,
-      () => play({ set: 'parafalls', finishLabel: '¡AL PARAFALLS!' }));
+  /* V60.2 · Las cinemáticas ya no van como botones sueltos en la franja del menú (llegaron a ser 9 botones): todas
+     están en 🎬 PELÍCULA (main.js · CINE), en el orden de la historia. refreshMenu se queda por compatibilidad y quita
+     los botones viejos (btnEpilogo, btnMarino, btnGuadalajara, btnEspacio, btnParafalls) si alguno quedó. */
+  const OLD_BUTTONS = ['btnEpilogo', 'btnMarino', 'btnGuadalajara', 'btnEspacio', 'btnParafalls'];
+  function refreshMenu() {
+    for (const id of OLD_BUTTONS) { const b = document.getElementById(id); if (b) b.remove(); }
   }
   /** El menú avisa el vestuario elegido (lo usa la llegada al mar al repetirse desde el menú). */
   function setLook(value) { if (typeof value === 'string') { menuLook = value; if (!active) look = value; } }

@@ -226,5 +226,14 @@
     return { accel: 0 };
   }
 
-  NS.Contracts = { PLAN, create, update, finish, goalText, bonusText, briefText, failText, wind, WIND, MOD_LABEL };
+  /* V60.2 · Resumen de la misión de una parada para el menú, sin partida: lo que dice el plan (los números exactos se
+     ajustan al entrar, según lo que quede delante; por eso aquí no van). { main, bonus, mod } en mayúsculas o ''. */
+  const MAIN_SHORT = { jefe: 'VENCE AL JEFE', caceria: 'DERROTA ENEMIGOS', cristales: 'JUNTA CRISTALES', objeto: 'RECUPERA UN OBJETO', contrarreloj: 'LLEGA A TIEMPO' };
+  const BONUS_SHORT = { intacto: 'SIN RECIBIR DAÑO', rapido: 'CONTRA RELOJ', gatas: 'DERRIBOS CON GATAS', cristales: 'CRISTALES', secreto: 'ZONA SECRETA' };
+  function planText(levelId) {
+    const p = PLAN[levelId];
+    if (!p) return { main: '', bonus: '', mod: '' };
+    return { main: MAIN_SHORT[p.main.type] || '', bonus: (p.bonus && BONUS_SHORT[p.bonus.type]) || '', mod: MOD_LABEL[p.mod] || '' };
+  }
+  NS.Contracts = { PLAN, create, update, finish, goalText, bonusText, briefText, failText, planText, wind, WIND, MOD_LABEL };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

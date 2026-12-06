@@ -93,5 +93,6 @@ test('la transición se conecta al inicio de la misión 2, respeta el bypass y o
   assert.match(player, /SETS\.guadalajara = manifest\.validate\(manifest\.GDL_TRANSITION \|\| \[\]\)/);
   assert.match(player, /classList\.toggle\('toxi-travel', s\.backgroundMotion === 'travel'\)/);
   assert.match(css, /@keyframes toxiTravel\{from\{background-position:32% 50%\}to\{background-position:50% 50%\}\}/);
-  assert.match(player, /TRANSICIÓN A GUADALAJARA/);
+  // V60.2: el replay está en 🎬 PELÍCULA (capítulo 3), abierto cuando ya se vio en el juego.
+  assert.match(main, /\{ set: 'guadalajara', title: 'RUMBO A GUADALAJARA'[^\n]*open: \(\) => guadalajaraCineSeen\(\)/);
 });

@@ -44,13 +44,14 @@ test('Parafalls: primer inicio y replay usan progreso persistente y assets cache
   assert.match(main, /PARAFALLS_CINE_KEY\]\)/);
   const player = read('js/app/toxifamilia_cinematic.js');
   assert.match(player, /SETS\.parafalls = manifest\.validate\(manifest\.PARAFALLS \|\| \[\]\)/);
-  assert.match(player, /btnParafalls/);
+  // V60.2: el replay está en 🎬 PELÍCULA (main.js · CINE), abierto cuando ya se vio.
+  assert.match(main, /\{ set: 'parafalls', title: 'EL PORTAL DE PARAFALLS'[^\n]*open: \(\) => parafallsCineSeen\(\)/);
   const sw = read('sw.js');
   for (const asset of manifest.assetsOf(manifest.validate(manifest.PARAFALLS))) {
     assert.ok(sw.includes(asset), `Service Worker sin ${asset}`);
   }
   const html = read('Se_Me_Fue_El_Camion.html');
-  for (const route of ['js/core/toxifamilia.js?v=59.1.0', 'js/app/main.js?v=60.0.0', 'js/app/toxifamilia_cinematic.js?v=58.8.40', 'css/toxifamilia.css?v=58.8.40']) {
+  for (const route of ['js/core/toxifamilia.js?v=59.1.0', 'js/app/main.js?v=60.2.0', 'js/app/toxifamilia_cinematic.js?v=60.2.0', 'css/toxifamilia.css?v=58.8.40']) {
     assert.ok(html.includes(route), `HTML no versiona ${route}`);
   }
 });

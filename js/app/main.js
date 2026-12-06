@@ -128,6 +128,8 @@
     option: (k) => setOption(k),
     resetProgress: () => resetProgress(),
     story: () => playStory(),
+    cine: () => openCine(),
+    movie: (i, all) => playMovie(i, all),
     epilogue: () => playEpilogue(),
     // V58.8.27 · Tienda de mejoras: compra con el banco de cristales y guarda al instante.
     getSave: () => G.save,
@@ -344,6 +346,53 @@
     return false;
   }
   function playEpilogue() { audio.ensure(); return !!(NS.ToxiPlayer && NS.ToxiPlayer.play({ set: 'epilogo' })); }
+  /* ---------- V60.2 · La película ----------
+     Todas las cinemáticas del juego en el orden de la historia, con las de los jefes (sin su «plan de batalla»). Un
+     capítulo se abre cuando ya se vio en el juego (las mismas marcas que usan los botones de antes), así no se
+     adelanta la historia. VER LA PELÍCULA pasa los abiertos seguidos, con una tarjeta de título entre cada uno. */
+  const bossSeen = (i) => () => store.get('camion-boss-cinematic-v38-scene-' + i, '0') === '1';
+  const CINE = [
+    { set: 'prologo', title: '¡SONÓ LA CAMPANA!', kicker: 'LA ESCUELA · PRÓLOGO', line: 'Sofía sale del salón con Luna y Morita. En la mochila lleva seis llaves que nadie debe ver.', open: () => true, hint: '' },
+    { boss: 'dog', title: 'EL PERRO FURIOSO', kicker: 'LA ESCUELA · JEFE', line: 'Un ladrido retumba en la azotea: alguien bloquea la escalera hacia abajo.', open: bossSeen(0), hint: 'Llega al jefe de La Escuela' },
+    { set: 'guadalajara', title: 'RUMBO A GUADALAJARA', kicker: 'GUADALAJARA · LLEGADA', line: 'En el camión, Sofía cambia el uniforme por su ropa de calle. Destino: el centro.', open: () => guadalajaraCineSeen(), hint: 'Empieza Guadalajara' },
+    { boss: 'kid', title: 'EL DUEÑO DEL PERRO', kicker: 'GUADALAJARA · JEFE', line: 'El perro se escapó, y su dueño, de 12 años, cree que Sofía lo asustó.', open: bossSeen(1), hint: 'Llega al jefe del centro de Guadalajara' },
+    { set: 'calzada', title: '¡POR FIN, LA RUTA 6!', kicker: 'LA CALZADA · LA MOTO', line: 'Junto al Parque Agua Azul espera una moto que Sofía conoce muy bien.', open: () => store.get(CALZADA_CINE_KEY, '0') === '1', hint: 'Empieza La Calzada' },
+    { set: 'calzada_fin', title: 'EL VUELO', kicker: 'LA CALZADA · EL FINAL', line: 'Al final de la Calzada, el puente de la barranca… y el río abajo.', open: () => !!(G.save.chase && G.save.chase.wins > 0), hint: 'Termina La Calzada' },
+    { set: 'marino', title: '¿DÓNDE ESTOY?', kicker: 'EL SUBMARINO · LLEGADA', line: 'Sofía despierta en una isla y recuerda lo que Papito Estoker le contaba del mar.', open: () => marineCineSeen(), hint: 'Empieza El Submarino' },
+    { boss: 'poseidon', title: 'POSEIDÓN, REY DEL MAR', kicker: 'EL SUBMARINO · JEFE', line: 'En el santuario del fondo, una figura enorme cierra el paso con su tridente.', open: bossSeen(2), hint: 'Llega al santuario del abismo' },
+    { set: 'espacio', title: 'RUMBO A LA LUNA', kicker: 'EL ESPACIO · LLEGADA', line: 'Una cápsula en el fondo del mar lleva a la estación sobre el cráter.', open: () => store.get(SPACE_CINE_KEY, '0') === '1', hint: 'Empieza El Espacio' },
+    { boss: 'drone', title: 'EL EMPERADOR MARCIANO', kicker: 'EL ESPACIO · JEFE', line: 'Frente al módulo de regreso a la Tierra, algo flota y cierra el paso.', open: bossSeen(3), hint: 'Llega al fondo de la Luna hueca' },
+    { set: 'parafalls', title: 'EL PORTAL DE PARAFALLS', kicker: 'CASCADAS DEL CIELO · LLEGADA', line: 'De vuelta en la Tierra, una luz entre las cascadas abre un portal.', open: () => parafallsCineSeen(), hint: 'Empieza Cascadas del Cielo' },
+    { set: 'epilogo', title: 'JUSTO A TIEMPO', kicker: 'ESCENA FINAL', line: 'A 500 metros del muro de Puente Grande, las seis llaves llegan a su destino.', open: () => !!G.save.epilogue, hint: 'Termina la historia' }
+  ];
+  const cineChapters = () => CINE.map((c, i) => Object.assign({}, c, { n: i + 1, open: c.open() }));
+  function openCine() { audio.ensure(); if (G.state !== 'menu') return; ui.showCine(cineChapters()); }
+  let movieRun = 0;
+  /** all: todos los abiertos desde `from`; si no, solo el capítulo `from`. */
+  function playMovie(from, all) {
+    const list = cineChapters().filter((c, i) => c.open && (all ? i >= from : i === from));
+    if (!list.length) return;
+    audio.ensure();
+    const run = ++movieRun;
+    const bar = document.getElementById('cineBar');
+    const finish = () => { if (run !== movieRun) return; movieRun++; if (bar) bar.hidden = true; ui.showCine(cineChapters()); };
+    let k = 0;
+    const step = () => {
+      if (run !== movieRun) return;
+      if (k >= list.length) { finish(); return; }
+      const c = list[k++], last = k >= list.length;
+      ui.showCineCard(c, k, list.length, () => {
+        if (run !== movieRun) return;
+        if (bar) { bar.textContent = 'CAPÍTULO ' + String(c.n).padStart(2, '0') + ' · ' + c.title; bar.hidden = false; }
+        // Terminar o saltar el capítulo sigue con el siguiente; para salir de la película está la tarjeta (✕ SALIR).
+        const done = () => { if (bar) bar.hidden = true; step(); };
+        const ok = c.set ? NS.ToxiPlayer && NS.ToxiPlayer.play({ set: c.set, look: opt.ninaLook, finishLabel: last ? 'FIN ■' : 'CONTINUAR ▶', onDone: done })
+          : ui.showBossCinematic({ kind: c.boss }, done, { movie: true });
+        if (!ok) done();
+      }, finish);
+    };
+    step();
+  }
   /* La Toxifamilia: entrega una mision SOLO al completar sus escenas.
      Mantiene intacta la seleccion normal del menu y no repite el intro de Sofía. */
   root.addEventListener('camion:toxifamilia:start-mission', (event) => {

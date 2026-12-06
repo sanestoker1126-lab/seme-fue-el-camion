@@ -9,7 +9,7 @@
 
   function createUI(cb) {
     const ST = NS.STORY, C = NS.CONFIG;
-    const panels = ['title', 'menu', 'intro', 'cinematic', 'bossCinematic', 'guide', 'pausePanel', 'result', 'optionsPanel', 'shopPanel', 'progressPanel', 'credits'];
+    const panels = ['title', 'menu', 'intro', 'cinematic', 'bossCinematic', 'guide', 'pausePanel', 'result', 'optionsPanel', 'shopPanel', 'progressPanel', 'credits', 'cinePanel', 'cineCard'];
     const LV = NS.LEVELS.LEVEL_SEQUENCE;
     const MISSIONS = NS.LEVELS.MISSIONS || [{ id: 'escuela', label: 'MISIÓN 1', levels: LV }];
     const TOTAL_LEVELS = MISSIONS.reduce((n, M) => n + M.levels.length, 0);
@@ -94,7 +94,8 @@
        sigue de ahí); con toques o ratón no se enfoca nada, así no aparece un anillo en el teléfono. Espacio y las
        flechas siguen siendo del juego (input.js los toma): saltar justo cuando aparece un resultado no pulsa nada. */
     const PRIMARY = { menu: 'start', pausePanel: 'resumeBtn', optionsPanel: 'optBack', guide: 'guidePlay', shopPanel: 'shopBack',
-      cinematic: 'cineNext', bossCinematic: 'bossCineNext', intro: 'introNext', title: 'titleStart', progressPanel: 'progressBack' };
+      cinematic: 'cineNext', bossCinematic: 'bossCineNext', intro: 'introNext', title: 'titleStart', progressPanel: 'progressBack',
+      cinePanel: 'cinePlayAll', cineCard: 'cineCardNext' };
     let keyMode = false;
     const usable = (el) => !!el && !el.hidden && !el.disabled;
     function primaryOf(id) {
@@ -111,7 +112,7 @@
        opciones, guía o tienda; reanudar la pausa; saltar una cinemática). En los resultados, B no hace nada: salir al
        menú por accidente borraría el resumen. */
     const BACK = { optionsPanel: 'optBack', guide: 'guideBack', shopPanel: 'shopBack', pausePanel: 'resumeBtn', cinematic: 'cineSkip', bossCinematic: 'bossCineSkip', intro: 'introSkip',
-      progressPanel: 'progressBack', credits: 'creditsBack' };
+      progressPanel: 'progressBack', credits: 'creditsBack', cinePanel: 'cineBack', cineCard: 'cineCardExit' };
     function padNav(action) {
       if (!activePanel) return false;
       keyMode = true;
@@ -235,6 +236,11 @@
         if (bossCineT <= 0) bossCinematicNext();
       }
       if (activePanel === 'credits') tickCredits(dt);
+      if (activePanel === 'cineCard' && cineCard) {
+        cineCard.t += dt;
+        const f = $('cineCardBarFill'); if (f) f.style.width = Math.min(100, 100 * cineCard.t / CINE_CARD_SECONDS) + '%';
+        if (cineCard.t >= CINE_CARD_SECONDS) cineCardGo();
+      }
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) { $('toast').style.opacity = '0'; toastPri = -1; } }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0.35) $('banner').classList.add('out'); if (bannerT <= 0) { $('banner').hidden = true; document.body.classList.remove('bannerOn'); placeToast(); } }
       if (bubbleT > 0) { bubbleT -= dt; if (bubbleT <= 0.3) $('bubble').classList.add('out'); if (bubbleT <= 0) $('bubble').hidden = true; }
@@ -365,7 +371,7 @@
           b.disabled = !open;
           b.setAttribute('aria-pressed', String(mi === selMission));
           b.setAttribute('aria-label', open ? (M.special ? 'Misión especial' : 'Misión ' + E.num.slice(1)) + ': ' + short + ', ' + meta.toLowerCase() : 'Misión bloqueada');
-          b.onclick = () => { selMission = mi; cb.click(); paintMenu(G, opt); };
+          b.onclick = () => { if (selMission !== mi) delete pickedStop[M.id]; selMission = mi; cb.click(); paintMenu(G, opt); };
           mbox.appendChild(b);
         });
       }
@@ -389,11 +395,19 @@
         b.className = 'tramo' + (ok ? '' : ' locked') + (def.isNew ? ' new' : '') + (medal.main ? ' medal' : '') + (medal.bonus ? ' medal2' : '') + (here > 0 && i === here ? ' here' : '');
         b.textContent = ok ? String(i + 1) : '·';
         b.title = ok ? title + (def.isNew ? ' (NUEVO)' : '') + (medal.main ? ' · misión cumplida' : '') + (medal.bonus ? ' · opcional cumplido' : '') : 'Bloqueado: llega a la parada de este tramo';
-        b.setAttribute('aria-label', ok ? 'Empezar en la parada ' + (i + 1) + ': ' + title : 'Parada ' + (i + 1) + ' bloqueada');
+        b.setAttribute('aria-label', ok ? 'Parada ' + (i + 1) + ': ' + title : 'Parada ' + (i + 1) + ' bloqueada');
         b.disabled = !ok;
-        b.onclick = () => cb.start(E.start, i);
+        // V60.2: tocar una parada la elige (abajo dice cuál es y qué misión trae); tocarla otra vez, o JUGAR, la empieza.
+        if (i === selStop()) b.className += ' sel';
+        b.setAttribute('aria-pressed', String(i === selStop()));
+        b.onclick = () => {
+          if (i === selStop()) { cb.start(E.start, i); return; }
+          cb.click(); pickedStop[M.id] = i; paintStops(); paintStart();
+          const nb = box.children[i]; if (nb && nb.focus && document.activeElement !== nb) { try { nb.focus({ preventScroll: true }); } catch (_) { /* nada */ } }
+        };
         box.appendChild(b);
       });
+      paintStops();
       const tl = $('tramosLabel');
       if (tl) tl.textContent = 'ELIGE UNA PARADA · ' + M.levels.length + (M.levels.length === 1 ? ' DISPONIBLE' : ' DISPONIBLES');
       // V58.6: los seis objetos como puntos (el nombre aparece al pasar el dedo o el ratón).
@@ -421,6 +435,34 @@
       if ($('newLevels')) $('newLevels').textContent = nNew ? nNew + ' niveles nuevos marcados con ★' : '';
       paintOpts(opt);
     }
+    /* V60.2 · Parada elegida en el selector. Sin elegir, la de CONTINUAR. `pickedStop` se borra al cambiar a otro
+       mundo y volver: el menú vuelve a ofrecer continuar. */
+    const pickedStop = {};
+    function selStop() {
+      const M = MENU[selMission].M, k = pickedStop[M.id];
+      return k != null && k >= 0 && k < M.levels.length ? k : startStop();
+    }
+    /** Marca la parada elegida y escribe su detalle: nombre, misión (y efecto), opcional y medallas. */
+    function paintStops() {
+      const box = $('tramos'), info = $('tramoInfo'), M = MENU[selMission].M, k = selStop();
+      if (box) [...box.children].forEach((b, i) => { if (b.classList) b.classList.toggle('sel', i === k); b.setAttribute('aria-pressed', String(i === k)); });
+      if (!info) return;
+      const def = M.levels[k];
+      if (!def) { info.textContent = ''; return; }
+      const CH = NS.Chase, CT = NS.Contracts;
+      let name = def.label, main = '', extra = '', medals = '';
+      if (M.special && CH && CH.SECTIONS[k]) { name = CH.SECTIONS[k].title; main = 'PERSECUCIÓN'; }
+      else {
+        const ch = def.storyIndex >= 0 ? ST.CHAPTERS[def.storyIndex] : null;
+        name = (ch && ch.title) || def.label;
+        const t = CT && CT.planText ? CT.planText(def.id) : null;
+        if (t) { main = t.main; extra = [t.mod && esc(t.mod), t.bonus && '<span class="tiOpt">OPCIONAL:</span><span class="tiOptS" aria-hidden="true">★</span> ' + esc(t.bonus)].filter(Boolean).join(' · '); }
+        const m = (menuSave && menuSave.contracts && menuSave.contracts[def.id]) || {};
+        medals = (m.main ? '<span class="tiMedal" title="Misión cumplida">✓</span>' : '') + (m.bonus ? '<span class="tiMedal b" title="Opcional cumplido">★</span>' : '');
+      }
+      info.innerHTML = '<b>' + (M.special ? 'TRAMO ' : 'PARADA ') + (k + 1) + '/' + M.levels.length + '</b> <span class="tiName">' + esc(name) + '</span>' + medals +
+        (main ? '<small><em>' + esc(main) + '</em>' + (extra ? ' · ' + extra : '') + '</small>' : '');
+    }
     /** Nombre corto de la misión («LA ESCUELA», «EL SUBMARINO»…). */
     function missionName(M) { return M.label.replace(/^MISIÓN (\d+|ESPECIAL) · /, ''); }
     let playable = false;
@@ -428,13 +470,14 @@
     function paintStart() {
       const b = $('start');
       if (!b || !playable) return;
-      const at = startStop(), M = MENU[selMission].M;
-      // V60 · CONTINUAR: el mundo sigue desde la parada más lejana alcanzada; empezar de cero es el botón «1».
-      b.textContent = at > 0 ? '▶  CONTINUAR · ' + (M.special ? 'TRAMO ' : 'PARADA ') + (at + 1) : '▶  JUGAR DESDE EL INICIO';
+      const at = selStop(), cont = startStop(), M = MENU[selMission].M, word = M.special ? 'TRAMO ' : 'PARADA ';
+      // V60 · CONTINUAR: el mundo sigue desde la parada más lejana alcanzada. V60.2: con otra parada elegida, esa.
+      b.textContent = at !== cont ? '▶  JUGAR ' + word + (at + 1) : at > 0 ? '▶  CONTINUAR · ' + word + (at + 1) : '▶  JUGAR DESDE EL INICIO';
     }
     /** Parada con la que empieza el botón principal (y «▶ JUGAR» de la guía). */
+    /** Parada de CONTINUAR: la más lejana alcanzada del mundo elegido. */
     function startStop() { const PR = NS.Progress; return PR && menuSave ? PR.resume(menuSave, MENU[selMission].M.id) : 0; }
-    function playSelected() { cb.start(MENU[selMission].start, startStop()); }
+    function playSelected() { cb.start(MENU[selMission].start, selStop()); }
     function menuNotice(text) { const el = $('menuNotice'); if (!el) return; el.textContent = text || ''; el.hidden = !text; }
     const OPT_LABEL = {
       musicVol: (v) => (v ? v + '%' : 'NO'), sfxVol: (v) => (v ? v + '%' : 'NO'),
@@ -542,18 +585,20 @@
       $('bossCineTitle').textContent = c.title;
       $('bossCineText').textContent = c.text;
       $('bossCineCue').textContent = c.cue;
-      $('bossCineStep').textContent = 'SECUENCIA 0' + (bossCineIndex + 1) + ' / 03';
+      $('bossCineStep').textContent = 'SECUENCIA 0' + (bossCineIndex + 1) + ' / 0' + bossCineData.scenes.length;
       word.textContent = c.word;
       word.classList.remove('pop'); void word.offsetWidth; word.classList.add('pop');
       $('bossCineDots').innerHTML = bossCineData.scenes.map((_, i) => '<i class="' + (i === bossCineIndex ? 'on' : '') + '"></i>').join('');
       $('bossCineProgressBar').style.width = '0%';
-      $('bossCineNext').textContent = bossCineIndex < bossCineData.scenes.length - 1 ? 'SIGUIENTE' : '¡AL COMBATE!';
+      $('bossCineNext').textContent = bossCineIndex < bossCineData.scenes.length - 1 ? 'SIGUIENTE' : bossCineData.movie ? 'CONTINUAR ▶' : '¡AL COMBATE!';
       bossCineT = BOSS_CINEMATIC_SECONDS;
     }
-    function showBossCinematic(foe, then) {
+    function showBossCinematic(foe, then, o) {
       const data = foe && BOSS_CINEMATICS[foe.kind];
       if (!data) return false;
-      bossCineData = data; bossCineIndex = 0; bossCineThen = then || null;
+      // V60.2 · En la película van sin «PLAN DE BATALLA» (son instrucciones de juego, no historia).
+      bossCineData = o && o.movie ? Object.assign({}, data, { movie: true, scenes: data.scenes.filter((c) => c.tag !== 'PLAN DE BATALLA') }) : data;
+      bossCineIndex = 0; bossCineThen = then || null;
       paintBossCinematic(); show('bossCinematic');
       return true;
     }
@@ -567,6 +612,46 @@
       bossCinematicFinish();
     }
 
+    /* ---------- V60.2 · La película ----------
+       `chapters`: [{ n, title, line, kicker, open, hint }] en orden de la historia (main.js decide cuáles están
+       abiertos). VER LA PELÍCULA las pasa todas seguidas; tocar un capítulo pasa solo ese. Entre capítulos, una tarjeta
+       negra con el número y el título (CINE_CARD_SECONDS; ENTER/A la salta, ESC/B sale de la película). */
+    const CINE_CARD_SECONDS = 3.2;
+    let cineCard = null;
+    function showCine(chapters) {
+      const open = chapters.filter((c) => c.open).length;
+      $('cineCount').textContent = open + ' / ' + chapters.length;
+      $('cinePlayAll').disabled = !open;
+      const list = $('cineList');
+      list.innerHTML = '';
+      chapters.forEach((c, i) => {
+        const li = document.createElement('li'), b = document.createElement('button');
+        b.type = 'button'; b.className = 'cineItem' + (c.open ? '' : ' locked') + (c.boss ? ' boss' : '');
+        b.disabled = !c.open;
+        b.innerHTML = '<span class="ciNum">' + String(i + 1).padStart(2, '0') + '</span><span class="ciText"><b>' + esc(c.open ? c.title : '???') + '</b><small>' +
+          esc(c.open ? c.kicker : c.hint) + '</small></span><span class="ciPlay" aria-hidden="true">' + (c.open ? '▶' : '🔒') + '</span>';
+        b.setAttribute('aria-label', c.open ? 'Capítulo ' + (i + 1) + ': ' + c.title : 'Capítulo ' + (i + 1) + ' bloqueado. ' + c.hint);
+        b.onclick = () => { cb.click(); cb.movie && cb.movie(i, false); };
+        li.appendChild(b); list.appendChild(li);
+      });
+      document.body.classList.remove('cineMovie');
+      show('cinePanel');
+    }
+    /** Tarjeta de capítulo. go(): ver el capítulo; quit(): salir de la película. */
+    function showCineCard(c, at, total, go, quit) {
+      cineCard = { t: 0, go, quit };
+      $('cineCardKicker').textContent = 'CAPÍTULO ' + String(c.n).padStart(2, '0') + (total > 1 ? ' · ' + at + ' DE ' + total : '');
+      $('cineCardTitle').textContent = c.title;
+      $('cineCardLine').textContent = c.line || '';
+      $('cineCardBarFill').style.width = '0%';
+      $('cineCard').dataset.boss = c.boss ? '1' : '';
+      const body = $('cineCard').querySelector('.cineCardBody');
+      if (body) { body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); }
+      document.body.classList.add('cineMovie');
+      show('cineCard');
+    }
+    function cineCardGo() { const c = cineCard; cineCard = null; if (c && c.go) c.go(); }
+    function cineCardQuit() { const c = cineCard; cineCard = null; if (c && c.quit) c.quit(); }
     /** V58.8.43 · La pausa dice dónde vas y qué te toca en este tramo (la misión y su opcional, con su avance), en vez
         de solo explicar que existe la línea MISIÓN. En la Calzada, el tramo de la persecución y qué pasa en él. */
     function paintPause(G, S) {
@@ -817,7 +902,12 @@
       if ($('titleStart')) $('titleStart').onclick = (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); if (cb.titleStart) cb.titleStart(); };
       if ($('title')) $('title').onclick = () => { const b = $('titleStart'); if (b && !b.disabled && cb.titleStart) cb.titleStart(); };
       // V58: VER CINEMÁTICA reproduce el prólogo ARCHIVO 01 (si no está disponible, la cinemática anterior).
-      $('btnStory').onclick = () => { cb.click(); if (!(cb.story && cb.story())) showCinematic(null); };
+      // V60.2: PELÍCULA abre los capítulos (antes, HISTORIA pasaba el prólogo y empezaba el juego).
+      $('btnStory').onclick = () => { cb.click(); if (cb.cine) cb.cine(); else if (!(cb.story && cb.story())) showCinematic(null); };
+      $('cineBack').onclick = () => { cb.click(); cb.menu(); };
+      $('cinePlayAll').onclick = () => { cb.click(); cb.movie && cb.movie(0, true); };
+      $('cineCardNext').onclick = () => { cb.click(); cineCardGo(); };
+      $('cineCardExit').onclick = () => { cb.click(); cineCardQuit(); };
       $('btnHowto').onclick = () => { cb.click(); show('guide'); };
       $('guideBack').onclick = () => { cb.click(); cb.menu(); };
       $('guidePlay').onclick = () => { cb.click(); playSelected(); };
@@ -902,7 +992,7 @@
       }, true);
     })();
 
-    return { achievement, menuNotice, showProgress, showCredits, titleProgress, titleReady, show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showShop, setLoading, setPlaying, fmtTime, paintPause, padNav, usingPad };
+    return { showCine, showCineCard, achievement, menuNotice, showProgress, showCredits, titleProgress, titleReady, show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showShop, setLoading, setPlaying, fmtTime, paintPause, padNav, usingPad };
   }
 
   NS.UI = { createUI };
