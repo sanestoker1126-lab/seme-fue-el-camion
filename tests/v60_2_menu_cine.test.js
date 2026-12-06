@@ -34,26 +34,24 @@ test('LA PELÍCULA: 12 capítulos en el orden de la historia, con los 4 jefes in
   for (const s of order.filter((o) => o.startsWith('set:')).map((o) => o.slice(4))) assert.match(player, new RegExp('SETS\\.' + s + '\\b|' + s + ':'), 'falta el set ' + s);
   const ui = read('js/app/ui.js');
   for (const b of ['dog', 'kid', 'poseidon', 'drone']) assert.match(ui, new RegExp('\\b' + b + ': \\{'), 'faltan escenas del jefe ' + b);
-  // Solo el prólogo está abierto desde el inicio; lo demás se abre al verlo en el juego.
-  assert.equal((block.match(/open: \(\) => true/g) || []).length, 1);
+  // V60.3: de corrido, sin candados: 🎬 pasa la película completa desde el capítulo 1.
+  assert.ok(!/open:/.test(block));
+  assert.match(main, /function openCine\(\) \{[^\n]*playMovie\(0, true\)/);
   // La película no muestra el «plan de batalla» (instrucciones de juego) de los jefes.
   assert.match(ui, /o\.movie[\s\S]{0,400}PLAN DE BATALLA/);
 });
 
-test('menú: un botón PELÍCULA reemplaza HISTORIA y los botones sueltos; panel y tarjeta con ENTER/ESC', () => {
+test('menú: un botón PELÍCULA reemplaza HISTORIA y los botones sueltos; la tarjeta responde a ENTER/ESC', () => {
   const html = read('Se_Me_Fue_El_Camion.html'), ui = read('js/app/ui.js'), sw = read('sw.js');
   assert.match(html, /id="btnStory"[^>]*>🎬 PELÍCULA</);
-  for (const id of ['cinePanel', 'cinePlayAll', 'cineList', 'cineBack', 'cineCard', 'cineCardNext', 'cineCardExit', 'cineBar', 'tramoInfo']) {
+  for (const id of ['cineCard', 'cineCardNext', 'cineCardExit', 'cineBar', 'tramoInfo']) {
     assert.ok(html.includes('id="' + id + '"'), 'falta #' + id);
   }
-  assert.match(ui, /cinePanel: ?'cinePlayAll'/);
   assert.match(ui, /cineCard: ?'cineCardNext'/);
-  assert.match(ui, /cinePanel: ?'cineBack'/);
+  assert.ok(!html.includes('cinePanel') && !ui.includes('cinePanel'));
   assert.match(ui, /cineCard: ?'cineCardExit'/);
   const player = read('js/app/toxifamilia_cinematic.js');
   assert.match(player, /OLD_BUTTONS = \['btnEpilogo', ?'btnMarino', ?'btnGuadalajara', ?'btnEspacio', ?'btnParafalls'\]/);
-  assert.ok(html.includes('css/v60_2_cine.css?v=60.2.0') && sw.includes('"css/v60_2_cine.css?v=60.2.0"'));
+  assert.ok(html.includes('css/v60_2_cine.css?v=60.3.0') && sw.includes('"css/v60_2_cine.css?v=60.3.0"'));
   assert.ok(fs.existsSync(path.join(ROOT, 'css/v60_2_cine.css')));
-  assert.equal(NS.CONFIG.version, '60.2.0');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.2\.0'/);
 });

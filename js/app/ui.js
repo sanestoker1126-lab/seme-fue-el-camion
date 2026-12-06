@@ -9,7 +9,7 @@
 
   function createUI(cb) {
     const ST = NS.STORY, C = NS.CONFIG;
-    const panels = ['title', 'menu', 'intro', 'cinematic', 'bossCinematic', 'guide', 'pausePanel', 'result', 'optionsPanel', 'shopPanel', 'progressPanel', 'credits', 'cinePanel', 'cineCard'];
+    const panels = ['title', 'menu', 'intro', 'cinematic', 'bossCinematic', 'guide', 'pausePanel', 'result', 'optionsPanel', 'shopPanel', 'progressPanel', 'credits', 'cineCard'];
     const LV = NS.LEVELS.LEVEL_SEQUENCE;
     const MISSIONS = NS.LEVELS.MISSIONS || [{ id: 'escuela', label: 'MISIÓN 1', levels: LV }];
     const TOTAL_LEVELS = MISSIONS.reduce((n, M) => n + M.levels.length, 0);
@@ -95,7 +95,7 @@
        flechas siguen siendo del juego (input.js los toma): saltar justo cuando aparece un resultado no pulsa nada. */
     const PRIMARY = { menu: 'start', pausePanel: 'resumeBtn', optionsPanel: 'optBack', guide: 'guidePlay', shopPanel: 'shopBack',
       cinematic: 'cineNext', bossCinematic: 'bossCineNext', intro: 'introNext', title: 'titleStart', progressPanel: 'progressBack',
-      cinePanel: 'cinePlayAll', cineCard: 'cineCardNext' };
+      cineCard: 'cineCardNext' };
     let keyMode = false;
     const usable = (el) => !!el && !el.hidden && !el.disabled;
     function primaryOf(id) {
@@ -112,7 +112,7 @@
        opciones, guía o tienda; reanudar la pausa; saltar una cinemática). En los resultados, B no hace nada: salir al
        menú por accidente borraría el resumen. */
     const BACK = { optionsPanel: 'optBack', guide: 'guideBack', shopPanel: 'shopBack', pausePanel: 'resumeBtn', cinematic: 'cineSkip', bossCinematic: 'bossCineSkip', intro: 'introSkip',
-      progressPanel: 'progressBack', credits: 'creditsBack', cinePanel: 'cineBack', cineCard: 'cineCardExit' };
+      progressPanel: 'progressBack', credits: 'creditsBack', cineCard: 'cineCardExit' };
     function padNav(action) {
       if (!activePanel) return false;
       keyMode = true;
@@ -618,25 +618,6 @@
        negra con el número y el título (CINE_CARD_SECONDS; ENTER/A la salta, ESC/B sale de la película). */
     const CINE_CARD_SECONDS = 3.2;
     let cineCard = null;
-    function showCine(chapters) {
-      const open = chapters.filter((c) => c.open).length;
-      $('cineCount').textContent = open + ' / ' + chapters.length;
-      $('cinePlayAll').disabled = !open;
-      const list = $('cineList');
-      list.innerHTML = '';
-      chapters.forEach((c, i) => {
-        const li = document.createElement('li'), b = document.createElement('button');
-        b.type = 'button'; b.className = 'cineItem' + (c.open ? '' : ' locked') + (c.boss ? ' boss' : '');
-        b.disabled = !c.open;
-        b.innerHTML = '<span class="ciNum">' + String(i + 1).padStart(2, '0') + '</span><span class="ciText"><b>' + esc(c.open ? c.title : '???') + '</b><small>' +
-          esc(c.open ? c.kicker : c.hint) + '</small></span><span class="ciPlay" aria-hidden="true">' + (c.open ? '▶' : '🔒') + '</span>';
-        b.setAttribute('aria-label', c.open ? 'Capítulo ' + (i + 1) + ': ' + c.title : 'Capítulo ' + (i + 1) + ' bloqueado. ' + c.hint);
-        b.onclick = () => { cb.click(); cb.movie && cb.movie(i, false); };
-        li.appendChild(b); list.appendChild(li);
-      });
-      document.body.classList.remove('cineMovie');
-      show('cinePanel');
-    }
     /** Tarjeta de capítulo. go(): ver el capítulo; quit(): salir de la película. */
     function showCineCard(c, at, total, go, quit) {
       cineCard = { t: 0, go, quit };
@@ -902,10 +883,9 @@
       if ($('titleStart')) $('titleStart').onclick = (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); if (cb.titleStart) cb.titleStart(); };
       if ($('title')) $('title').onclick = () => { const b = $('titleStart'); if (b && !b.disabled && cb.titleStart) cb.titleStart(); };
       // V58: VER CINEMÁTICA reproduce el prólogo ARCHIVO 01 (si no está disponible, la cinemática anterior).
-      // V60.2: PELÍCULA abre los capítulos (antes, HISTORIA pasaba el prólogo y empezaba el juego).
+      // V60.3: PELÍCULA pasa toda la historia de corrido (V60.2 abría una lista de capítulos; antes, HISTORIA pasaba
+      // el prólogo y empezaba el juego).
       $('btnStory').onclick = () => { cb.click(); if (cb.cine) cb.cine(); else if (!(cb.story && cb.story())) showCinematic(null); };
-      $('cineBack').onclick = () => { cb.click(); cb.menu(); };
-      $('cinePlayAll').onclick = () => { cb.click(); cb.movie && cb.movie(0, true); };
       $('cineCardNext').onclick = () => { cb.click(); cineCardGo(); };
       $('cineCardExit').onclick = () => { cb.click(); cineCardQuit(); };
       $('btnHowto').onclick = () => { cb.click(); show('guide'); };
@@ -992,7 +972,7 @@
       }, true);
     })();
 
-    return { showCine, showCineCard, achievement, menuNotice, showProgress, showCredits, titleProgress, titleReady, show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showShop, setLoading, setPlaying, fmtTime, paintPause, padNav, usingPad };
+    return { showCineCard, achievement, menuNotice, showProgress, showCredits, titleProgress, titleReady, show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showShop, setLoading, setPlaying, fmtTime, paintPause, padNav, usingPad };
   }
 
   NS.UI = { createUI };

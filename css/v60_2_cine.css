@@ -40,35 +40,6 @@
 /* Botón PELÍCULA en la franja de abajo */
 #menu .menuFoot .cineBtn{border-color:#ffd58088;color:#ffe3a6}
 
-/* ================= LA PELÍCULA: capítulos ================= */
-#cinePanel.panel{width:min(94vw,820px);max-height:92vh;padding:18px 20px 14px;display:flex;flex-direction:column;gap:10px;
-  box-shadow:0 0 0 100vmax #04050bd9,0 25px 90px #000c}
-/* Gana a «body .panel:not(#menu):not(#cinematic):not(#bossCinematic)» de release_visual.css (como #title y #credits). */
-#cinePanel.panel{background:linear-gradient(160deg,#0d0f1cf7,#14101ff2 60%,#1d1426f7)!important;border-color:#ffd58040!important}
-.cineTop{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
-#cinePanel .eyebrow{font-size:9px;letter-spacing:.16em;color:#ffd580;font-weight:900}
-#cinePanel h1{margin:2px 0 0;font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;line-height:1;color:#fff}
-#cinePanel h1 span{color:#ffd580}
-#cinePlayAll{flex:0 0 auto;width:auto;margin:0;min-height:44px;padding:10px 18px;border:0;border-radius:10px;background:#ffd580;color:#1a1424;font-weight:950;letter-spacing:.04em}
-#cinePlayAll:disabled{opacity:.45}
-.cineList{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:auto;min-height:0}
-.cineItem{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 10px;text-align:left;border-radius:9px;
-  border:1px solid #ffffff1f;background:#ffffff0b;color:#eef2f8;cursor:pointer;transition:background .12s,border-color .12s}
-.cineItem:hover:not(:disabled),.cineItem:focus-visible{background:#ffd5801f;border-color:#ffd580aa;outline:none}
-.cineItem.boss .ciNum{color:#ff9d8a}
-.cineItem.locked{opacity:.5;cursor:default}
-.ciNum{flex:0 0 auto;font-size:15px;font-weight:950;color:#ffd580;font-variant-numeric:tabular-nums;width:24px}
-.ciText{flex:1;min-width:0;display:flex;flex-direction:column}
-.ciText b{font-size:12px;font-weight:900;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ciText small{font-size:9px;font-weight:750;letter-spacing:.08em;color:#9fb0c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ciPlay{flex:0 0 auto;font-size:12px;color:#ffd580}
-.cineHelp{margin:0;font-size:10px;color:#8f9db0}
-#cinePanel .row{display:flex;justify-content:flex-start}
-#cineBack{min-height:38px}
-@media(orientation:portrait){#cinePanel.panel{padding:14px 12px 12px}.cineTop{flex-direction:column;align-items:stretch;gap:8px}.cineList{grid-template-columns:1fr}}
-@media(orientation:landscape) and (max-height:550px){#cinePanel.panel{padding:10px 14px;gap:6px}#cinePanel h1{font-size:24px}#cinePlayAll{min-height:36px;padding:7px 14px}
-  .cineList{gap:4px}.cineItem{min-height:34px;padding:3px 8px}.ciText b{font-size:11px}.ciText small{font-size:8px}.cineHelp{display:none}#cineBack{min-height:32px}}
-
 /* ================= LA PELÍCULA: tarjeta de capítulo (negro, franjas de cine) ================= */
 #cineCard.panel{position:fixed;inset:0;left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;
   border:0;box-shadow:none;z-index:9999;overflow:hidden;display:flex;align-items:center;justify-content:center}
@@ -97,4 +68,4 @@ body.cineMovie #bossCinematic.panel{border-top:max(7vh,34px) solid #000}
   font:900 clamp(9px,1.2vw,12px)/1 system-ui,-apple-system,Segoe UI,sans-serif;letter-spacing:.32em;color:#ffd580cc;pointer-events:none}
 .cineBar[hidden]{display:none}
 
-@media(prefers-reduced-motion:reduce){.cineCardBody.in{animation:none}.cineItem{transition:none}}
+@media(prefers-reduced-motion:reduce){.cineCardBody.in{animation:none}}

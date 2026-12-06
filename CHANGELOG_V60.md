@@ -1,3 +1,62 @@
+# V60.3.0 · Profundidad en los mundos y la película de corrido
+
+## 1. Capas de profundidad (parallax) — `js/app/depth_layers.js` (nuevo)
+
+Dibujadas con el código, sin imágenes nuevas. Cada capa se mueve a su propia velocidad respecto de la cámara (lejos:
+menos que el mundo; cerca: más) y sale de una retícula con azar fijo por celda: siempre lo mismo en el mismo lugar, sin
+guardar estado. Fondo: después de la lámina pintada y antes de muros, plataformas y personajes. Primer plano: después
+de Sofía, y se apaga cerca del centro de la pantalla para no tapar el juego.
+
+- **La Luna**: dos planetas lejanos (uno con anillo, otro con su luna) casi quietos en la pantalla mientras la Luna
+  pintada pasa, un cinturón de asteroides lejano que deriva, asteroides medios que giran, y rocas grandes desenfocadas
+  en primer plano (también en las cavernas). Planetas y asteroides lejanos se pintan en modo «aclarar»: sobre el cielo
+  oscuro se ven y sobre las montañas, la estación o el satélite pintados (más claros) no, así quedan detrás de ellos
+  sin necesitar una máscara del horizonte. Se quitó la capa vieja `05_basura_meteoritos` (polígonos grises
+  translúcidos que se veían por todo el cielo).
+- **El mar**: corrientes marinas en dos profundidades (banda de bordes suaves, tres hebras de rayas que viajan en el
+  sentido del flujo y motas arrastradas; cada franja va en sentido contrario a la vecina), rayos de luz desde la
+  superficie que se apagan con la profundidad, bancos de peces lejanos (oscuros cerca de la superficie, claros en lo
+  hondo), y corrientes y nieve marina desenfocadas en primer plano. Solo dentro del agua del mar.
+- **Cascadas del Cielo**: bruma que corre y pájaros lejanos; bruma y gotas en primer plano.
+- **La Escuela y Guadalajara**: pájaros lejanos; hojas (escuela) o flores de jacaranda (Guadalajara) en primer plano.
+- Sin capas en los cuartos secretos ni con calidad de dibujo baja (< 70 %: sin primer plano). Con «reducir
+  movimiento» del sistema no hay deriva; el parallax de la cámara queda.
+- **Las corrientes dibujadas son decoración**: no empujan. Las que empujan siguen siendo las del juego (burbujas,
+  flechas de aviso y estelas blancas, sin cambios).
+
+**Costo** (Chromium sin pantalla, CPU, 200 dibujos de las dos capas, 1280 × 720): mar 1,2–1,5 ms por cuadro; cielo de
+la Luna 0,8 ms; Cascadas 0,6 ms; escuela, Guadalajara y las cavernas de la Luna ≤ 0,12 ms.
+
+## 2. La película, de corrido
+
+- 🎬 PELÍCULA ya no abre una lista: pasa **toda la historia desde el capítulo 1**, sin candados (V60.2 solo dejaba ver
+  lo que ya se había visto en el juego). Cada capítulo empieza con su tarjeta negra de título; ✕ SALIR (ESC / B) en la
+  tarjeta vuelve al menú, y al terminar el capítulo 12 también.
+- Ver la película no marca nada como visto: las cinemáticas siguen saliendo al jugar (comprobado comparando el
+  `localStorage` antes y después).
+- Se quitó el panel de capítulos (`#cinePanel`, su CSS y su código).
+
+## Archivos
+
+`js/app/depth_layers.js` (nuevo), `js/app/render.js` (llama las dos capas; sin la capa de meteoritos),
+`js/app/main.js`, `js/app/ui.js`, `css/v60_2_cine.css`, `Se_Me_Fue_El_Camion.html`, `sw.js` (precarga
+`depth_layers.js`; ya no `05_basura_meteoritos.png`; `?v=` y `CACHE` → `60.3.0`), `js/core/config.js`.
+Pruebas: `tests/v60_3_profundidad.test.js` (nueva); `v60_2_menu_cine`, `guadalajara_transition`,
+`parafalls_cinematic` y `v58_8_21_visual` ajustadas. `tools/qa/qa_mando.js`: la película con el mando.
+
+## QA
+
+- `node --test tests/*.test.js`: 216 de 216. La prueba nueva falla si las capas lejanas de la Luna dejan de pintarse
+  en modo «aclarar».
+- Chromium (Playwright): recorrido de interfaz idéntico al de V60.2.0 a 1280 × 720, 844 × 390, 390 × 844 y
+  360 × 740; teclado, mando y los 23 tramos sin errores de consola; la película completa con una partida nueva (12
+  capítulos, vuelve al menú).
+- Capturas con y sin capas: cielo y cavernas de la Luna, la isla, la ciudad hundida y el abismo, Cascadas, escuela y
+  Guadalajara, a 1280 × 720 y 390 × 844.
+- **Conocido:** las capas lejanas se pintan encima de la lámina (que es opaca): a veces un planeta nuevo cruza uno
+  pintado. Las rocas de primer plano son poco densas: en algunos puntos de la Luna no aparece ninguna.
+- **No probado:** teléfonos reales (el costo en un teléfono de gama baja), una partida jugada a mano.
+
 # V60.2.0 · Menú: selector de paradas con detalle y LA PELÍCULA
 
 Solo menú y cinemáticas. La física, los niveles, los enemigos y el arte de los mundos no cambian.

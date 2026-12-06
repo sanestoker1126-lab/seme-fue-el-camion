@@ -360,7 +360,8 @@
     espacial: {
       dir: PXD + 'espacial/depth_v5/',
       fx: [
-        { f: 0.12, zone: [0, 0.125], tile: 760, layers: [['layers/01_estrellas_lejanas.png', 0.61], ['layers/05_basura_meteoritos.png', 0.42]] },
+        // V60.3: sin la capa de «basura y meteoritos» (polígonos grises translúcidos): los asteroides los dibuja depth_layers.js.
+        { f: 0.12, zone: [0, 0.125], tile: 760, layers: [['layers/01_estrellas_lejanas.png', 0.61]] },
         { f: 0.4, zone: [0.3, 1], tile: 820, layers: [['layers/06_polvo_caverna.png', 0.45]] },
         { f: 0.62, near: true, zone: [0.33, 1], tile: 1500, layers: [['layers/07_luz_cristales.png', 0.3]] }
       ],
@@ -4444,6 +4445,9 @@
     }
     if (!G.room) { if (depth) drawCracks(G, V, T); else drawBackdrop(G, V); drawStreet(G, V, T); drawToxiAtmosphere(G, V, T); }
     if (s25 && !G.room) drawSchoolDepth(G, V, T);
+    // V60.3: capas de profundidad lejanas (planetas y asteroides, corrientes y peces, bruma, pájaros): depth_layers.js.
+    const DL = NS.DepthLayers, dlo = { q: qScale, off: ropt.depthFx === false };
+    if (DL) DL.draw(ctx, G, V, T, 'back', dlo);
     drawWorldFinish(G,V);
     for (const r of W.rooms) drawRoomBackground(r, V, T);
     drawWaters(G, V, false);
@@ -4487,6 +4491,7 @@
     drawAbyssMatter(G,V,T,true);
     drawSchoolAtmosphere(G,V,T);
     if (s25 && !G.room) drawSchoolNear(G, V, T);
+    if (DL) DL.draw(ctx, G, V, T, 'front', dlo);   // V60.3: primer plano (se apaga cerca del centro de la pantalla)
     drawContractFx(G, T, WM);
     if (debug) drawDebug(G);
     if (G.transition) {

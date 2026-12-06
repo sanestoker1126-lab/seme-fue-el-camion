@@ -53,13 +53,14 @@ const A = 0, B = 1, X = 2, Y = 3, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGH
   await tap(UP); await page.waitForTimeout(400); const l2 = (await st()).lane;
   await tap(DOWN); await page.waitForTimeout(400); const l3 = (await st()).lane;
   console.log('  Calzada: carril', l0, '→ A →', l1, '→ arriba →', l2, '→ abajo →', l3);
-  // V60.2 · PELÍCULA: A en VER LA PELÍCULA → tarjeta del capítulo; A en la tarjeta → el prólogo; B lo salta (con un
-  // solo capítulo abierto, vuelve al panel de la película).
+  // V60.3 · PELÍCULA: el botón pasa a la tarjeta del capítulo 1; A → el prólogo; B lo salta → tarjeta del capítulo 2;
+  // B en la tarjeta sale de la película (al menú).
   await page.evaluate(() => window.CAMION_QA.menu()); await page.waitForTimeout(400);
   await page.evaluate(() => document.getElementById('btnStory').click()); await page.waitForTimeout(600);
-  await log('película (panel de capítulos)');
-  await tap(A); await tap(A); await log('A dos veces (tarjeta → prólogo)');
-  await tap(B); await page.waitForTimeout(300); await log('B en el prólogo (lo salta)');
+  await log('película (tarjeta del capítulo 1)');
+  await tap(A); await log('A (prólogo)');
+  await tap(B); await page.waitForTimeout(300); await log('B en el prólogo (tarjeta del capítulo 2)');
+  await tap(B); await page.waitForTimeout(300); await log('B en la tarjeta (sale al menú)');
   console.log('errores', JSON.stringify(errors));
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

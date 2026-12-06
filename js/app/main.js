@@ -346,36 +346,35 @@
     return false;
   }
   function playEpilogue() { audio.ensure(); return !!(NS.ToxiPlayer && NS.ToxiPlayer.play({ set: 'epilogo' })); }
-  /* ---------- V60.2 · La película ----------
-     Todas las cinemáticas del juego en el orden de la historia, con las de los jefes (sin su «plan de batalla»). Un
-     capítulo se abre cuando ya se vio en el juego (las mismas marcas que usan los botones de antes), así no se
-     adelanta la historia. VER LA PELÍCULA pasa los abiertos seguidos, con una tarjeta de título entre cada uno. */
-  const bossSeen = (i) => () => store.get('camion-boss-cinematic-v38-scene-' + i, '0') === '1';
+  /* ---------- V60.2 · La película (V60.3: de corrido) ----------
+     Todas las cinemáticas del juego en el orden de la historia, con las de los jefes (sin su «plan de batalla»), una
+     tras otra y con una tarjeta de título negra entre cada una. 🎬 PELÍCULA la pasa completa, desde el principio. */
   const CINE = [
-    { set: 'prologo', title: '¡SONÓ LA CAMPANA!', kicker: 'LA ESCUELA · PRÓLOGO', line: 'Sofía sale del salón con Luna y Morita. En la mochila lleva seis llaves que nadie debe ver.', open: () => true, hint: '' },
-    { boss: 'dog', title: 'EL PERRO FURIOSO', kicker: 'LA ESCUELA · JEFE', line: 'Un ladrido retumba en la azotea: alguien bloquea la escalera hacia abajo.', open: bossSeen(0), hint: 'Llega al jefe de La Escuela' },
-    { set: 'guadalajara', title: 'RUMBO A GUADALAJARA', kicker: 'GUADALAJARA · LLEGADA', line: 'En el camión, Sofía cambia el uniforme por su ropa de calle. Destino: el centro.', open: () => guadalajaraCineSeen(), hint: 'Empieza Guadalajara' },
-    { boss: 'kid', title: 'EL DUEÑO DEL PERRO', kicker: 'GUADALAJARA · JEFE', line: 'El perro se escapó, y su dueño, de 12 años, cree que Sofía lo asustó.', open: bossSeen(1), hint: 'Llega al jefe del centro de Guadalajara' },
-    { set: 'calzada', title: '¡POR FIN, LA RUTA 6!', kicker: 'LA CALZADA · LA MOTO', line: 'Junto al Parque Agua Azul espera una moto que Sofía conoce muy bien.', open: () => store.get(CALZADA_CINE_KEY, '0') === '1', hint: 'Empieza La Calzada' },
-    { set: 'calzada_fin', title: 'EL VUELO', kicker: 'LA CALZADA · EL FINAL', line: 'Al final de la Calzada, el puente de la barranca… y el río abajo.', open: () => !!(G.save.chase && G.save.chase.wins > 0), hint: 'Termina La Calzada' },
-    { set: 'marino', title: '¿DÓNDE ESTOY?', kicker: 'EL SUBMARINO · LLEGADA', line: 'Sofía despierta en una isla y recuerda lo que Papito Estoker le contaba del mar.', open: () => marineCineSeen(), hint: 'Empieza El Submarino' },
-    { boss: 'poseidon', title: 'POSEIDÓN, REY DEL MAR', kicker: 'EL SUBMARINO · JEFE', line: 'En el santuario del fondo, una figura enorme cierra el paso con su tridente.', open: bossSeen(2), hint: 'Llega al santuario del abismo' },
-    { set: 'espacio', title: 'RUMBO A LA LUNA', kicker: 'EL ESPACIO · LLEGADA', line: 'Una cápsula en el fondo del mar lleva a la estación sobre el cráter.', open: () => store.get(SPACE_CINE_KEY, '0') === '1', hint: 'Empieza El Espacio' },
-    { boss: 'drone', title: 'EL EMPERADOR MARCIANO', kicker: 'EL ESPACIO · JEFE', line: 'Frente al módulo de regreso a la Tierra, algo flota y cierra el paso.', open: bossSeen(3), hint: 'Llega al fondo de la Luna hueca' },
-    { set: 'parafalls', title: 'EL PORTAL DE PARAFALLS', kicker: 'CASCADAS DEL CIELO · LLEGADA', line: 'De vuelta en la Tierra, una luz entre las cascadas abre un portal.', open: () => parafallsCineSeen(), hint: 'Empieza Cascadas del Cielo' },
-    { set: 'epilogo', title: 'JUSTO A TIEMPO', kicker: 'ESCENA FINAL', line: 'A 500 metros del muro de Puente Grande, las seis llaves llegan a su destino.', open: () => !!G.save.epilogue, hint: 'Termina la historia' }
+    { set: 'prologo', title: '¡SONÓ LA CAMPANA!', kicker: 'LA ESCUELA · PRÓLOGO', line: 'Sofía sale del salón con Luna y Morita. En la mochila lleva seis llaves que nadie debe ver.' },
+    { boss: 'dog', title: 'EL PERRO FURIOSO', kicker: 'LA ESCUELA · JEFE', line: 'Un ladrido retumba en la azotea: alguien bloquea la escalera hacia abajo.' },
+    { set: 'guadalajara', title: 'RUMBO A GUADALAJARA', kicker: 'GUADALAJARA · LLEGADA', line: 'En el camión, Sofía cambia el uniforme por su ropa de calle. Destino: el centro.' },
+    { boss: 'kid', title: 'EL DUEÑO DEL PERRO', kicker: 'GUADALAJARA · JEFE', line: 'El perro se escapó, y su dueño, de 12 años, cree que Sofía lo asustó.' },
+    { set: 'calzada', title: '¡POR FIN, LA RUTA 6!', kicker: 'LA CALZADA · LA MOTO', line: 'Junto al Parque Agua Azul espera una moto que Sofía conoce muy bien.' },
+    { set: 'calzada_fin', title: 'EL VUELO', kicker: 'LA CALZADA · EL FINAL', line: 'Al final de la Calzada, el puente de la barranca… y el río abajo.' },
+    { set: 'marino', title: '¿DÓNDE ESTOY?', kicker: 'EL SUBMARINO · LLEGADA', line: 'Sofía despierta en una isla y recuerda lo que Papito Estoker le contaba del mar.' },
+    { boss: 'poseidon', title: 'POSEIDÓN, REY DEL MAR', kicker: 'EL SUBMARINO · JEFE', line: 'En el santuario del fondo, una figura enorme cierra el paso con su tridente.' },
+    { set: 'espacio', title: 'RUMBO A LA LUNA', kicker: 'EL ESPACIO · LLEGADA', line: 'Una cápsula en el fondo del mar lleva a la estación sobre el cráter.' },
+    { boss: 'drone', title: 'EL EMPERADOR MARCIANO', kicker: 'EL ESPACIO · JEFE', line: 'Frente al módulo de regreso a la Tierra, algo flota y cierra el paso.' },
+    { set: 'parafalls', title: 'EL PORTAL DE PARAFALLS', kicker: 'CASCADAS DEL CIELO · LLEGADA', line: 'De vuelta en la Tierra, una luz entre las cascadas abre un portal.' },
+    { set: 'epilogo', title: 'JUSTO A TIEMPO', kicker: 'ESCENA FINAL', line: 'A 500 metros del muro de Puente Grande, las seis llaves llegan a su destino.' }
   ];
-  const cineChapters = () => CINE.map((c, i) => Object.assign({}, c, { n: i + 1, open: c.open() }));
-  function openCine() { audio.ensure(); if (G.state !== 'menu') return; ui.showCine(cineChapters()); }
+  const cineChapters = () => CINE.map((c, i) => Object.assign({}, c, { n: i + 1 }));
+  // V60.3: 🎬 PELÍCULA pasa la historia completa de corrido, sin lista ni candados (como ver una película).
+  function openCine() { audio.ensure(); if (G.state !== 'menu') return; playMovie(0, true); }
   let movieRun = 0;
-  /** all: todos los abiertos desde `from`; si no, solo el capítulo `from`. */
+  /** all: todos los capítulos desde `from`; si no, solo el capítulo `from`. */
   function playMovie(from, all) {
-    const list = cineChapters().filter((c, i) => c.open && (all ? i >= from : i === from));
+    const list = cineChapters().filter((c, i) => (all ? i >= from : i === from));
     if (!list.length) return;
     audio.ensure();
     const run = ++movieRun;
     const bar = document.getElementById('cineBar');
-    const finish = () => { if (run !== movieRun) return; movieRun++; if (bar) bar.hidden = true; ui.showCine(cineChapters()); };
+    const finish = () => { if (run !== movieRun) return; movieRun++; if (bar) bar.hidden = true; document.body.classList.remove('cineMovie'); toMenu(); };
     let k = 0;
     const step = () => {
       if (run !== movieRun) return;
