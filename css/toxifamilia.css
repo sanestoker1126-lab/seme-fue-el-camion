@@ -1,9 +1,9 @@
 /* Cinematic player — La Toxifamilia; isolated from the platform engine. */
-.toxi-overlay{position:fixed;inset:0;z-index:200000;display:flex;flex-direction:column;box-sizing:border-box;background:#080c19;color:#fff;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+.toxi-overlay{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:200000;display:flex;flex-direction:column;box-sizing:border-box;background:#080c19;color:#fff;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
 .toxi-overlay[hidden]{display:none}
 .toxi-stage{position:relative;flex:1;min-height:0;overflow:hidden;background-color:#152237;background-position:center;background-size:cover;isolation:isolate}
-.toxi-stage::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(180deg,rgba(5,7,18,.58),transparent 28%,rgba(3,7,18,.25) 55%,rgba(3,7,18,.90));pointer-events:none}
-.toxi-stage::after{content:"";position:absolute;z-index:0;inset:-12%;background:radial-gradient(circle at 70% 45%,rgba(99,155,239,.15),transparent 45%);animation:toxiGlow 7s ease-in-out infinite alternate;pointer-events:none}
+.toxi-stage::before{content:"";position:absolute;z-index:1;top:0;right:0;bottom:0;left:0;inset:0;background:linear-gradient(180deg,rgba(5,7,18,.58),transparent 28%,rgba(3,7,18,.25) 55%,rgba(3,7,18,.90));pointer-events:none}
+.toxi-stage::after{content:"";position:absolute;z-index:0;top:-12%;right:-12%;bottom:-12%;left:-12%;inset:-12%;background:radial-gradient(circle at 70% 45%,rgba(99,155,239,.15),transparent 45%);animation:toxiGlow 7s ease-in-out infinite alternate;pointer-events:none}
 .toxi-stage.toxi-pan{animation:toxiCamera 9s ease-in-out both}
 .toxi-stage.toxi-travel.toxi-pan{animation-name:toxiTravel;animation-timing-function:linear}
 .toxi-actor{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;gap:5px;transform:translateX(-50%);max-width:35%;filter:drop-shadow(0 12px 12px rgba(0,0,0,.55))}
@@ -20,7 +20,7 @@
 .toxi-eyebrow{color:#70d9ff;font-size:clamp(10px,1.8vw,14px);font-weight:850;letter-spacing:.18em;text-transform:uppercase}
 .toxi-title{margin:.25em 0;font-size:clamp(22px,5vw,52px);font-weight:950;text-transform:uppercase;line-height:1.04;text-wrap:balance;text-shadow:0 3px 9px rgba(0,0,0,.7)}
 .toxi-text{font-size:clamp(13px,2.2vw,21px);line-height:1.45;max-height:26vh;overflow:auto;margin:.5em 0 0;color:#e6ecf7}
-.toxi-dimmer{position:absolute;z-index:4;inset:0;background:#000;pointer-events:none;animation:toxiReveal .65s ease-out both}
+.toxi-dimmer{position:absolute;z-index:4;top:0;right:0;bottom:0;left:0;inset:0;background:#000;pointer-events:none;animation:toxiReveal .65s ease-out both}
 .toxi-footer{display:flex;flex:0 0 auto;min-height:64px;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#090e1c;border-top:1px solid rgba(255,255,255,.15)}
 .toxi-footer button{appearance:none;cursor:pointer;font-size:13px;font-weight:850;padding:12px 16px;border:1px solid #50627b;border-radius:9px;background:#202a40;color:#e6efff;touch-action:manipulation}
 .toxi-footer button.toxi-next{background:linear-gradient(120deg,#48bffc,#467fe8);border-color:#77d5ff;color:#041126}
@@ -41,9 +41,9 @@
 /* V58 · ARCHIVO 01: texto con saltos de línea, varias capas de fondo y efectos por escena. */
 .toxi-text{white-space:pre-line}
 .toxi-stage{background-size:cover;background-repeat:no-repeat}
-.toxi-fx{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.toxi-fx{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 .toxi-fx.fx-lluvia{background:repeating-linear-gradient(104deg,transparent 0 13px,rgba(190,225,255,.28) 13px 14px,transparent 14px 31px);background-size:220px 220px;animation:toxiRain .45s linear infinite;mix-blend-mode:screen}
-.toxi-fx.fx-lluvia::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(40,70,120,.25),rgba(5,10,30,.45))}
+.toxi-fx.fx-lluvia::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background:linear-gradient(180deg,rgba(40,70,120,.25),rgba(5,10,30,.45))}
 @keyframes toxiRain{from{background-position:0 0}to{background-position:-60px 220px}}
 .toxi-fx.fx-monitores{background:radial-gradient(ellipse at 50% 30%,rgba(60,160,255,.18),transparent 60%),rgba(3,6,16,.45)}
 .toxi-monitor{position:absolute;top:12%;width:19%;height:20%;border:3px solid #263a52;border-radius:6px;background:linear-gradient(160deg,#0d3550,#071624);box-shadow:0 0 28px rgba(76,231,238,.45),inset 0 0 18px rgba(76,231,238,.35);animation:toxiFlicker 2.8s infinite}
@@ -67,7 +67,7 @@
 @media(prefers-reduced-motion:reduce){.toxi-fx,.toxi-fx *{animation:none!important;opacity:1!important}}
 /* V58 · Reparto siempre visible: en pantallas bajas (celular en horizontal) el texto va a la izquierda y los
    personajes a la derecha; en vertical el texto ocupa menos alto. */
-.toxi-cast{position:absolute;inset:0;z-index:2}
+.toxi-cast{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;z-index:2}
 @media(orientation:landscape) and (max-height:560px){
  .toxi-caption{left:2.5%;right:auto;width:47%;bottom:4%;padding:10px 14px;max-width:none}
  .toxi-title{font-size:clamp(15px,3.2vw,26px)}
@@ -103,10 +103,10 @@
 .toxi-dialogo .toxi-actor img{max-height:50vh}
 .toxi-dialogo .toxi-actor span{font-size:clamp(8px,1.2vw,11px);padding:2px 8px;letter-spacing:.08em;opacity:.9}
 /* Recuerdo: tono sepia sobre el fondo (capa de color), viñeta, sello y reparto entonado. */
-.toxi-tint{position:absolute;inset:0;z-index:1;pointer-events:none;display:none}
+.toxi-tint{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;z-index:1;pointer-events:none;display:none}
 .toxi-memoria .toxi-tint{display:block;background:#a27b4a;mix-blend-mode:color;opacity:.62}
 .toxi-fx.fx-recuerdo{background:radial-gradient(ellipse at 50% 55%,transparent 42%,rgba(46,26,8,.62) 100%)}
-.toxi-fx.fx-recuerdo::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 37px,rgba(255,240,210,.06) 37px 38px,transparent 38px 113px);animation:toxiFilm .9s steps(3) infinite}
+.toxi-fx.fx-recuerdo::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background:repeating-linear-gradient(90deg,transparent 0 37px,rgba(255,240,210,.06) 37px 38px,transparent 38px 113px);animation:toxiFilm .9s steps(3) infinite}
 @keyframes toxiFilm{0%{background-position:0 0}33%{background-position:-41px 0}66%{background-position:23px 0}100%{background-position:0 0}}
 .toxi-caption.toxi-recuerdo::after{content:"RECUERDO";position:absolute;top:-9px;right:16px;font:900 clamp(9px,1.3vw,12px)/1 Georgia,'Times New Roman',serif;letter-spacing:.3em;color:#ffe9c2;padding:4px 8px 4px 11px;border:1.5px solid rgba(255,233,194,.8);border-radius:5px;background:#5a3a14;transform:rotate(-3deg);box-shadow:0 2px 6px rgba(0,0,0,.45)}
 .toxi-memoria .toxi-actor img{filter:sepia(.5) saturate(.82) brightness(1.03)}
@@ -138,9 +138,9 @@
 .toxi-sombras .toxi-clock{top:5%;right:4%;font-size:clamp(14px,2.6vw,26px);opacity:.75}
 .toxi-place{position:absolute;top:5%;left:4%;max-width:60%;font:800 clamp(9px,1.5vw,13px)/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.22em;color:#9fb6cf;opacity:0;animation:toxiType 1.6s steps(24) .6s forwards}
 @keyframes toxiType{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:.9;clip-path:inset(0 0 0 0)}}
-.toxi-lamp{position:absolute;inset:0;background:radial-gradient(ellipse 34% 75% at 50% 0%,rgba(150,195,255,.16),transparent 72%);animation:toxiLamp 6s steps(1) infinite}
+.toxi-lamp{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background:radial-gradient(ellipse 34% 75% at 50% 0%,rgba(150,195,255,.16),transparent 72%);animation:toxiLamp 6s steps(1) infinite}
 @keyframes toxiLamp{0%,100%{opacity:1}41%{opacity:.35}43%{opacity:1}71%{opacity:.6}72%{opacity:1}}
-.toxi-fx.fx-niebla::before,.toxi-fx.fx-niebla::after{content:"";position:absolute;inset:-20% -45%;pointer-events:none;
+.toxi-fx.fx-niebla::before,.toxi-fx.fx-niebla::after{content:"";position:absolute;top:-20%;right:-45%;bottom:-20%;left:-45%;inset:-20% -45%;pointer-events:none;
  background:radial-gradient(ellipse 28% 14% at 28% 78%,rgba(150,170,210,.18),transparent 70%),radial-gradient(ellipse 24% 12% at 70% 70%,rgba(150,170,210,.14),transparent 70%);
  animation:toxiFog 22s ease-in-out infinite alternate}
 .toxi-fx.fx-niebla::after{animation-duration:31s;animation-direction:alternate-reverse;opacity:.8;transform:translateY(-6%)}
@@ -211,7 +211,7 @@ body.world-arrival > :not(#wrap):not(.toxi-overlay){visibility:hidden!important}
 .toxi-actor.toxi-portrait{transition:opacity .35s ease,filter .35s ease,box-shadow .35s ease}
 .toxi-actor.toxi-portrait.listening{opacity:.58;filter:saturate(.55)}
 .toxi-actor.toxi-radio{border-color:#ff77bd;box-shadow:0 0 0 1px #ff77bd55,0 6px 18px #0009}
-.toxi-actor.toxi-radio::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px)}
+.toxi-actor.toxi-radio::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px)}
 .toxi-actor.toxi-radio::before{content:'RADIO';position:absolute;bottom:6px;left:50%;transform:translateX(-50%);z-index:3;font-size:9px;font-weight:900;letter-spacing:.18em;padding:2px 7px;border-radius:4px;background:#2a0f22e0;color:#ff9fd2}
 .toxi-actor.toxi-radio.speaking{box-shadow:0 0 0 1px #ff77bd,0 0 24px #ff77bd99}
 .toxi-actor.toxi-radio.speaking::before{background:#ff3b8e;color:#fff;animation:toxiOnAir 1.2s ease-in-out infinite alternate}

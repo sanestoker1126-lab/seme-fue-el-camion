@@ -52,6 +52,6 @@ test('menú: un botón PELÍCULA reemplaza HISTORIA y los botones sueltos; la ta
   assert.match(ui, /cineCard: ?'cineCardExit'/);
   const player = read('js/app/toxifamilia_cinematic.js');
   assert.match(player, /OLD_BUTTONS = \['btnEpilogo', ?'btnMarino', ?'btnGuadalajara', ?'btnEspacio', ?'btnParafalls'\]/);
-  assert.ok(html.includes('css/v60_2_cine.css?v=60.3.0') && sw.includes('"css/v60_2_cine.css?v=60.3.0"'));
+  assert.ok(html.includes('css/v60_2_cine.css?v=60.4.0') && sw.includes('"css/v60_2_cine.css?v=60.4.0"'));
   assert.ok(fs.existsSync(path.join(ROOT, 'css/v60_2_cine.css')));
 });

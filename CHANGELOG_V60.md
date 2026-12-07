@@ -51,6 +51,26 @@ objetos, enemigos ni mecánicas nuevas.
   una decisión de historia: no se tocaron.
 - Guiones de misión, plantillas de buceo y los ZIP grandes de versiones viejas: no son arte que le falte al juego.
 
+## 5. APK de Android y compatibilidad con WebView viejos
+
+- **APK** (`android/`, `tools/empaquetar_apk.sh`): una WebView a pantalla completa abre el juego desde dentro del APK
+  como `https://appassets.androidplatform.net/assets/www/…` (origen seguro: guardado, audio y fetch igual que en el
+  navegador). Sin internet ni permisos. Sin service worker: duplicaría los ~115 MB en la caché. ATRÁS = ESC (pausa o
+  regresar); tres veces seguidas sale. Gira con el teléfono sin perder la partida. Android 7 o más nuevo. Firmado con
+  una llave guardada fuera del repo (`~/.camion-apk/`).
+- **Probado en un emulador Android 11** (WebView 83, CPU emulada por software, 1–3 cuadros por segundo): abre la
+  portada; menú; cinemática; nivel de la escuela con joystick, SALTAR, pausa y ATRÁS; vertical y horizontal; La
+  Calzada, la Luna y el abismo sin errores de JavaScript; reinstalar encima conserva la partida.
+- **Fallas encontradas en el emulador y corregidas**:
+  - La app no abría la página (el cargador quita el prefijo de la dirección): ahora se sirve desde `/assets/`.
+  - Con WebView < 87 los controles táctiles salían arriba, encima del HUD, y la portada sin fondo: el CSS usa `inset`,
+    que esos WebView no conocen. Las 36 reglas llevan ahora `top/right/bottom/left` antes; las 12 alturas en `dvh`
+    (Chrome 108) llevan un respaldo en `vh`. En navegadores nuevos no cambia nada (14 pantallas de menús idénticas píxel
+    a píxel). Los `?v=` de los 6 CSS pasan a 60.4.0.
+- **No es del juego**: en el emulador el menú decía «Banco 2147483647»: su CPU emulada convierte mal NaN a entero
+  (`undefined | 0` da 2147483647 sin optimizar y 0 optimizado). En un teléfono real da 0.
+- **Sin probar**: un teléfono real (rendimiento, sonido, mando por Bluetooth).
+
 ## Costo (Chromium sin pantalla, CPU, 1280 × 720, 200 dibujos)
 
 - Capas del mar en el abismo: de 1,1–2,3 ms a 2,2–4,0 ms por cuadro con calidad alta (las corrientes pintadas son

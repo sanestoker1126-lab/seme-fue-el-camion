@@ -25,6 +25,7 @@ android {
         }
     }
     buildTypes {
+        debug { applicationIdSuffix '.debug'; versionNameSuffix '-prueba' }
         release {
             minifyEnabled false
             signingConfig props['storeFile'] ? signingConfigs.release : signingConfigs.debug

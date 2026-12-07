@@ -2,14 +2,14 @@
 :root{--ink:#f2f6ef;--lime:#d9ff65;--cyan:#4ce7ee;--panel:#081522e8;--warm:#ffb547}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06111d;color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#wrap{position:fixed;inset:0;isolation:isolate;background:#101725;overflow:hidden}
-#wrap:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 45%,transparent 55%,#02071340 85%,#020713a0 125%)}
+#wrap{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;isolation:isolate;background:#101725;overflow:hidden}
+#wrap:after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 45%,transparent 55%,#02071340 85%,#020713a0 125%)}
 canvas{display:block;width:100%;height:100%}
 button{font-family:inherit;cursor:pointer}
 [hidden]{display:none!important}
 
 /* HUD */
-#hud{position:absolute;inset:0;pointer-events:none;z-index:4;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#hud{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;pointer-events:none;z-index:4;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 body:not(.playing) #hud{opacity:0}
 body.bannerOn #toast{top:calc(27% + 92px)}
 .pill{background:linear-gradient(145deg,#091a2be8,#06101dd9);border:1px solid #a8e9ef55;border-radius:13px;padding:7px 11px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;box-shadow:0 8px 28px #0005,inset 0 1px #ffffff0d;line-height:1.45}
@@ -35,7 +35,7 @@ body.bannerOn #toast{top:calc(27% + 92px)}
 #card .tag{color:#ffe27a;font-size:9.5px;letter-spacing:.22em;font-weight:900}
 #card h3{margin:5px 0 4px;font-size:20px;letter-spacing:-.02em;color:#fff4c8}
 #card p{margin:0;font-size:12px;color:#e8dcb8}
-#flash{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,#ff3b3b55 100%);opacity:0}
+#flash{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,#ff3b3b55 100%);opacity:0}
 #flash.on{animation:flash .45s ease-out}
 @keyframes flash{0%{opacity:1}100%{opacity:0}}
 @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-40%)}100%{opacity:1;transform:translate(-50%,-50%)}}
@@ -71,8 +71,8 @@ p{font-size:14px;line-height:1.5;color:#c6d9dc}
 #cinematic.panel{width:min(94vw,900px);height:min(92vh,720px);max-height:92vh;padding:0;overflow:hidden;display:flex;flex-direction:column;border-radius:22px;background:#030912;border-color:#d8faff55}
 .letterbox{height:clamp(12px,3vh,25px);flex:0 0 auto;background:#03050b;z-index:2}
 .cineScene{position:relative;flex:1;min-height:280px;overflow:hidden;background:#182b3b center/cover no-repeat;animation:cineIn .5s ease-out both}
-.cineScene:before{content:'';position:absolute;inset:-3%;background:inherit;background-size:cover;background-position:center;animation:cinePan 9s ease-in-out infinite alternate}
-.cineGrade{position:absolute;inset:0;background:linear-gradient(0deg,#030811ed 0%,#06111d8a 29%,#06111d12 72%),linear-gradient(90deg,#06101d77,#06101d00 70%)}
+.cineScene:before{content:'';position:absolute;top:-3%;right:-3%;bottom:-3%;left:-3%;inset:-3%;background:inherit;background-size:cover;background-position:center;animation:cinePan 9s ease-in-out infinite alternate}
+.cineGrade{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background:linear-gradient(0deg,#030811ed 0%,#06111d8a 29%,#06111d12 72%),linear-gradient(90deg,#06101d77,#06101d00 70%)}
 .cineActors{position:absolute;z-index:1;left:6%;bottom:11%;display:flex;align-items:flex-end;gap:clamp(4px,1.5vw,16px);filter:drop-shadow(0 6px 12px #0009)}
 .cineSofia{height:clamp(104px,30vh,245px);max-width:30vw;object-fit:contain;animation:cineHero 3.6s ease-in-out infinite alternate}
 .cineCat{width:clamp(35px,7vw,72px);height:clamp(35px,7vw,72px);object-fit:contain;animation:cineHero 2.8s ease-in-out infinite alternate}
@@ -115,7 +115,7 @@ p{font-size:14px;line-height:1.5;color:#c6d9dc}
 #resultText small{color:#8eacb9}
 
 /* Controles táctiles (v21) */
-#touch{position:absolute;inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;display:flex;justify-content:space-between;align-items:end;padding:0 clamp(12px,3vw,32px);pointer-events:none;z-index:7;transition:opacity .2s}
+#touch{position:absolute;top:auto;right:0;bottom:max(12px,env(safe-area-inset-bottom));left:0;inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;display:flex;justify-content:space-between;align-items:end;padding:0 clamp(12px,3vw,32px);pointer-events:none;z-index:7;transition:opacity .2s}
 body:not(.playing) #touch{opacity:0;visibility:hidden}
 body.playing #touch{opacity:1;visibility:visible}
 .cluster{display:flex;gap:10px;align-items:end;pointer-events:none}
@@ -158,18 +158,18 @@ body.playing #touch{opacity:1;visibility:visible}
 @media(max-width:560px){.cineActors{left:auto;right:4%;bottom:41%;gap:5px}.cineSofia{height:clamp(90px,18vh,150px);max-width:92px}.cineCat{width:38px;height:38px}.cineCaption{left:5%;right:5%;bottom:8%;width:auto;padding:11px}}
 
 /* Cinemáticas de jefes: se congela el encuentro real detrás de una viñeta de tráiler arcade. */
-#bossCinematic.panel{position:fixed;inset:0;left:0;top:0;transform:none;width:100vw;height:100dvh;max-height:none;margin:0;padding:0;overflow:hidden;display:flex;flex-direction:column;border-radius:0;border:0;z-index:9999;background:#02070ff5;box-shadow:none;animation:bossFullPanelIn .35s ease both}
+#bossCinematic.panel{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;overflow:hidden;display:flex;flex-direction:column;border-radius:0;border:0;z-index:9999;background:#02070ff5;box-shadow:none;animation:bossFullPanelIn .35s ease both}
 body.bossCineOn #game{transform:scale(1.035);filter:brightness(.22) saturate(.65) blur(2px);transition:transform .75s cubic-bezier(.2,.8,.2,1),filter .55s ease}
 body.bossCineOn #hud,body.bossCineOn #touch,body.bossCineOn #flash,body.bossCineOn #toast,body.bossCineOn #banner,body.bossCineOn #bubble,body.bossCineOn #card{visibility:hidden!important;pointer-events:none!important}
 .bossCineScene{--bossAccent:#ff9b54;--bossAccent2:#ffe27a;position:relative;isolation:isolate;display:flex;flex:1;flex-direction:column;min-height:310px;overflow:hidden;padding:clamp(14px,3vw,26px);background:linear-gradient(180deg,#10233727 0%,#06111d40 45%,#04101de8 100%)}
-.bossCineScene:before{content:'';position:absolute;z-index:-1;inset:-10%;background:radial-gradient(ellipse at 50% 34%,#ffb54722,transparent 50%),repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 5px);animation:bossScan 5s linear infinite}
+.bossCineScene:before{content:'';position:absolute;z-index:-1;top:-10%;right:-10%;bottom:-10%;left:-10%;inset:-10%;background:radial-gradient(ellipse at 50% 34%,#ffb54722,transparent 50%),repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 5px);animation:bossScan 5s linear infinite}
 #bossCinematic[data-kind="dog"] .bossCineScene{--bossAccent:#ff984f;--bossAccent2:#ffe27a}
 #bossCinematic[data-kind="kid"] .bossCineScene{--bossAccent:#ff6969;--bossAccent2:#68dce8}
 .bossCineHeader{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#d6e8ec;font-size:clamp(8px,2vw,11px);font-weight:950;letter-spacing:.18em}
 .bossCineHeader b{max-width:58%;text-align:right;color:var(--bossAccent2);font-size:clamp(8px,2vw,10px)}
 .bossCineImpact{position:absolute;left:50%;top:35%;width:min(54vw,370px);aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none}
-.bossCineImpact:before,.bossCineImpact:after{content:'';position:absolute;inset:11%;border:2px solid var(--bossAccent);border-radius:50%;transform:rotate(-16deg) scale(.8);opacity:.42;animation:bossRing 2.6s ease-out infinite}
-.bossCineImpact:after{inset:21%;border-color:var(--bossAccent2);animation-delay:.45s;animation-duration:2.2s}
+.bossCineImpact:before,.bossCineImpact:after{content:'';position:absolute;top:11%;right:11%;bottom:11%;left:11%;inset:11%;border:2px solid var(--bossAccent);border-radius:50%;transform:rotate(-16deg) scale(.8);opacity:.42;animation:bossRing 2.6s ease-out infinite}
+.bossCineImpact:after{top:21%;right:21%;bottom:21%;left:21%;inset:21%;border-color:var(--bossAccent2);animation-delay:.45s;animation-duration:2.2s}
 .bossCineWord{position:relative;z-index:1;max-width:92%;color:#fff3d1;font-size:clamp(42px,11vw,96px);font-weight:1000;line-height:.9;letter-spacing:-.08em;text-align:center;text-shadow:0 0 10px var(--bossAccent),0 0 34px var(--bossAccent),0 7px 20px #000b;transform:rotate(-7deg)}
 #bossCinematic[data-kind="kid"] .bossCineWord{font-size:clamp(31px,7.5vw,72px);letter-spacing:-.055em}
 .bossCineWord.pop{animation:bossWordPop .52s cubic-bezier(.18,1.5,.32,1) both}

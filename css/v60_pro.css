@@ -3,19 +3,19 @@
    que fijan las pruebas de V58.8.43). Todo el movimiento se apaga con «reducir movimiento» del sistema. */
 
 /* ================= PANTALLA DE TÍTULO ================= */
-#title.panel{position:fixed;inset:0;left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;
+#title.panel{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;
   border:0;border-radius:0;overflow:hidden;background:#140f2e;box-shadow:none;z-index:30;cursor:default;touch-action:manipulation;user-select:none;-webkit-user-select:none;
   --facadeH:min(max(24vw,26vh),44vh);--street:max(9vh,46px);--u:calc(var(--facadeH) / 100)}
 #title.ready{cursor:pointer}
-.tSky{position:absolute;inset:0;background:linear-gradient(180deg,#120f35 0%,#2c1f5c 26%,#6a3577 48%,#c0587a 66%,#f0956b 82%,#ffc988 100%)}
+.tSky{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background:linear-gradient(180deg,#120f35 0%,#2c1f5c 26%,#6a3577 48%,#c0587a 66%,#f0956b 82%,#ffc988 100%)}
 .tSky .tGlow{position:absolute;left:50%;bottom:calc(var(--street) + var(--facadeH) * .55);width:70vmax;height:40vmax;transform:translateX(-50%);
   background:radial-gradient(ellipse at 50% 100%,#ffd59a88,#ff9c7a33 38%,transparent 68%);filter:blur(4px)}
-.tSky .tStars{position:absolute;inset:0 0 45% 0;opacity:.75;
+.tSky .tStars{position:absolute;top:0;right:0;bottom:45%;left:0;inset:0 0 45% 0;opacity:.75;
   background:radial-gradient(1.6px 1.6px at 12% 18%,#fff,transparent),radial-gradient(1.2px 1.2px at 27% 8%,#fff,transparent),radial-gradient(1.4px 1.4px at 41% 26%,#fff8,transparent),
   radial-gradient(1.8px 1.8px at 58% 12%,#fff,transparent),radial-gradient(1.2px 1.2px at 69% 30%,#fffa,transparent),radial-gradient(1.6px 1.6px at 83% 16%,#fff,transparent),
   radial-gradient(1.2px 1.2px at 93% 34%,#fff9,transparent),radial-gradient(1.3px 1.3px at 6% 38%,#fff8,transparent),radial-gradient(1.5px 1.5px at 50% 5%,#fff,transparent);
   animation:tTwinkle 4.5s ease-in-out infinite alternate}
-.tStage{position:absolute;inset:0;transform-origin:50% 100%;animation:tPush 22s ease-in-out infinite alternate}
+.tStage{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;transform-origin:50% 100%;animation:tPush 22s ease-in-out infinite alternate}
 .tFacade{position:absolute;left:0;bottom:var(--street);width:100%;height:var(--facadeH);object-fit:cover;object-position:38% 100%;
   filter:brightness(.78) saturate(1.05) sepia(.12) hue-rotate(-8deg);pointer-events:none;
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16%);mask-image:linear-gradient(180deg,transparent 0,#000 16%)}
@@ -84,12 +84,12 @@
 }
 
 /* ================= MENÚ A PANTALLA COMPLETA ================= */
-#menu.menu{position:fixed;inset:0;left:0;top:0;transform:none;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;
+#menu.menu{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;left:0;top:0;transform:none;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;
   display:flex;flex-direction:column;isolation:isolate;overflow-x:hidden;overflow-y:auto;background:#070d18;box-shadow:none;
   padding:max(16px,env(safe-area-inset-top)) max(26px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left))}
-#menu.menu::before{content:'';position:fixed;inset:-3%;z-index:-2;background:var(--worldArt) center/cover no-repeat;filter:saturate(1.12) brightness(.6) blur(1.5px);
+#menu.menu::before{content:'';position:fixed;top:-3%;right:-3%;bottom:-3%;left:-3%;inset:-3%;z-index:-2;background:var(--worldArt) center/cover no-repeat;filter:saturate(1.12) brightness(.6) blur(1.5px);
   animation:v60Art 26s ease-in-out infinite alternate}
-#menu.menu::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+#menu.menu::after{content:'';position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(90deg,#060b16f5 0%,#060b16e0 34%,#060b16a8 62%,#060b1666 100%),linear-gradient(0deg,#060b16 0%,#060b1600 30%),
   radial-gradient(ellipse at 85% 0%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 55%)}
 #menu.swap::before{animation:v60ArtIn .55s ease-out,v60Art 26s ease-in-out infinite alternate}
@@ -118,7 +118,7 @@
 #menu .tramo.here::after{content:'▶';position:absolute;top:-7px;right:-5px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:8px;
   background:var(--accent);color:#132333;box-shadow:0 2px 4px #0007}
 #menu #start{position:relative;overflow:hidden}
-#menu #start:not(:disabled)::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff70 50%,transparent 65%);
+#menu #start:not(:disabled)::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff70 50%,transparent 65%);
   transform:translateX(-120%);animation:v60Sweep 3.8s ease-in-out 1.2s infinite}
 .menuNotice{margin:8px 0 0;padding:8px 12px;border-radius:10px;border:1px solid #ffd76a66;background:linear-gradient(90deg,#3a2a0ccc,#2a200ccc);color:#ffe9a8;
   font-size:11px;font-weight:900;letter-spacing:.08em;animation:v60Pop .4s ease-out both}
@@ -199,7 +199,7 @@ body.menuEnter #menu.menu::before{animation:v60ArtIn .9s ease-out both}
   .achGrid{grid-template-columns:1fr}
 }
 @media(orientation:landscape) and (max-height:550px){
-  #progressPanel.panel{width:min(96vw,860px);max-height:96dvh;padding:12px 16px 10px}
+  #progressPanel.panel{width:min(96vw,860px);max-height:96vh;max-height:96dvh;padding:12px 16px 10px}
   #progressPanel h1{margin:0 0 8px;font-size:26px}
   .progPct b{font-size:28px}
   .progStats{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -207,7 +207,7 @@ body.menuEnter #menu.menu::before{animation:v60ArtIn .9s ease-out both}
 }
 
 /* ================= CRÉDITOS ================= */
-#credits.panel{position:fixed;inset:0;left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;
+#credits.panel{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;
   overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#2c1f5c 0%,#0b0f22 55%,#05070f 100%);box-shadow:none;z-index:30}
 .creditsViewport{position:absolute;left:0;right:0;top:0;bottom:calc(76px + env(safe-area-inset-bottom));overflow:hidden;
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 86%,transparent 100%)}
@@ -226,7 +226,7 @@ body.menuEnter #menu.menu::before{animation:v60ArtIn .9s ease-out both}
 
 /* ================= AVISOS: LOGRO Y RESULTADO ================= */
 #card.ach{border-color:#ffd166;background:linear-gradient(150deg,#2b1d05f5,#3d2a08f2 60%,#24190af5);box-shadow:0 14px 40px #000a,0 0 0 1px #ffd16655,0 0 34px #ffd16640;overflow:hidden}
-#card.ach::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#fff3 50%,transparent 70%);transform:translateX(-120%);animation:v60Sweep 1.6s ease-out .25s 1;pointer-events:none}
+#card.ach::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background:linear-gradient(105deg,transparent 30%,#fff3 50%,transparent 70%);transform:translateX(-120%);animation:v60Sweep 1.6s ease-out .25s 1;pointer-events:none}
 #card.ach .tag{color:#ffd166}
 #card.ach h3{color:#fff6dc}
 .achLine{display:inline-block;margin-top:4px;padding:5px 10px;border-radius:9px;background:#ffd16618;border:1px solid #ffd16655;color:#ffe9a8;font-weight:900;font-size:.92em}

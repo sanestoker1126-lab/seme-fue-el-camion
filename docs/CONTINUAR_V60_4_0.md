@@ -20,9 +20,14 @@ Se revisó la carpeta «Seme» del Drive y se integró el arte que faltaba (solo
 3. Las corrientes pintadas solo con calidad ≥ 90 % (cuestan 1–1,7 ms por cuadro en escritorio).
 4. No se tocaron las frases V3 del Drive: describen otra historia (llaves USB, guion tras los créditos, «Ruta 6»).
 
+## APK
+
+`bash tools/empaquetar_apk.sh` (ver README). La llave de firma está en `~/.camion-apk/` de la máquina donde se armó;
+sin ella, un APK nuevo no se instala encima del anterior (habría que desinstalar y se pierde la partida).
+
 ## Pendiente
 
-1. **No probado:** teléfonos reales (costo de las corrientes pintadas y de la Calzada en gama baja), una partida a mano.
+1. **No probado:** el APK en un teléfono real (solo en emulador sin aceleración); teléfonos reales (costo de las corrientes pintadas y de la Calzada en gama baja), una partida a mano.
 2. Lo de V60.3.0 (`docs/CONTINUAR_V60_3_0.md`, «Pendiente» y «Preguntas»), sin cambios.
 
 ## Preguntas para quien hace el juego

@@ -1,6 +1,7 @@
 package mx.sememefue.camion;
 
 import android.app.Activity;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -25,13 +26,13 @@ import androidx.webkit.WebViewAssetLoader;
 import java.io.ByteArrayInputStream;
 
 /**
- * El juego completo va dentro del APK (assets/www) y se sirve como https://appassets.androidplatform.net/www/…:
+ * El juego completo va dentro del APK (assets/www) y se sirve como https://appassets.androidplatform.net/assets/www/…:
  * un origen seguro, así funcionan fetch, Web Audio y el guardado (localStorage) igual que en el navegador.
  * No hace falta internet.
  */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final String START = "https://" + HOST + "/www/Se_Me_Fue_El_Camion.html";
+    private static final String START = "https://" + HOST + "/assets/www/Se_Me_Fue_El_Camion.html";
 
     private WebView web;
     private WebViewAssetLoader loader;
@@ -45,7 +46,7 @@ public class MainActivity extends Activity {
 
         loader = new WebViewAssetLoader.Builder()
                 .setDomain(HOST)
-                .addPathHandler("/www/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))   // /assets/x → assets/x del APK
                 .build();
 
         // El service worker del juego copiaría los ~115 MB del APK a la caché: aquí no hace falta (todo ya está
@@ -59,6 +60,8 @@ public class MainActivity extends Activity {
             });
         }
 
+        // Solo en la versión de prueba (debug): permite inspeccionar la página desde una computadora.
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         WebSettings s = web.getSettings();
