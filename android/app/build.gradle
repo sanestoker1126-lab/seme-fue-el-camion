@@ -1,0 +1,38 @@
+// APK de «¡Se me fue el camión!»: una WebView que abre el juego desde los recursos del APK (sin internet).
+// Los archivos del juego se copian a src/main/assets/www con tools/empaquetar_apk.sh (no se guardan en git).
+plugins { id 'com.android.application' }
+
+def props = new Properties()
+def kp = rootProject.file('keystore.properties')
+if (kp.exists()) kp.withInputStream { props.load(it) }
+
+android {
+    namespace 'mx.sememefue.camion'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'mx.sememefue.camion'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(project.findProperty('gameVersionCode') ?: '60400')
+        versionName project.findProperty('gameVersion') ?: '60.4.0'
+    }
+    signingConfigs {
+        release {
+            if (props['storeFile']) {
+                storeFile file(props['storeFile']); storePassword props['storePassword']
+                keyAlias props['keyAlias']; keyPassword props['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig props['storeFile'] ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress += ['webp', 'png', 'mp3', 'ogg', 'm4a', 'jpg'] }
+    lint { checkReleaseBuilds false }   // la revisión no cambia el APK y descarga mucho
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }

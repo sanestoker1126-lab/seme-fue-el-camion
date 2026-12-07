@@ -11,7 +11,7 @@ OUT="dist/${NAME}"
 rm -rf "$OUT" "${NAME}.zip"
 mkdir -p "$OUT"
 git ls-files \
-  | grep -vE '^(tests|tools|docs|\.github)/|\.(md|py)$|^\.gitignore$' \
+  | grep -vE '^(tests|tools|docs|android|\.github)/|\.(md|py)$|^\.gitignore$' \
   | grep -vxF -f tools/assets_retirados.txt \
   | while IFS= read -r f; do mkdir -p "$OUT/$(dirname "$f")"; cp "$f" "$OUT/$f"; done
 cat > "$OUT/LEEME.txt" <<EOF

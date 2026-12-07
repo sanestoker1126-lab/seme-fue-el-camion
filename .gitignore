@@ -1,3 +1,11 @@
 dist/
 Se_Me_Fue_El_Camion_V*.zip
 __pycache__/
+# APK (tools/empaquetar_apk.sh)
+Se_Me_Fue_El_Camion_V*.apk
+android/app/src/main/assets/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties

@@ -17,6 +17,12 @@ Es un sitio estático, sin dependencias. Para jugarlo:
 
 Controles en pantalla (táctil) y teclado. Se instala como app (PWA) y funciona sin conexión tras la primera carga.
 
+**APK de Android**: `bash tools/empaquetar_apk.sh` arma `Se_Me_Fue_El_Camion_V<versión>.apk` (proyecto en `android/`:
+una WebView que abre el juego desde dentro del APK, sin internet). Necesita JDK 17+, Gradle 8.7+ y el SDK de Android
+(plataforma y build-tools 34) en `ANDROID_HOME`. La llave de firma se crea la primera vez en `~/.camion-apk/` y no va
+en git: **guárdala**, porque los APK siguientes deben firmarse con ella para instalarse encima sin perder la partida.
+En la app, ATRÁS hace lo mismo que ESC (pausa / regresar); tres veces seguidas sale.
+
 **Paquete para jugar**: `bash tools/empaquetar.sh` arma `Se_Me_Fue_El_Camion_V<versión>.zip`. Lleva solo lo que usa
 el juego y un `LEEME.txt` con instrucciones. En GitHub: Actions → «Empaquetar juego completo» → Run workflow.
 
