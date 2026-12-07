@@ -20,12 +20,20 @@ Controles en pantalla (táctil) y teclado. Se instala como app (PWA) y funciona 
 **Paquete para jugar**: `bash tools/empaquetar.sh` arma `Se_Me_Fue_El_Camion_V<versión>.zip`. Lleva solo lo que usa
 el juego y un `LEEME.txt` con instrucciones. En GitHub: Actions → «Empaquetar juego completo» → Run workflow.
 
-> **Versión de esta rama: V60.3.0** (`js/core/config.js`); lo nuevo está en `CHANGELOG_V60.md`.
+> **Versión de esta rama: V60.4.0** (`js/core/config.js`); lo nuevo está en `CHANGELOG_V60.md`.
 > **Versión principal: V59** en `main`. V59 continúa la línea V58.8.x
 > (compilación **V58.8.23 · Santuario de Poseidón**, ver `ENTREGA_V58_8_23.md`, hasta V58.8.43). El número salta a
 > 59 para quedar por encima de la antigua V58.9 (`release/v58.9.33-unificado`), que ya está contenida en `main`.
 > Las secciones «V58.9» y anteriores de este archivo son historia; lo nuevo desde V58.8.24 está en
 > `CHANGELOG_V58_8_24.md` y `CHANGELOG_V59.md`.
+
+## Novedades V60.4.0 · Arte del Drive «Seme» en La Calzada, la Luna y el mar
+
+- La Calzada: jacarandas, faroles y gente en la banqueta, y autos de fondo pegados a la guarnición (decoración: no
+  chocan ni entran en el recorrido).
+- La Luna: planeta con anillo, planeta rojo y meteoritos pintados (con su estela) en lugar de los dibujados con código.
+- El mar: corrientes turquesa pintadas, ballenas y un leviatán amable que nadan lejos, sobre todo en lo hondo.
+- Qué se usó del Drive, qué no y por qué, costo y QA: `CHANGELOG_V60.md`.
 
 ## Novedades V60.3.0 · Profundidad en los mundos y la película de corrido
 

@@ -46,7 +46,22 @@
      semiopaco: se recortó por su contorno negro. No es Doña Tóxica (aclaración del autor). */
   const SENORA = { src: 'assets/calzada/enemigos/senora_cuchara_scooter.webp', ride: 214,
     frames: [[0,0,214,261,-107,-130],[218,0,212,260,-106,-130],[434,0,213,260,-106,-130],[651,0,213,262,-106,-131],[868,0,238,254,-119,-127],[1110,0,212,252,-106,-126],[0,266,241,250,-120,-125],[245,266,263,246,-132,-123],[512,266,231,262,-116,-131],[747,266,217,262,-108,-131],[968,266,241,234,-120,-117],[1213,266,265,233,-132,-116],[0,532,232,221,-116,-110],[236,532,234,245,-117,-122],[474,532,241,247,-120,-124],[719,532,271,225,-136,-112],[994,532,213,238,-106,-119],[1211,532,221,245,-110,-122],[0,783,214,224,-107,-112],[218,783,310,152,-155,-76]] };
-  const urls = () => [SOFIA_MOTO.src, LUNA, MORITA, SOFIA, ...FONDOS, ...RIDER_URLS, MJEFE.src, SENORA.src];
+  /* V60.4.0 · Vida en la banqueta y tráfico de fondo (arte del Drive «Seme», paquete Calzada V59.3.1). Pura decoración:
+     no entra en la simulación ni choca. Cuadros [x, y, w, h, pieX] medidos sobre el alfa; m = tamaño en el mundo (alto
+     de la figura; en los autos, largo). Los autos vienen mirando a la izquierda: se voltean para ir en nuestro sentido.
+     v = velocidad propia en el mundo (u/s, hacia la derecha): con la moto a 560 u/s, los autos de fondo (220 u/s) se ven
+     a 0,61 de la calle y los peatones caminan sin patinar. Árboles y faroles quedan fijos en la banqueta (factor 1). */
+  const STREET = Object.freeze({
+    cars: { src: 'assets/calzada/parallax/traffic_cars.webp', flip: true, v: 220, step: 520, odds: 0.55,
+      cells: [[8, 53, 240, 131, 120, 112], [264, 74, 240, 110, 117, 124], [520, 85, 240, 99, 117, 124], [776, 76, 240, 108, 107, 270]] },
+    people: { src: 'assets/calzada/parallax/sidewalk_people.webp', step: 300, odds: 0.5,
+      // familia, muchacho, ciclista, señora, el de la fruta (alto en el mundo y velocidad al caminar)
+      cells: [[8, 90, 240, 222, 120, 46, 38], [313, 8, 141, 304, 72, 62, 52], [520, 18, 240, 294, 117, 60, 150], [828, 8, 136, 304, 68, 60, 44], [1032, 24, 240, 288, 115, 58, 30]] },
+    tree: { src: 'assets/calzada/parallax/jacarandas.webp', cell: [17, 8, 478, 624, 248], m: 175, step: 760, odds: 0.6 },
+    lamp: { src: 'assets/calzada/parallax/faroles.webp', cell: [49, 8, 157, 624, 17], m: 150, step: 980, odds: 0.75 }
+  });
+  const urls = () => [SOFIA_MOTO.src, LUNA, MORITA, SOFIA, ...FONDOS, ...RIDER_URLS, MJEFE.src, SENORA.src,
+    STREET.cars.src, STREET.people.src, STREET.tree.src, STREET.lamp.src];
   /* V58.8.30 · Llantas que giran. [cx, cy, r] de cada llanta (trasera, delantera) en píxeles del cuadro, medidas sobre el
      arte (anillo oscuro con transparencia afuera; ver CHANGELOG). La moto de Sofía tiene rines de rayos: se arma una vez una
      textura limpia del rin con su mitad de abajo (sin escape ni bota) repitiendo el periodo de los rayos (°), y se gira solo
@@ -305,6 +320,58 @@
       const sx = im.naturalWidth * (ov / tw);
       ctx.drawImage(im, sx, 0, im.naturalWidth - sx, srcH, x + ov, 0, tw - ov + 0.5, L.far);
     }
+  }
+
+  /* ---------- V60.4.0 · Banqueta lejana y tráfico de fondo ---------- */
+  const DEPTH_FAR = 0.8;   // la banqueta queda detrás del carril de arriba: algo más chica que lo que va en la calle
+  /** Cada capa en una retícula fija del mundo; lo que camina o rueda avanza con su velocidad (x = base + v·t). */
+  function streetRow(S, L, key, vOf, fn) {
+    const C = STREET[key], t = S.t || 0, vMax = C.cells ? Math.max(...C.cells.map((c) => (vOf ? vOf(c) : 0))) : 0;
+    const lo = Math.floor((L.x1 - 400 - vMax * t) / C.step), hi = Math.ceil((L.x2 + 200) / C.step);
+    for (let i = lo; i <= hi; i++) {
+      const h = hash(key + i);
+      if ((h % 1000) / 1000 >= C.odds) continue;
+      const cell = C.cells ? C.cells[(h >>> 10) % C.cells.length] : C.cell;
+      const x = i * C.step + ((h >>> 3) % 97) / 97 * C.step * 0.5 + (vOf ? vOf(cell) : 0) * t;
+      if (x < L.x1 - 300 || x > L.x2 + 300) continue;
+      fn(cell, L.sx(x), h);
+    }
+  }
+  function sprite(im, c, X, Y, size, alongW, flip) {
+    // size: alto (o largo si alongW) en pantalla; pie (c[4]) apoyado en (X, Y).
+    const s = alongW ? size / c[2] : size / c[3], w = c[2] * s, hh = c[3] * s;
+    if (X + w < -20 || X - w > (canvas.clientWidth || 4000) + 20) return;
+    if (flip) { ctx.save(); ctx.translate(X, Y); ctx.scale(-1, 1); ctx.drawImage(im, c[0], c[1], c[2], c[3], -c[4] * s, -hh, w, hh); ctx.restore(); }
+    else ctx.drawImage(im, c[0], c[1], c[2], c[3], X - c[4] * s, Y - hh, w, hh);
+  }
+  /** Lo que está sobre la banqueta del panorama (se mueve con él cuando la cámara sube o baja). */
+  function sidewalk(S, L) {
+    const k = L.k * DEPTH_FAR, tree = img(STREET.tree.src), lamp = img(STREET.lamp.src), ppl = img(STREET.people.src);
+    if (ok(tree)) streetRow(S, L, 'tree', null, (c, X) => sprite(tree, c, X, L.far - 9 * k, STREET.tree.m * k));
+    if (ok(ppl) && fxQ >= 0.75) streetRow(S, L, 'people', (c) => c[6], (c, X) => sprite(ppl, c, X, L.far - 4 * k, c[5] * k));
+    if (ok(lamp)) streetRow(S, L, 'lamp', null, (c, X) => sprite(lamp, c, X, L.far - 1 * k, STREET.lamp.m * k));
+  }
+  /** Autos de fondo pegados a la guarnición, más chicos y con bruma: se distinguen del tráfico que estorba. */
+  function farTraffic(S, L) {
+    const im = img(STREET.cars.src);
+    if (!ok(im) || fxQ < 0.75) return;
+    const k = L.k * DEPTH_FAR * 0.85, art = hazed(im);
+    ctx.save(); ctx.globalAlpha = 0.9;
+    streetRow(S, L, 'cars', () => STREET.cars.v, (c, X) => sprite(art, c, X, L.far + 10 * k, c[5] * k, true, true));
+    ctx.restore();
+  }
+  /** Copia de la hoja con menos color y luz (bruma de distancia), hecha una sola vez y no en cada cuadro. */
+  let haze = null;
+  function hazed(im) {
+    if (haze && haze.im === im) return haze.c;
+    const doc = root.document;
+    if (!doc || !doc.createElement) return im;
+    const c = doc.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+    const g = c.getContext && c.getContext('2d');
+    if (!g || !c.width) return im;
+    g.filter = 'saturate(0.7) brightness(0.88)'; g.drawImage(im, 0, 0);
+    haze = { im, c };
+    return c;
   }
 
   /* ---------- Calzada ---------- */
@@ -958,7 +1025,7 @@
     frameDt = dtR * (S.timeScale || 1);   // V58.8.30: en cámara lenta las llantas también van lentas
     camY += (want - camY) * Math.min(1, dtR * 10);
     if (Math.abs(camY) < 0.3 && want === 0) camY = 0;
-    ctx.save(); ctx.translate(0, camY * 0.6); backdrop(S, L); ctx.restore();
+    ctx.save(); ctx.translate(0, camY * 0.6); backdrop(S, L); sidewalk(S, L); ctx.restore();
     vfxStep(S, frameDt);
     ctx.save(); ctx.translate(0, camY);
     // V58.8.30: golpe de cámara (zoom breve hacia la moto) al aterrizar, despegar o encender el nitro.
@@ -967,6 +1034,7 @@
       ctx.translate(px, py); ctx.scale(z, z); ctx.translate(-px, -py);
     }
     road(S, L, T);
+    farTraffic(S, L);
     vfxGround(L);
     // Letreros de obra (en la banqueta lejana) y objetos por carril, de lejos a cerca.
     const statics = S.course.statics.filter((s) => s.x > L.x1 && s.x < L.x2);

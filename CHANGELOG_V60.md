@@ -1,3 +1,78 @@
+# V60.4.0 · Arte del Drive «Seme» en La Calzada, la Luna y el mar
+
+Se revisó la carpeta «Seme» del Drive y se integró el arte que el juego no tenía. Todo es decoración: no hay choques,
+objetos, enemigos ni mecánicas nuevas.
+
+## 1. La Calzada (`js/app/chase_render.js`), paquete «Calzada parallax V59.3.1»
+
+- **Jacarandas y faroles** fijos en la banqueta del panorama; **gente** (familia, muchacho, ciclista, señora, el de la
+  fruta) que camina por la banqueta con su propia velocidad; **autos de fondo** (rojo, taxi, azul, camión) pegados a la
+  guarnición, más chicos, con menos color y algo transparentes para que no se confundan con el tráfico que estorba.
+- **Cambios respecto del documento del paquete** (decisiones revisables):
+  - Árboles y faroles con factor 1 (fijos en la banqueta), no 1,12: con 1,12 correrían más rápido que la calle
+    estando detrás de ella.
+  - Peatones y autos con velocidad propia en el mundo (peatones 30–150 u/s; autos 220 u/s), no con un factor fijo:
+    así no patinan. Con la moto a 560 u/s los autos se ven a 0,61 de la calle (el documento pedía 0,62).
+  - Los autos del arte miran a la izquierda; se voltean para que vayan en nuestro sentido (si no, irían en reversa).
+- Con calidad de efectos < 75 % no se dibujan gente ni autos (quedan árboles y faroles). La bruma de los autos se
+  aplica una vez a una copia de la hoja, no en cada cuadro.
+- PNG de 1,0 MiB → WebP de 248 KB (alfa sin pérdida, comprobado píxel a píxel).
+
+## 2. La Luna (`js/app/depth_layers.js`), paquete «mar y espacio V58.7»
+
+- Los dos planetas lejanos (con anillo y rojo) son ahora los **pintados**; los **asteroides medios** se cambiaron por
+  **meteoritos pintados** que cruzan despacio en la dirección de su estela y aparecen y se apagan sin saltos.
+- No se agregaron más planetas: el fondo pintado ya tiene un planeta con anillo, la Tierra y una luna grande.
+- Los recortes de meteoritos traían pedazos de los vecinos en las orillas: se limpiaron (se deja la pieza mayor).
+  Quedaron fuera el 01 y el 06, cuya estela no deja claro hacia dónde van.
+- Hoja nueva `assets/parallax/espacial/depth_v6/cielo_luna.webp` (512 × 360, 57 KB). Mientras no carga (o en las
+  pruebas, sin cargador) se ve lo dibujado con código.
+
+## 3. El mar (`js/app/depth_layers.js`)
+
+- **Corrientes turquesa pintadas** (columnas): a la imagen original se le desvanecieron las puntas de arriba y abajo
+  porque no empata en vertical; las columnas se enciman y no se ven cortes. Solo en lo hondo (desde 1200 u bajo la
+  superficie) y **solo con calidad alta (≥ 90 %)**, porque llenan mucha pantalla.
+- **Ballenas, ballenato y un leviatán amable** que nadan lejos a la derecha (factor 0,3), tenues cerca de la
+  superficie y más visibles en lo hondo; nunca a menos de 220 u de la superficie.
+- Hojas nuevas `assets/parallax/marino/depth_v5/corrientes.webp` (105 KB) y `fauna.webp` (68 KB).
+
+## 4. Lo que se revisó y no se integró
+
+- **Atlas del tiburón**: es el mismo arte que ya usa el juego (`assets/production/tiburon_feroz/atlas.png`; diferencia
+  media 2,2 / 255, solo por recompresión).
+- **Capas «hojas de jacaranda» y «luz volumétrica»** (Guadalajara de noche): puntitos sueltos de baja resolución y conos
+  de luz muy tenues; Guadalajara ya tiene flores de jacaranda dibujadas con código desde V60.3.
+- **Capas de Guadalajara V58.8** (tráfico y árboles en tiras espejadas): las reemplaza el paquete V59.3.1 de arriba.
+- **Compuestos «10_…_integrado»**, planetas sueltos sol dorado, azul, luna lila y lunas pequeñas: no se usaron para no
+  saturar el cielo (se pueden sumar con el mismo esquema).
+- **Frases V3** (`phrases_es-MX_V3.json`): de 238 textos, 60 ya están en el juego; el resto describe otro diseño
+  (llaves USB perdidas, guion después de los créditos, «Ruta 6 · desvío orbital», otros jefes y niveles). Cambiarlos es
+  una decisión de historia: no se tocaron.
+- Guiones de misión, plantillas de buceo y los ZIP grandes de versiones viejas: no son arte que le falte al juego.
+
+## Costo (Chromium sin pantalla, CPU, 1280 × 720, 200 dibujos)
+
+- Capas del mar en el abismo: de 1,1–2,3 ms a 2,2–4,0 ms por cuadro con calidad alta (las corrientes pintadas son
+  1–1,7 ms de eso; con calidad < 90 % no se dibujan). Cielo de la Luna: sin cambio (0,75–0,9 ms).
+- Cuadro de La Calzada: de ~3,0 a ~3,4 ms.
+
+## QA
+
+- `node --test tests/*.test.js`: 220/220 (nuevo `tests/v60_4_arte_drive.test.js`: hojas WebP con alfa y cuadros dentro de
+  la hoja, la Calzada dibuja las cuatro capas sin cambiar el recorrido y las quita con calidad baja, la Luna y el mar
+  usan sus hojas, nada pintado junto a la superficie, versión y precarga).
+- `tools/qa/qa_teclado.js`, `qa_mando.js`, `qa_23_tramos.js`: sin errores.
+- Capturas de la Calzada (1280 × 720, 844 × 390, 390 × 844), del cielo de la Luna y del mar (isla, ciudad hundida y
+  abismo en cuatro puntos) antes y después.
+- **No probado**: teléfonos reales (sobre todo el costo de las corrientes pintadas), una partida completa a mano.
+
+## Archivos
+
+`js/app/chase_render.js`, `js/app/depth_layers.js`, `js/core/config.js`, `Se_Me_Fue_El_Camion.html`, `sw.js` (CACHE
+60.4.0; precarga las 7 hojas), 7 WebP nuevos, `tests/v60_4_arte_drive.test.js`, `tests/v60_3_profundidad.test.js`
+(versión).
+
 # V60.3.0 · Profundidad en los mundos y la película de corrido
 
 ## 1. Capas de profundidad (parallax) — `js/app/depth_layers.js` (nuevo)

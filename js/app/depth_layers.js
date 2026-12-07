@@ -180,6 +180,23 @@
     c.save(); c.translate(x, y); c.rotate(a); c.drawImage(im, -s / 2, -s / 2, s, s); c.restore();
   }
 
+  // ---------- arte pintado (V60.4.0, del Drive «Seme») ----------
+  // Se pide al cargador del juego; mientras no está listo (o en las pruebas, sin él) queda lo dibujado con código.
+  function art(src) {
+    const R = NS.Render;
+    if (!R || !R.image || !R.ready) return null;
+    const im = R.image(src);
+    return R.ready(im) ? im : null;
+  }
+  /* Cielo de la Luna (paquete V58.7, recortado y limpio): [x, y, w, h] en la hoja; meteoritos con su dirección de vuelo
+     [dx, dy] medida de la estela a la roca. Los meteoritos 01 y 06 no entran: su estela no deja claro hacia dónde van. */
+  const MOON_ART = {
+    src: 'assets/parallax/espacial/depth_v6/cielo_luna.webp',
+    planets: { hielo: [2, 2, 340, 179], rojo: [346, 2, 128, 122] },
+    meteors: [[2, 185, 110, 60, -0.99, 0.14], [116, 185, 110, 83, -1, -0.03], [230, 185, 110, 62, -1, -0.1],
+      [344, 185, 110, 67, -0.98, -0.18], [2, 272, 110, 56, -0.97, -0.23], [116, 272, 110, 86, 1, -0.1]]
+  };
+
   // ---------- Luna ----------
   const MOON_SKY = [420, 620];   // y del mundo: el cielo pintado termina con las montañas (fila ~360 de la lámina 1)
   const skyMask = (y) => 1 - smooth(MOON_SKY[0], MOON_SKY[1], y);
@@ -195,11 +212,17 @@
     // Pantalla = centro + (L − C·f): con f tan chico apenas se mueven. Su «y» del mundo crece al bajar la cámara y los
     // lleva a la franja donde se apagan (las montañas): se ponen tras el horizonte.
     // Además se apagan cuando la cámara baja (centro de 260 a 480 u): para entonces ya están en lo alto de la pantalla.
-    const camFade = 1 - smooth(260, 480, Cy);
+    const camFade = 1 - smooth(260, 480, Cy), sky = art(MOON_ART.src);
     for (const [kind, lx, ly, size, f] of [['hielo', 0.28, -0.3, 120, 0.035], ['rojo', -0.36, -0.12, 52, 0.06]]) {
       const x = Cx + lx * v.w - Cx * f, y = Cy + ly * v.h - (Cy - 300) * f;
-      const im = planet(kind), a = camFade * skyMask(y + size * 0.4) * 0.9;
-      if (im && a > 0.01) { c.globalAlpha = a; c.drawImage(im, x - size / 2, y - size / 2, size, size); }
+      const a = camFade * skyMask(y + size * 0.4) * 0.9;
+      if (a <= 0.01) continue;
+      c.globalAlpha = a;
+      if (sky) {
+        // Pintados: el planeta con anillo (ancho como el dibujado, anillo incluido) y el rojo (solo el cuerpo).
+        const b = MOON_ART.planets[kind], w = kind === 'hielo' ? size * 1.25 : size * 0.9, h = w * b[3] / b[2];
+        c.drawImage(sky, b[0], b[1], b[2], b[3], x - w / 2, y - h / 2, w, h);
+      } else { const im = planet(kind); if (im) c.drawImage(im, x - size / 2, y - size / 2, size, size); }
     }
     // Cinturón lejano: piedras chicas en una franja diagonal que deriva despacio.
     const drift = T * 7;
@@ -213,8 +236,18 @@
         drawRot(c, asteroid(Math.floor(R() * 6), 'far', 32), x, y, s, R() * TAU, a);
       }
     });
-    // Asteroides medios que giran.
-    layer(G, V, 0.42, [300, 240], 12, T * 12, T * 2, 40, (i, j, x0, y0, R) => {
+    // Meteoritos pintados que cruzan despacio en la dirección de su estela; aparecen y se apagan (no saltan de un lado a otro).
+    if (sky) layer(G, V, 0.42, [420, 320], 12, 0, 0, 160, (i, j, x0, y0, R) => {
+      if (R() > 0.45) return;
+      const m = MOON_ART.meteors[Math.floor(R() * MOON_ART.meteors.length)], P = 10 + R() * 8;
+      const p = ((T / P + R()) % 1 + 1) % 1, run = 240 * (p - 0.5);
+      const x = x0 + R() * 420 + m[4] * run, y = y0 + R() * 320 + m[5] * run, w = 34 + R() * 30, h = w * m[3] / m[2];
+      const a = Math.pow(Math.sin(Math.PI * p), 0.7) * skyMask(y) * 0.95;
+      if (a <= 0.01 || x - w / 2 > V.x2 || x + w / 2 < V.x1 || y - h / 2 > V.y2 || y + h / 2 < V.y1) return;
+      c.globalAlpha = a; c.drawImage(sky, m[0], m[1], m[2], m[3], x - w / 2, y - h / 2, w, h);
+    });
+    // Asteroides medios que giran (lo dibujado con código, mientras la hoja pintada no está lista).
+    else layer(G, V, 0.42, [300, 240], 12, T * 12, T * 2, 40, (i, j, x0, y0, R) => {
       if (R() > 0.5) return;
       const x = x0 + R() * 300, y = y0 + R() * 240 + Math.sin(T * 0.4 + i) * 6, s = 12 + R() * 22;
       drawRot(c, asteroid(Math.floor(R() * 6), 'mid', 64), x, y, s, T * (R() - 0.5) * 0.8 + R() * TAU, skyMask(y) * 0.92);
@@ -245,11 +278,50 @@
     for (const z of zs) { const x1 = Math.max(z.x1, V.x1), y1 = Math.max(z.y, V.y1); c.rect(x1, y1, Math.min(z.x2, V.x2) - x1, Math.min(z.y2, V.y2) - y1); }
     c.clip();
   }
+  /* V60.4.0 · Arte pintado del mar (paquete V58.7 del Drive): corrientes turquesa (columnas, con las puntas desvanecidas
+     para encimarlas sin cortes) y ballenas y un leviatán amable que nadan lejos. Se ven poco arriba, donde el fondo
+     pintado ya es rico, y más en lo hondo (el abismo es un azul liso). */
+  const SEA_ART = {
+    currents: 'assets/parallax/marino/depth_v5/corrientes.webp',
+    fauna: 'assets/parallax/marino/depth_v5/fauna.webp',
+    // [x, y, w, h] en la hoja, largo en el mundo y velocidad (u/s, todas miran y nadan a la derecha)
+    swimmers: [[2, 2, 420, 206, 520, 16], [426, 2, 200, 107, 230, 24], [2, 212, 380, 218, 470, 20]]
+  };
+  function seaPainted(c, G, V, T, q, surf) {
+    // Las corrientes llenan mucha pantalla (~1–1,7 ms por cuadro en Chromium de escritorio): solo con calidad alta;
+    // si el equipo va lento, el juego baja la calidad y se omiten.
+    const cur = q >= 0.9 ? art(SEA_ART.currents) : null, fau = art(SEA_ART.fauna);
+    if (cur) {
+      // Columnas de 640 × 1536 u; el alto de la celda (1260) hace que las puntas desvanecidas se encimen.
+      layer(G, V, 0.18, [980, 1260], 31, 0, 0, 1536, (i, j, x0, y0, R) => {
+        if (R() > 0.7) return;
+        const x = x0 + R() * 340, y = y0 - 138, sway = Math.sin(T * 0.3 + i * 1.7) * 18;
+        if (y > V.y2 || y + 1536 < V.y1 || x + sway > V.x2 || x + sway + 640 < V.x1) return;
+        const a = 0.5 * smooth(surf + 1200, surf + 2600, y + 768);
+        if (a <= 0.01) return;
+        c.globalAlpha = a; c.drawImage(cur, x + sway, y, 640, 1536);
+      });
+    }
+    if (fau) {
+      layer(G, V, 0.3, [1200, 800], 32, 0, 0, 600, (i, j, x0, y0, R) => {
+        if (R() > 0.55) return;
+        const m = SEA_ART.swimmers[Math.floor(R() * 3)], P = 40 + R() * 30;
+        const p = ((T / P + R()) % 1 + 1) % 1, w = m[4] * (0.8 + R() * 0.4), h = w * m[3] / m[2];
+        const x = x0 + R() * 700 + m[5] * P * (p - 0.5), y = y0 + R() * 560 + Math.sin(T * 0.5 + i) * 10;
+        const a = Math.pow(Math.sin(Math.PI * p), 0.6) * (0.18 + 0.3 * smooth(surf + 300, surf + 2400, y));
+        if (y < surf + 220 || a <= 0.01) return;   // no asoman pegadas a la superficie
+        if (x - w / 2 > V.x2 || x + w / 2 < V.x1 || y - h / 2 > V.y2 || y + h / 2 < V.y1) return;
+        c.globalAlpha = a; c.drawImage(fau, m[0], m[1], m[2], m[3], x - w / 2, y - h / 2, w, h);
+      });
+    }
+    c.globalAlpha = 1;
+  }
   function seaBack(c, G, V, T, q) {
     const zs = seaZones(G, V);
     if (!zs.length) return;
     const surf = Math.min(...zs.map((z) => z.y));
     c.save(); clipZones(c, zs, V);
+    seaPainted(c, G, V, T, q, surf);
     // Rayos de luz desde la superficie: se apagan con la profundidad (nada a 1600 u bajo el agua).
     const deep = clamp01((V.y1 - surf) / 1600);
     if (deep < 1) {
