@@ -148,6 +148,7 @@
   const CTL_LABELS = { jump: ['↑', 'CARRIL ↑'], down: ['↓', 'CARRIL ↓'], kick: ['◒', 'PATADA'], dash: ['✦', 'NITRO'], cats: ['🐾', 'GATAS'] };
   const ctlSaved = new Map();
   function relabelControls(on) {
+    delete document.body.dataset.weapon;   // V59.3: la moto no usa el joystick de puntería
     for (const k of Object.keys(CTL_LABELS)) {
       const b = document.querySelector('.ctl[data-key="' + k + '"]'); if (!b) continue;
       const sm = b.querySelector('small'), sp = b.querySelector('span');

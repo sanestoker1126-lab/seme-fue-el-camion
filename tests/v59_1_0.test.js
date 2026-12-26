@@ -150,3 +150,22 @@ test('Mando en los paneles: la cruceta va al botón más cercano en esa direcci�
     ui.show('result'); const k = $('back').clicks; ui.padNav('back'); assert.equal($('back').clicks, k, 'B no saca del resultado');
   } finally { cleanup(); }
 });
+
+test('V59.3 · Mando con arma en la Luna: la palanca derecha apunta y dispara en ráfaga; sin arma no hace nada', () => {
+  const dom = fakeDom(), P = fakePad();
+  try {
+    require('../js/app/input.js');
+    const input = N.Input.createInput({});
+    let t = 0; const step = () => { t += 16; input.poll(t); return input.snapshot(); };
+    P.pad.axes = [0, 0, 0.6, -0.6]; let s = step();
+    assert.equal(s.aim, null, 'sin arma la palanca derecha no apunta');
+    assert.ok(!s.kickPressed);
+    dom.body.dataset.weapon = 'blaster';
+    s = step();
+    assert.ok(s.aim && Math.abs(s.aim.x - Math.SQRT1_2) < 1e-6 && Math.abs(s.aim.y + Math.SQRT1_2) < 1e-6, 'apunta arriba a la derecha');
+    assert.ok(s.kickPressed, 'inclinada = ráfaga (el arma marca la cadencia)');
+    P.pad.axes = [0, 0, 0.2, 0.1]; s = step();
+    assert.equal(s.aim, null, 'zona muerta: soltar la palanca deja de apuntar');
+    assert.ok(!s.kickPressed);
+  } finally { P.restore(); cleanup(); }
+});

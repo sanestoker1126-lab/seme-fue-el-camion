@@ -1340,7 +1340,8 @@
     tint: 0xc3c9ee, wash: 0x0b0a28, shade: 0.08, theme: 'espacial', room: 'alcantarilla', storyIndex: 17, sideWidth: 0, gravity: 0.72,
     // Drones de disparo anunciado y robots que embisten.
     // V58.1: el niño gordito de las piedras, con traje de astronauta (atlas aportado).
-    foes: ['drone', 'robot', 'kid', 'drone', 'robot'], obstacles: ['spark', 'crate'], foeBudget: 30, obstacleBudget: 10, sideFoes: 0,
+    // V59.3: el OVNI (hoja aportada) toma uno de los dos turnos del dron.
+    foes: ['ovni', 'robot', 'kid', 'drone', 'robot'], obstacles: ['spark', 'crate'], foeBudget: 30, obstacleBudget: 10, sideFoes: 0,
     boss: { kind: 'drone', skin: 'emperador_marciano', size: [62, 72], name: 'EMPERADOR MARCIANO', hp: 7 }, final: true, music: 15, secret: 'estacion'
   };
 

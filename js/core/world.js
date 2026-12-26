@@ -22,7 +22,7 @@
     const W = {
       version: C.version, difficulty: diffKey, seed,
       scenes: [], platforms: [], solids: [], hazards: [], foes: [], pickups: [], doors: [], rooms: [],
-      checkpoints: [], midpoints: [], signs: [], gates: [], shots: [], waters: [], zips: [], ropes: [], cracks: [], breaches: [], bounds: null, bus: null, goal: null, t: 0
+      checkpoints: [], midpoints: [], signs: [], gates: [], shots: [], pshots: [], waters: [], zips: [], ropes: [], cracks: [], breaches: [], bounds: null, bus: null, goal: null, t: 0
     };
     const counters = Object.create(null);
     const nid = (scope, kind) => {
@@ -624,6 +624,28 @@
         const x = claim(powPl, 26, rng, 24);
         if (x !== null) addPickup({ scope, type: 'power', power: ['shield', 'magnet', 'heart'][i % 3], x, y: powPl.y - 32, scene: i, phase: rng() * 6 });
       }
+      // V59.3 · En la Luna, la espada de energía y el arma láser son objetos que Sofía encuentra y recoge: la espada cerca
+      // del inicio (antes de los asteroides) y el arma a mitad del recorrido. Cada una sobre su propia plataforma seca.
+      if (sc.theme === 'espacial') {
+        const startY = sc.surfaces.find((s) => s.start)?.y ?? -Infinity;
+        // Nunca sobre una plataforma con asteroides (ahí la lluvia de rocas no deja recogerla con calma).
+        const rocky = new Set(W.hazards.filter((h) => h.type === 'asteroid' && h.scene === i).map((h) => h.plat));
+        const cands = dryPanel.filter((p) => p.kind === 'floor' && p.w >= 110 && p.y > startY + 40 && !rocky.has(p)).sort((a, b) => a.y - b.y);
+        const used = new Set();
+        for (const [weapon, at] of [['espada', 0.08], ['blaster', 0.5]]) {
+          // Desde su punto del recorrido hacia adelante (y si no hay lugar, hacia atrás), la primera plataforma con espacio.
+          const k0 = Math.min(cands.length - 1, Math.floor(at * cands.length));
+          const order = [...cands.slice(k0), ...cands.slice(0, k0).reverse()];
+          for (const pl of order) {
+            if (used.has(pl)) continue;
+            const x = claim(pl, 30, rng, 26);
+            if (x === null) continue;
+            used.add(pl);
+            addPickup({ scope, type: 'weapon', weapon, x, y: pl.y - 34, scene: i, phase: rng() * 6, r: 14 });
+            break;
+          }
+        }
+      }
     }
 
     function placeFoe(kind, cands, rng, walkersOn, sc, scope, diff) {
@@ -683,7 +705,7 @@
           const x = pl.x1 + pl.w * (0.25 + 0.5 * rng());
           return EN.create(kind, { scope, x, y: pl.y + (pl.h || 10) + 12, scene: sc.index, diff, rng });
         }
-        if (kind === 'pigeon' || kind === 'drone') {
+        if (kind === 'pigeon' || kind === 'drone' || kind === 'ovni') {
           let x = (pl.x1 + pl.x2) / 2;
           const y = pl.y - 118;
           const safe = [W.checkpoints[sc.index], ...W.midpoints.filter(p => p.scene === sc.index)];

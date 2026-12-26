@@ -26,7 +26,7 @@
   let overlay = null, scenes = [], index = 0, active = false, elapsed = 0, prev = 0, frame = 0, onDone = null;
   // V58.8.30: `menuLook` es la ropa de calle elegida en el menú; `look`, la de la cinemática en curso. Antes un
   // play({look}) dejaba ese vestuario puesto para las siguientes (p. ej., la llegada al mar repetida en uniforme).
-  let menuLook = 'original', look = 'original', finishLabel = null, actors = [], lineIndex = -1;
+  let menuLook = 'original', look = 'original', finishLabel = null, actors = [], posable = [], lineIndex = -1;
   const preloaded = new Map();
   // Porcentaje transparente bajo el último píxel opaco de los pies. Se mide al empaquetar.
   const sole = {
@@ -332,7 +332,8 @@
     }
     if (img && (frames.length > 1 || a.anim)) {
       const steps = a.anim || [{ f: frames.map((_, i) => i), ms: 60000 }];
-      const s = { a, wrapper, img, frames, steps, si: 0, t: 0, x0: x, b0: b, cur: 0, flip: null, left: null, bottom: null, loop: !!a.loop };
+      const s = { a, wrapper, img, frames, steps, base: steps, si: 0, t: 0, x0: x, b0: b, cur: 0, flip: null, left: null, bottom: null, loop: !!a.loop };
+      posable.push(s);   // V59.3: el gesto de cada línea (pose) cambia sus pasos
       if (reduced) settle(s); else { actors.push(s); stepActor(s, 0); }
     } else if (a.flip) wrapper.classList.add('flip');
     return wrapper;
@@ -387,6 +388,14 @@
     cap.classList.remove('toxi-wait');
     cap.classList.remove('toxi-line-in');
     if (!reduced) { void cap.offsetWidth; cap.classList.add('toxi-line-in'); }
+    // V59.3: gesto de quien habla durante esta línea (o vuelve a su animación de siempre).
+    for (const st of posable) {
+      const own = (st.a.voice || st.a.name) === l.who;   // el gesto dura solo su línea; los demás vuelven a lo suyo
+      const next = own && l.pose && l.pose.every((p) => p.f.every((i) => i < st.frames.length)) ? l.pose : st.base;
+      if (st.steps === next) continue;
+      st.steps = next; st.si = 0; st.t = 0;
+      if (reduced) paintActor(st, next[0].f[0], st.x0, st.b0, !!st.a.flip);
+    }
     // V58.6: quien habla se ilumina; los demás quedan en sombra.
     for (const el of overlay.querySelectorAll('.toxi-actor[data-voice]')) {
       const sp = el.dataset.voice === l.who;
@@ -427,7 +436,7 @@
       s.layout === 'dialogo' ? (s.durationMs + 600) + 'ms' : '';
     $('.toxi-eyebrow').textContent = s.tag || 'LA TOXI FAMILIA';
     $('.toxi-title').textContent = s.title;
-    actors = [];
+    actors = []; posable = [];
     // Conserva decodificadas solo la toma actual y la siguiente.
     const keep = new Set([s, scenes[index + 1]].filter(Boolean).flatMap(scene =>
       [...scene.backgrounds, ...scene.cast.flatMap(framesOf)]));
@@ -490,7 +499,7 @@
     document.body.classList.remove('world-arrival');
     root.cancelAnimationFrame(frame);
     overlay.hidden = true;
-    actors = [];
+    actors = []; posable = [];
     preloaded.clear();
     $('.toxi-cast').textContent = '';
     document.removeEventListener('keydown', onKey, true);

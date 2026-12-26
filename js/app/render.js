@@ -2661,6 +2661,14 @@
         circle(p.x, y, 20, '#ffd35a', 0.16);
         ring(p.x - 5, y, 6, 6, '#ffd35a', 1, 3.5);
         fillRect(p.x, y - 2, 13, 4, '#ffd35a'); fillRect(p.x + 8, y + 1, 3, 5, '#ffd35a'); fillRect(p.x + 12, y + 1, 2, 4, '#ffd35a');
+      } else if (p.type === 'weapon') {
+        // V59.3 · Espada de energía / arma láser flotando sobre su plataforma, con su brillo (ícono de la hoja aportada).
+        const bob = Math.sin(T * 2.6 + p.phase) * 4, y = p.y + bob;
+        circle(p.x, y, 26 + Math.sin(T * 4 + p.phase) * 3, '#8ff3ff', 0.16);
+        if (!drawFxFrame('icono_' + p.weapon, 0, p.x, y, 54, 1, 1, p.weapon === 'espada' ? -0.35 : 0, 'width')) {
+          ring(p.x, y, 14, 14, '#8ff3ff', 0.9, 2); fillRect(p.x - 11, y - 2, 22, 4, '#dffbff');
+        }
+        for (let i = 0; i < 3; i++) { const a = T * 2.2 + i * 2.1 + p.phase; circle(p.x + Math.cos(a) * 28, y + Math.sin(a) * 16, 1.8, '#ffffff', 0.85); }
       } else if (p.type === 'item') {
         const bob = Math.sin(T * 2.4) * 4, y = p.y + bob;
         circle(p.x, y, 28 + Math.sin(T * 4) * 3, '#ffe27a', 0.14);
@@ -3078,6 +3086,12 @@
         if (st === 'aim') { fx.bang = true; return ['tinta', prog((T.windup || 0.8) * 1.1 * (f.reaction || 1)), fx]; }
         if (st === 'dizzy') { fx.stars = false; return ['mareo', null, fx]; }   // el cuadro trae su mareo
         return [f.enraged ? 'nado' : 'flota', null, fx];
+      case 'ovni': {   // V59.3: el rayo es un efecto aparte (proyectil), el platillo solo carga y retrocede
+        if (f.flash > 0 || st === 'dizzy') return ['golpe', null, fx];
+        if (st === 'aim') { fx.bang = true; return [f.beamDown ? 'rayo_carga' : 'carga', prog(((f.beamDown ? T.beamWindup : T.windup) || 0.7) * (f.reaction || 1)), fx]; }
+        if (f.shotT > 0) return f.beamDown ? ['rayo', null, fx] : ['disparo', 0, fx];
+        return ['flota', null, fx];
+      }
       case 'emperador_marciano': {
         if (f.flash > 0) return ['hurt', 0, fx];
         if (st === 'aim') { fx.bang = true; return ['carga', prog((T.windup || 0.64) * (f.reaction || 1)), fx]; }
@@ -3394,6 +3408,8 @@
       if (s.kind === 'poop') { circle(s.x, s.y, 7, '#ffffff', 0.25); circle(s.x, s.y, 4.5, '#f2f2ea'); }
       // V58.7: orbe del marciano, tinta del pulpito y del Pulpo del Abismo, piedras de los niños y borrador del maestro.
       else if (ATLAS_SHOT[s.kind] && drawAtlasShot(s, T)) { /* dibujado con el arte del paquete */ }
+      else if (s.kind === 'rayo_ovni' && drawFxFrame('ovni_rayo', 0, s.x, s.y, 74, 1, 1, Math.atan2(s.vy, s.vx), 'width', true)) { /* V59.3 */ }
+      else if (s.kind === 'rayo_ovni_v' && drawOvniColumn(s, T)) { /* V59.3 */ }
       else if (s.kind === 'libro') {
         // Libro de texto rojo girando (el paquete no lo trae suelto: lo tiene en la mano).
         ctx.save(); ctx.translate(s.x, s.y); ctx.rotate((T * 8 + s.x * 0.04) % (Math.PI * 2));
@@ -3915,6 +3931,25 @@
     ctx.restore();
   }
 
+  /** V59.3 · Sofía astronauta con la espada o el arma en la mano (atlas aportado). Recoger, disparar y el tajo se ven
+      completos; reposo y caminar, con el arma; en el aire, al dashear o al recibir daño se usan los cuadros de siempre. */
+  function weaponFrame(G, P, state) {
+    const grab = P.grabT > 0 ? P.grabWeapon : null, w = grab || (G.run && G.run.weapon);
+    if (!w || P.dead || P.water) return null;
+    const id = w === 'espada' ? 'sofia_astro_espada' : 'sofia_astro_blaster';
+    if (grab) {
+      const k = 1 - P.grabT / 0.5;
+      if (w === 'espada' && k > 0.55) return productionFrame(id, 'alzar', 0, false, 0, (k - 0.55) / 0.45);
+      return productionFrame(id, 'recoger', 0, false, 0, w === 'espada' ? k / 0.55 : k);
+    }
+    if (P.shootT > 0) return productionFrame(id, 'disparo', 0, false, 0, 1 - P.shootT / 0.28);
+    if (P.slashT > 0) return productionFrame(id, 'tajo', 0, false, 0, 1 - P.slashT / 0.3);
+    if (state === 'idle') return productionFrame(id, 'idle', P.animT, true);
+    if (state === 'run' || state === 'fastRun') return productionFrame(id, 'walk', P.animT, true, state === 'fastRun' ? 80 : 0);
+    if (state === 'cheer') return productionFrame(id, w === 'espada' ? 'alzar' : 'victoria', P.stateT, false);
+    return null;
+  }
+
   function drawPlayer(G, T) {
     const P = G.P, foot = P.y + P.h / 2, SH = SHADOW25;   // SH: pasada de sombra en la pared (V58.8.41)
     const top = SH ? null : landingBelow(G);
@@ -3956,7 +3991,7 @@
     else ix = Math.floor(P.animT * 1000 / (FRAME_MS[state] || 100)) % list.length;
     const name = list[Math.max(0, Math.min(list.length - 1, ix))];
     const astroClip = {idle:'idle',run:'walk',fastRun:'walk',jump:'jump',fall:'fall',land:'land',climb:'walk',dash:'dash',kick:'kick',hurt:'hurt',dead:'ko',cheer:'victory'}[state];
-    const prodAstro = outfit==='astronauta' && astroClip ? productionFrame('sofia_astronauta',astroClip,P.dead?G.timers.dying:P.stateT,['idle','run','fastRun','climb'].includes(state),state==='fastRun'?64:0,state==='kick'?1-P.kickT/0.22:null) : null;
+    const prodAstro = (outfit==='astronauta' && weaponFrame(G, P, state)) || (outfit==='astronauta' && astroClip ? productionFrame('sofia_astronauta',astroClip,P.dead?G.timers.dying:P.stateT,['idle','run','fastRun','climb'].includes(state),state==='fastRun'?64:0,state==='kick'?1-P.kickT/0.22:null) : null);
     const im = prodAstro ? prodAstro.im : image(astro ? ASTRO_DIR + name + '.webp' : ninaSrc(name, outfit));
     const meta = astro ? ASTRO_META : (NS.ART && NS.ART.SOFIA[name]) || [1, 96, 218];
     if (SH && (astro || prodAstro)) return;
@@ -4032,7 +4067,101 @@
       for (let i = 1; i <= 3; i++) line(P.x - P.zip.ux * (10 + i * 8), P.y - 8 + i * 6, P.x - P.zip.ux * (24 + i * 8), P.y - 8 + i * 6, '#cfe8ff', 0.35, 1.5);
     }
     if (P.dashT > 0) for (let i = 1; i <= 3; i++) line(P.x - P.face * (14 + i * 9), P.y - 10 + i * 6, P.x - P.face * (30 + i * 9), P.y - 10 + i * 6, '#4ce7ee', 0.5, 2);
-    if (P.kickT > 0 && !drawHdFx('slash', P.x + P.face * 29, P.y - 9, 1 - P.kickT / 0.22, 85, P.face, 0.88)) { const k = P.kickT / 0.22; line(P.x + P.face * 16, P.y - 9, P.x + P.face * 58, P.y - 9, '#ffd35a', 0.35 * k, 3); ring(P.x + P.face * 58, P.y - 9, 9, 9, '#ffe9a8', 0.5 * k, 2); }
+    if (P.kickT > 0 && !(P.slashT > 0) && !drawHdFx('slash', P.x + P.face * 29, P.y - 9, 1 - P.kickT / 0.22, 85, P.face, 0.88)) { const k = P.kickT / 0.22; line(P.x + P.face * 16, P.y - 9, P.x + P.face * 58, P.y - 9, '#ffd35a', 0.35 * k, 3); ring(P.x + P.face * 58, P.y - 9, 9, 9, '#ffe9a8', 0.5 * k, 2); }
+  }
+
+  /* ---------- V59.3 · Efectos separados (NS.ART.FX_V59, js/app/art_v59.js) ---------- */
+  const FXV = () => NS.ART && NS.ART.FX_V59;
+  /** Dibuja el cuadro i del clip. size = medida en u (ancho o alto según `by`); face voltea; rot en radianes.
+      tip = true: la punta (borde derecho del cuadro) queda en (x, y) y el cuerpo se extiende hacia atrás. */
+  function drawFxFrame(clip, i, x, y, size, face = 1, alpha = 1, rot = 0, by = 'width', tip = false) {
+    const A = FXV(), L = A && A.clips[clip];
+    if (!L || !L.length) return false;
+    const im = image(A.sheet); if (!ready(im)) return false;
+    const [sx, sy, sw, sh, ax, ay] = L[Math.max(0, Math.min(L.length - 1, i))];
+    const k = size / (by === 'height' ? sh : sw);
+    ctx.save(); ctx.globalAlpha *= Math.max(0, Math.min(1, alpha));
+    ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale((face < 0 ? -1 : 1) * k, k);
+    ctx.drawImage(im, sx, sy, sw, sh, tip ? -sw : -ax, -ay, sw, sh);
+    ctx.restore(); return true;
+  }
+  const fxCount = (clip) => { const A = FXV(); return A && A.clips[clip] ? A.clips[clip].length : 0; };
+  /** Rayo vertical del OVNI: columna desde el platillo hasta la punta del disparo. */
+  function drawOvniColumn(s, T) {
+    const A = FXV(), L = A && A.clips.ovni_rayo_v; if (!L) return false;
+    const im = image(A.sheet); if (!ready(im)) return false;
+    const n = L.length, [sx, sy, sw, sh] = L[((Math.floor(T * 12 + s.x) % n) + n) % n];   // x puede ser negativa
+    const top = s.y0 ?? s.y - 60, h = Math.max(24, s.y - top + 14), w = 46;
+    ctx.save(); ctx.globalAlpha *= 0.95; ctx.drawImage(im, sx, sy, sw, sh, s.x - w / 2, top, w, h); ctx.restore();
+    return true;
+  }
+  /** Disparos del arma láser de Sofía y efectos de un solo uso (anillo, bola, estallido, arco del tajo). */
+  function drawWeaponFx(G, V, T) {
+    for (const s of G.world.pshots || []) {
+      if (s.region !== G.region || s.x < V.x1 - 60 || s.x > V.x2 + 60) continue;
+      // V59.3: el disparo puede ir en cualquier ángulo (mira); el cuadro apunta a la derecha y se espeja a la izquierda.
+      const rot = Math.atan2(s.vy || 0, s.vx) - (s.face < 0 ? Math.PI : 0);
+      if (!drawFxFrame('blaster_proyectil', Math.floor(T * 14) % Math.max(1, fxCount('blaster_proyectil')), s.x, s.y, 46, s.face, 1, rot, 'width', true)) {
+        const sp = Math.hypot(s.vx, s.vy || 0) || 1;
+        line(s.x - s.vx / sp * 22, s.y - (s.vy || 0) / sp * 22, s.x, s.y, '#8ff3ff', 0.9, 4); circle(s.x, s.y, 5, '#ffffff');
+      }
+    }
+    for (const f of G.vfx || []) {
+      if (f.t < f.delay || f.x < V.x1 - 120 || f.x > V.x2 + 120) continue;
+      const p = (f.t - f.delay) / f.dur, n = fxCount(f.clip);
+      if (!n) continue;
+      const A = FXV(), fr = A.clips[f.clip][0];
+      drawFxFrame(f.clip, Math.min(n - 1, Math.floor(p * n)), f.x, f.y, fr[2] * f.scale, f.face, 1 - Math.pow(p, 2.2), 0, 'width');
+    }
+  }
+
+  /** V59.3 · MIRA del arma. Lo que se dibuja sale de G.aim (game.js · solveAim): misma dirección y mismo blanco
+      que el disparo real. Con el dedo apuntando: trayectoria + retícula (y candado si hay blanco).
+      Sin apuntar: solo un marcador tenue sobre el blanco que tomaría un toque rápido. */
+  function drawAim(G, V, T) {
+    const A = G.aim, P = G.P, W = G.world;
+    if (!A || G.state !== 'playing' || !P || P.dead) return;
+    const EN = NS.Enemies, hot = A.w === 'blaster' ? '#ff7a4a' : '#8ff3ff', cool = A.w === 'blaster' ? '#ffd2b8' : '#d8fbff';
+    const brackets = (f, a, pulse) => {
+      if (!EN || !f) return;
+      const b = EN.hitBox(f), m = 5 + pulse * 3, L = 9;
+      const x1 = b.x1 - m, x2 = b.x2 + m, y1 = b.y1 - m, y2 = b.y2 + m;
+      ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = hot; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath();
+      for (const [x, y, sx, sy] of [[x1, y1, 1, 1], [x2, y1, -1, 1], [x1, y2, 1, -1], [x2, y2, -1, -1]]) { ctx.moveTo(x + sx * L, y); ctx.lineTo(x, y); ctx.lineTo(x, y + sy * L); }
+      ctx.stroke(); ctx.restore();
+    };
+    const pulse = 0.5 + 0.5 * Math.sin(T * 10);
+    if (!A.manual) { if (A.target) brackets(A.target, 0.42, 0); return; }
+    if (A.w === 'espada') {
+      // Alcance del tajo: abanico delante de Sofía hacia el lado elegido.
+      const face = Math.abs(A.x) > 0.15 ? (A.x < 0 ? -1 : 1) : P.face, cx = P.x, cy = P.y - 10, R = 104, a0 = face > 0 ? 0 : Math.PI;
+      ctx.save(); ctx.globalAlpha = 0.16 + 0.08 * pulse; ctx.fillStyle = hot; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0 - 0.9, a0 + 0.9); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.75; ctx.strokeStyle = cool; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.arc(cx, cy, R, a0 - 0.9, a0 + 0.9); ctx.stroke(); ctx.restore();
+      if (A.target) brackets(A.target, 0.95, pulse);
+      return;
+    }
+    // Láser: trayectoria hasta el primer muro, el blanco o el alcance.
+    const ox = P.x + A.x * 36, oy = P.y - 6 + A.y * 30;
+    let L = A.range;
+    if (A.target) L = Math.min(L, Math.hypot(A.tx - ox, A.ty - oy));
+    for (let d = 12; d < L; d += 10) {
+      const x = ox + A.x * d, y = oy + A.y * d;
+      if (W.solids.some((so) => !so.broken && !so.open && x > so.x1 && x < so.x2 && y > so.y1 && y < so.y2)) { L = d; break; }
+    }
+    const ex = ox + A.x * L, ey = oy + A.y * L;
+    ctx.save(); ctx.lineCap = 'round';
+    const g = ctx.createLinearGradient(ox, oy, ex, ey); g.addColorStop(0, hot); g.addColorStop(1, cool);
+    ctx.setLineDash([3, 9]); ctx.lineDashOffset = -T * 60;
+    ctx.strokeStyle = '#120812'; ctx.globalAlpha = 0.55; ctx.lineWidth = 6.5;          // contorno: se lee sobre cualquier fondo
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.strokeStyle = g; ctx.globalAlpha = 0.95; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.restore();
+    ring(ex, ey, 15, 15, '#120812', 0.45, 5);
+    const r = A.target ? 11 + pulse * 2 : 14, col = A.target ? hot : cool;
+    ring(ex, ey, r, r, col, 0.95, 2.4);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + (A.target ? T * 1.5 : 0), c = Math.cos(a), sn = Math.sin(a); line(ex + c * (r - 4), ey + sn * (r - 4), ex + c * (r + 6), ey + sn * (r + 6), col, 0.95, 2.4); }
+    circle(ex, ey, 2.6, '#ffffff', 0.95);
+    if (A.target) brackets(A.target, 0.95, pulse);
   }
 
   function drawCinematic(G, T) {
@@ -4241,6 +4370,8 @@
     drawFoes(G, V, T);
     drawCompanions(G, T);
     drawPlayer(G, T);
+    drawWeaponFx(G, V, T);
+    drawAim(G, V, T);
     drawWaters(G, V, true);
     drawWaterFx(G, V);
     drawParticles(G, V);

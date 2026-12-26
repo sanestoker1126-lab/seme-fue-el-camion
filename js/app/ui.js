@@ -246,7 +246,7 @@
       }
       const arena=G.world.poseidonArena, showBoss=arena&&!G.room&&P.y>=arena.entryY-90&&boss?.kind==='poseidon';
       const meter=$('poseidonMeter');document.body.classList.toggle('poseidonFight',!!showBoss);if(meter){meter.hidden=!showBoss;if(showBoss){set('poseidonStatus',boss.state==='dizzy'?'¡CONTRAATACA!':boss.state==='windup'?'¡ESQUIVA EL TRIDENTE!':boss.state==='aim'?'¡ESQUIVA LA OLA!':boss.enraged?'FASE II · FURIA DEL MAR':'POSEIDÓN · REY DEL MAR');set('poseidonHp',boss.hp+' / '+boss.maxHp);$('poseidonFill').style.width=(100*boss.hp/boss.maxHp)+'%';}}
-      const itemRow = $('items').closest('.hudItems'); if(itemRow) itemRow.hidden = G.world.totalItems === 0 && !r.keys.size;
+      const itemRow = $('items').closest('.hudItems'); if(itemRow) itemRow.hidden = G.world.totalItems === 0 && !r.keys.size && !(r.weapons && r.weapons.length);
       const goalLabel = G.world.portal ? 'META: CRUZA EL PORTAL' : worldTheme === 'submarino' ? 'META: LLEGA A LA ESCOTILLA' : worldTheme === 'espacial' ? 'META: LLEGA AL MÓDULO' : 'META: LLEGA AL CAMIÓN';
       if (G.room && G.room.secret) set('objective', secretBoss ? 'JEFE SECRETO: ' + secretBoss.bossName : 'SALIDA: AL OTRO EXTREMO DE LA ZONA');
       else if(G.room&&G.room.schoolName){set('hudTramo',G.room.schoolName);const idx=G.room.schoolObjective;set('objective',idx===null||G.run.items.includes(idx)?'OBJETIVO RECUPERADO · BUSCA LA SALIDA':'RECUPERA '+(NS.STORY.ITEMS[idx]?.name||'EL OBJETO'));}
@@ -285,7 +285,21 @@
       if (P.magnetT > 0) life += ' ✦' + Math.ceil(P.magnetT);
       set('life', life);
       set('items', r.items.length + '/' + G.world.totalItems);
-      setHTML('keyBadge', r.keys.size ? '<span class="key">LLAVE</span>' : '');
+      // V59.3: armas de la Luna que ya encontró (cuenta) y la que trae en la mano.
+      const arms = r.weapons && r.weapons.length ? '<span class="key">' + (r.weapon === 'espada' ? 'ESPADA' : 'LÁSER') + ' · ' + r.weapons.length + '/2</span>' : '';
+      setHTML('keyBadge', (r.keys.size ? '<span class="key">LLAVE</span>' : '') + arms);
+      // V59.3: con arma en la mano (Luna, fuera del agua) el botón PATEAR se vuelve el joystick de puntería.
+      const armed = r.weapon && worldTheme === 'espacial' && !P.water ? r.weapon : '';
+      if ((document.body.dataset.weapon || '') !== armed) {
+        if (armed) document.body.dataset.weapon = armed; else delete document.body.dataset.weapon;
+        const kb = document.querySelector('.ctl.kick'), ks = kb && kb.querySelector('small');
+        if (ks) ks.textContent = armed === 'blaster' ? 'LÁSER' : armed === 'espada' ? 'ESPADA' : 'PATEAR';
+        if (kb) kb.setAttribute('aria-label', armed === 'blaster' ? 'Disparar: toca para autoapuntar o arrastra para apuntar' : armed === 'espada' ? 'Espada: toca para tajo o arrastra para elegir lado' : 'Patear');
+      }
+      if (armed) {   // anillo de recarga del arma (0 = lista)
+        const kb = document.querySelector('.ctl.kick'), maxCd = armed === 'blaster' ? 0.42 : 0.5;
+        if (kb) kb.style.setProperty('--wcd', Math.max(0, Math.min(1, (P.kickCD || 0) / maxCd)).toFixed(2));
+      }
       // V58 · Recarga de la orden a las gatitas (texto en el HUD y anillo en el botón).
       const cmd = G.companions ? G.companions.cmdCD || 0 : 0, max = (G.companions && G.companions.cmdMax) || 1;
       set('catsHud', cmd > 0 ? 'GATAS EN ' + Math.ceil(cmd) + ' s' : 'GATAS LISTAS');

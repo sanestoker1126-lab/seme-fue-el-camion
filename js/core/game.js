@@ -206,7 +206,8 @@
       G.run = {
         practice, t: 0, score: 0, combo: 0, comboT: 0, gems: 0, banked: 0, lives: d.lives + (UP ? upFx().lives : 0), maxLives: d.lives + (UP ? upFx().lives : 0), items: [],
         keys: new Set(), deaths: o.deaths || 0, startTramo, maxDepth: 0, kills: 0, bosses: 0, secretBosses: 0, secrets: 0, seenChapters: new Set(), busSeen: false, contracts: {}, contract: null,
-        carriedItems: o.carriedItems ? o.carriedItems.slice() : [], schoolRooms: new Set(W.schoolMission ? (o.schoolRooms || []) : [])
+        carriedItems: o.carriedItems ? o.carriedItems.slice() : [], schoolRooms: new Set(W.schoolMission ? (o.schoolRooms || []) : []),
+        weapon: null, weapons: []   // V59.3: espada y arma de la Luna (la última recogida es la que se usa)
       };
       for (const it of G.run.carriedItems) {
         G.run.items.push(it);
@@ -214,7 +215,7 @@
         if (pk) pk.got = true;
       }
       G.region = 'main'; G.room = null; G.tramo = startTramo; G.transition = null;
-      G.timers = { dying: 0, victory: 0 }; G.shakeT = 0; G.fx = []; G.waterFx = []; G.bubbleT = 0; G.msgCD = Object.create(null); G.events.length = 0;
+      G.timers = { dying: 0, victory: 0 }; G.shakeT = 0; G.fx = []; G.vfx = []; G.waterFx = []; G.bubbleT = 0; G.msgCD = Object.create(null); G.events.length = 0;
       G.companions = { warningT: 0, meowCD: 0, senseCD: 0.8, assistCD: 4.2, warningCat: 'luna', warningKind: '', nextCat: 'luna', action: 'idle', actionT: 0, purrNext: 3.4, agents: createCompanionAgents(G.P),
         cmdCD: 0, cmdMax: catsCooldown(), lastCmd: '' };
       // Mejora ESCUDO DE SALIDA: cada misión (y cada reintento) empieza con escudo.
@@ -757,6 +758,18 @@
         } else if (pk.type === 'key') {
           G.run.keys.add(pk.keyFor); addScore(C.scoring.key);
           emit('key', { pickup: pk }); message('key', ST.MESSAGES.keyGot, 3, 2); burst(pk.x, pk.y, 0xffd35a, 18);
+        } else if (pk.type === 'weapon') {
+          // V59.3 · Espada de energía o arma láser: se recoge, se cuenta y queda en la mano para el resto de la misión.
+          const R = G.run;
+          if (!R.weapons.includes(pk.weapon)) R.weapons.push(pk.weapon);
+          R.weapon = pk.weapon;
+          P.grabT = WEAPON.grab; P.grabWeapon = pk.weapon;
+          addScore(C.scoring.item);
+          message('weapon', (pk.weapon === 'espada' ? '¡ESPADA DE ENERGÍA! TOCA = TAJO · ARRASTRA = ELIGE LADO' : '¡ARMA LÁSER! TOCA = AUTOAPUNTA · ARRASTRA = MIRA') +
+            ' · ARMAS ' + R.weapons.length + '/2', 3, 3);
+          emit('weapon', { weapon: pk.weapon, count: R.weapons.length, total: 2 });
+          emit('sfx', { name: 'power' });
+          burst(pk.x, pk.y, pk.weapon === 'espada' ? 0x8ff3ff : 0x6fe9ff, 22);
         } else if (pk.type === 'item') {
           if (!G.run.items.includes(pk.itemIndex)) G.run.items.push(pk.itemIndex);
           const first = !runSave.items[pk.itemId];
@@ -863,6 +876,9 @@
           }
         }
         if (G.state === 'playing') {
+          // V59.3 · Puntería: lo que se ve en la mira es exactamente hacia donde sale el disparo.
+          G.lastInp = input;
+          G.aim = activeWeapon() ? solveAim(input) : null;
           const evs = PHY.stepPlayer(P, W, input, dt, []);
           for (const e of evs) handlePhysicsEvent(e);
           updateRegion();
@@ -891,6 +907,7 @@
           }
           const ev2 = [];
           EN.update(W, P, dt, ctx, ev2);
+          updatePlayerShots(dt, ev2);
           OB.update(W, P, dt, ctx, ev2);
           for (const e of ev2) handleWorldEvent(e);
           updatePickups(dt);
@@ -930,10 +947,78 @@
       if (G.state !== 'transition') updateCamera(dt, false);
       if (G.waterFx) updateWaterFx(dt);
       for (const f of G.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 220 * dt; f.life -= dt; }
+      if (G.vfx && G.vfx.length) { for (const f of G.vfx) f.t += dt; G.vfx = G.vfx.filter((f) => f.t < f.delay + f.dur); }
+      if (G.P) for (const k of ['grabT', 'shootT', 'slashT']) if (G.P[k] > 0) G.P[k] = Math.max(0, G.P[k] - dt);
       if (G.fx.length) G.fx = G.fx.filter((f) => f.life > 0);
       // V58.2: efectos de las gatitas (arañazo) y su bufido al ver a Sofía herida.
       if (G.catFx && G.catFx.length) { for (const f of G.catFx) f.t += dt; G.catFx = G.catFx.filter((f) => f.t < 0.42); }
       if (G.companions && G.companions.hissT > 0) G.companions.hissT = Math.max(0, G.companions.hissT - dt);
+    }
+
+    /* ---------- V59.3 · Armas de la Luna ---------- */
+    const WEAPON = { grab: 0.5, slash: 0.3, slashCD: 0.5, reach: 100, shotCD: 0.42, shootAnim: 0.28, shotSpeed: 560, shotLife: 0.8 };
+    /** El arma solo se usa con el traje de astronauta (en la Luna) y fuera del agua. */
+    function activeWeapon() {
+      const sc = G.world && G.world.scenes[G.tramo];
+      return G.run && G.run.weapon && sc && sc.theme === 'espacial' && !G.P.water ? G.run.weapon : null;
+    }
+    /** V59.3 · Resuelve la puntería del arma.
+        inp.aim = {x,y} (joystick del botón del arma): dirección libre con asistencia suave (≤ 14°).
+        Sin aim: toque rápido (inp.aimAuto) apunta al enemigo visible más cercano en cualquier dirección;
+        teclado (X/U) apunta al más cercano DELANTE de Sofía (cono de ±50°) o recto si no hay nadie. */
+    function solveAim(inp) {
+      const w = activeWeapon(); if (!w) return null;
+      const P = G.P, W = G.world;
+      const manual = !!(inp && inp.aim), auto = !!(inp && inp.aimAuto);
+      let dx = manual ? inp.aim.x : P.face, dy = manual ? inp.aim.y : 0;
+      const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+      const range = w === 'blaster' ? WEAPON.shotSpeed * WEAPON.shotLife : WEAPON.reach * 1.6;
+      const ox = P.x, oy = P.y - 6;
+      let target = null, best = Infinity;
+      for (const f of W.foes) {
+        if (f.dead || f.region !== G.region || f.state === 'dead') continue;
+        const b = EN.hitBox(f), tx = (b.x1 + b.x2) / 2, ty = (b.y1 + b.y2) / 2;
+        const vx = tx - ox, vy = ty - oy, d = Math.hypot(vx, vy);
+        if (d < 1 || d > range) continue;
+        const cos = (vx * dx + vy * dy) / d;
+        if (manual ? cos < 0.97 : !auto && cos < 0.64) continue;
+        if (w === 'blaster' && !EN.clearLine(W, ox, oy, tx, ty)) continue;
+        const score = manual ? (1 - cos) * 900 + d * 0.2 : d * (auto ? 1 : 2 - cos);
+        if (score < best) { best = score; target = { f, x: tx, y: ty }; }
+      }
+      if (target) { const vx = target.x - ox, vy = target.y - oy, d = Math.hypot(vx, vy); dx = vx / d; dy = vy / d; }
+      if (w === 'espada') dy = Math.max(-0.5, Math.min(0.5, dy));
+      return { w, x: dx, y: dy, manual, range, target: target ? target.f : null, tx: target ? target.x : null, ty: target ? target.y : null };
+    }
+    /** Efecto visual de un solo uso (lo dibuja Render con NS.ART.FX_V59): clip, posición, duración, sentido, escala. */
+    function vfx(clip, x, y, dur, face = 1, scale = 1, delay = 0) {
+      (G.vfx = G.vfx || []).push({ clip, x, y, dur, face, scale, delay, t: 0 });
+      if (G.vfx.length > 40) G.vfx.shift();
+    }
+    /** Disparos del arma láser: chocan con muros y con enemigos (el jefe que embiste los bloquea de frente). */
+    function updatePlayerShots(dt, ev) {
+      const W = G.world, P = G.P;
+      if (!W.pshots || !W.pshots.length) return;
+      for (const s of W.pshots) {
+        s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+        if (s.life <= 0) continue;
+        for (const so of W.solids) {
+          if (so.broken || so.open) continue;
+          if (s.x > so.x1 && s.x < so.x2 && s.y > so.y1 && s.y < so.y2) { s.life = 0; vfx('blaster_estallido', s.x - s.face * 6, s.y, 0.2, -s.face, 0.22); break; }
+        }
+        if (s.life <= 0) continue;
+        for (const f of W.foes) {
+          if (f.dead || f.region !== s.region) continue;
+          const b = EN.hitBox(f);
+          if (s.x + s.r < b.x1 || s.x - s.r > b.x2 || s.y + s.r < b.y1 || s.y - s.r > b.y2) continue;
+          s.life = 0;
+          vfx('blaster_estallido', s.x - s.face * 8, s.y, 0.22, -s.face, 0.3);
+          if (EN.bossArmored(f, P)) { ev.push({ type: 'bossBlock', foe: f, how: 'blaster' }); f.blockCD = 0.45; }
+          else EN.hit(f, 'blaster', ev, s.x - s.vx * 0.05);
+          break;
+        }
+      }
+      W.pshots = W.pshots.filter((s) => s.life > 0);
     }
 
     function rescue() {
@@ -949,7 +1034,27 @@
       const P = G.P, F = C.fall, d = diff();
       switch (e.type) {
         case 'jump': emit('sfx', { name: 'jump' }); if (G.companions) { G.companions.action = 'excited'; G.companions.actionT = 0.55; } burst(P.x, P.y + P.h / 2, 0x9aff70, 5); break;
-        case 'kick': emit('sfx', { name: 'kick' }); burst(P.x + P.face * 34, P.y - 8, 0xffd35a, 6); break;
+        case 'kick': {
+          // V59.3 · Con arma en la Luna, el botón de patada usa el arma: tajo largo con la espada, disparo con el láser.
+          const w = activeWeapon();
+          P.kickReach = 0; P.shootT = 0; P.slashT = 0;
+          const A = w ? solveAim(G.lastInp) : null;
+          if (A && Math.abs(A.x) > 0.15) P.face = A.x < 0 ? -1 : 1;   // la mira manda sobre el sentido de la carrera
+          if (w === 'espada') {
+            P.kickT = WEAPON.slash; P.kickCD = WEAPON.slashCD; P.kickReach = WEAPON.reach; P.slashT = WEAPON.slash;
+            emit('sfx', { name: 'kick' });
+            vfx('espada_arco', P.x + P.face * 40, P.y - 14, WEAPON.slash, P.face, 0.42, 0.05);
+          } else if (w === 'blaster') {
+            P.kickT = 0; P.kickCD = WEAPON.shotCD; P.shootT = WEAPON.shootAnim;
+            const ax = A ? A.x : P.face, ay = A ? A.y : 0;
+            const mx = P.x + ax * 36, my = P.y - 6 + ay * 30;
+            G.world.pshots.push({ x: mx, y: my, vx: ax * WEAPON.shotSpeed, vy: ay * WEAPON.shotSpeed, r: 8, life: WEAPON.shotLife, face: ax < 0 ? -1 : 1, region: G.region });
+            emit('sfx', { name: 'shoot' });
+            vfx('blaster_anillo', mx, my, 0.12, P.face, 0.26);
+            vfx('blaster_bola', mx, my, 0.1, P.face, 0.26, 0.08);
+          } else { emit('sfx', { name: 'kick' }); burst(P.x + P.face * 34, P.y - 8, 0xffd35a, 6); }
+          break;
+        }
         case 'dash': emit('sfx', { name: 'dash' }); burst(P.x, P.y - 10, 0x4ce7ee, 10); break;
         case 'drop': emit('sfx', { name: 'drop' }); break;
         case 'crumble': {

@@ -35,6 +35,10 @@
     poseidon: { flyer: true, w: 92, h: 110, hp: 8, speed: 76, sight: 500, contactRequiresCharge: true, windup: 0.95, charge: 0.72, recover: 1.65, chargeMul: 2.8,
               shotSpeed: 175, cooldown: 2.2, stomp: true, dash: 'dizzy', hitK: 1.2 },
     drone:  { flyer: true, w: 34, h: 28, hp: 1, speed: 73, sight: 350, windup: 0.64, recover: 0.7, shotSpeed: 205, cooldown: 2.4, stomp: true, dash: true, hitK: 1.9 },
+    // V59.3 · OVNI de la Luna (hoja aportada): vuela su carril como el dron; de lejos carga y dispara un rayo hacia
+    // donde estabas; si Sofía pasa DEBAJO, carga (brillo bajo el platillo) y suelta un rayo vertical. Siempre avisa.
+    ovni:   { flyer: true, w: 58, h: 30, hp: 2, speed: 66, sight: 380, windup: 0.72, beamWindup: 0.62, recover: 0.8, shotSpeed: 235,
+              beamSpeed: 560, cooldown: 2.6, stomp: true, dash: true, hitK: 1.25 },
     // V58: cangrejo de las ruinas (patrulla de lado y se apura al verte) y robot de la estación (embiste como el perro).
     crab:   { walker: true, w: 34, h: 20, hp: 1, speed: 62, alertMul: 1.7, alertRange: 170, stomp: true, dash: true, minPlatform: 100, hitKW: 1.45, hitKH: 1.8 },
     robot:  { walker: true, w: 36, h: 40, hp: 2, speed: 46, chargeMul: 3.4, sight: 250, windup: 0.6, charge: 0.75, recover: 0.95, stomp: true, dash: 'dizzy', minPlatform: 130, hitKW: 1.5, hitKH: 1.35 },
@@ -65,11 +69,11 @@
   // V58: los peces solo existen en su estanque; ahí Sofía sí los alcanza (y ellos a ella) aunque esté buceando.
   const AQUATIC = new Set(['piranha', 'shark', 'pulpo', 'poseidon', 'pulpito', 'buzito', 'pulpo_abismo']);
   // Voladores que patrullan un carril (los demás: el murciélago cuelga de su percha y la paloma tiene su ruta).
-  const LANE_FLYERS = new Set(['piranha', 'shark', 'drone', 'pulpo', 'poseidon', 'pulpito', 'buzito', 'pulpo_abismo']);
+  const LANE_FLYERS = new Set(['piranha', 'shark', 'drone', 'ovni', 'pulpo', 'poseidon', 'pulpito', 'buzito', 'pulpo_abismo']);
 
   // V58.8.28: el marciano usa siempre el arte nuevo (tira aportada de 15 cuadros); conducta sin cambios.
   // V58.8.29: Poseidón y el Pulpo del Abismo usan siempre el arte nuevo del paquete «RECURSOS_CURADOS_V1» (Pulpo Rey).
-  const DEFAULT_SKIN = { marciano: 'marciano_v2', poseidon: 'poseidon_v2', pulpo_abismo: 'pulpo_rey' };
+  const DEFAULT_SKIN = { marciano: 'marciano_v2', poseidon: 'poseidon_v2', pulpo_abismo: 'pulpo_rey', ovni: 'ovni' };
   function create(kind, o) {
     const T = Object.assign({}, TYPES[kind]);
     // V58.8.28 · Arte alterno (paquete «enemigos secretos extra»): misma conducta del tipo base, otro aspecto y algo
@@ -452,6 +456,40 @@
         }
         break;
       }
+      case 'ovni': {
+        f.shotT = Math.max(0, (f.shotT || 0) - dt);
+        if (f.state === 'fly') {
+          f.x += f.dir * f.spd * 0.6 * dt;
+          if (f.x < f.lane.x1) { f.x = f.lane.x1; f.dir = 1; }
+          if (f.x > f.lane.x2) { f.x = f.lane.x2; f.dir = -1; }
+          f.y = f.baseY + Math.sin(f.t * 1.8 + f.phase) * 6;
+          if (!P.dead && visible && f.cool <= 0 && Math.abs(P.x - f.x) < T.sight && Math.abs(P.y - f.y) < 260) {
+            // Debajo del platillo: rayo vertical. De lado (con línea libre): rayo hacia donde estaba al cargar.
+            const below = Math.abs(P.x - f.x) < 64 && P.y > f.y + 30 && clearLine(W, f.x, f.y + f.h * 0.5, f.x, P.y);
+            if (below || clearLine(W, f.x, f.y, P.x, P.y)) {
+              f.beamDown = below; f.targetX = P.x; f.targetY = P.y;
+              if (!below) f.dir = Math.sign(dx) || f.dir;
+              setState(f, 'aim'); ev.push({ type: 'foeAlert', foe: f });
+            }
+          }
+        } else if (f.state === 'aim') {
+          if (f.stateT >= (f.beamDown ? T.beamWindup : T.windup) * f.reaction) {
+            if (f.beamDown) {
+              W.shots.push({ kind: 'rayo_ovni_v', x: f.x, y: f.y + f.h * 0.55, vx: 0, vy: T.beamSpeed * f.shotMul, g: 0, r: 11, life: 1.1, from: f.id, y0: f.y + f.h * 0.55 });
+            } else {
+              const vx = f.targetX - f.x, vy = f.targetY - f.y, dist = Math.hypot(vx, vy) || 1, sp = T.shotSpeed * f.shotMul;
+              W.shots.push({ kind: 'rayo_ovni', x: f.x + f.dir * f.w * 0.5, y: f.y, vx: vx / dist * sp, vy: vy / dist * sp, g: 0, r: 9, life: 2.2, from: f.id });
+            }
+            ev.push({ type: 'shoot', foe: f });
+            f.shotT = 0.4; f.cool = T.cooldown * f.reaction;
+            setState(f, 'fly');
+          }
+        } else if (f.state === 'dizzy') {
+          f.y = f.baseY + Math.sin(f.t * 16) * 3;
+          if (f.stateT >= T.recover) { f.cool = Math.max(f.cool, 0.6); setState(f, 'fly'); }
+        }
+        break;
+      }
       /* ---------- V58.7 · Zonas secretas y jefes nuevos ---------- */
       case 'marciano': {
         // Camina; si Sofía está a tiro y a su altura, se detiene a cargar (aviso) y dispara un orbe hacia donde ella
@@ -740,10 +778,12 @@
       const b = box(f);          // caja física (defensa)
       const hbx = hitBox(f);     // caja de combate (ofensa): cubre el cuerpo visible
       // Patada: alcance algo mayor y contra la caja de combate -> conecta donde se ve.
+      // V59.3: con la espada de energía el tajo llega más lejos y más alto (P.kickReach lo pone Game al atacar).
+      const reach = P.kickReach || 64;
       const kickBox = P.kickT > 0 ? {
-        x1: P.face > 0 ? P.x + P.w * 0.10 : P.x - P.w * 0.10 - 64,
-        x2: P.face > 0 ? P.x + P.w * 0.10 + 64 : P.x - P.w * 0.10,
-        y1: P.y - 30, y2: P.y + 20
+        x1: P.face > 0 ? P.x + P.w * 0.10 : P.x - P.w * 0.10 - reach,
+        x2: P.face > 0 ? P.x + P.w * 0.10 + reach : P.x - P.w * 0.10,
+        y1: P.y - (P.kickReach ? 48 : 30), y2: P.y + 20
       } : null;
       if (kickBox && U.overlap(hbx, kickBox)) {
         if (bossArmored(f, P)) blockHit(f, P, ev, 'kick');
@@ -813,5 +853,5 @@
     return ev;
   }
 
-  NS.Enemies = { TYPES, create, update, box, hitBox, hit, dashable, distract, bossArmored };
+  NS.Enemies = { TYPES, create, update, box, hitBox, hit, dashable, distract, bossArmored, clearLine };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

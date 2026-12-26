@@ -200,3 +200,71 @@ Perfil de Portales, el tramo más lento, con lo que cuesta cada imagen por cuadr
     los 33 recursos versionados del HTML tienen la misma versión en el service worker.
 - **No probado:** un iPhone real (el arreglo sigue la regla documentada de iOS: allí el volumen de un `<audio>` no se
   puede cambiar) y escuchar la mezcla: las medidas son numéricas.
+
+# V59.3.0 · Armas de la Luna, botón de puntería, OVNI y gestos de Doña Tóxica
+
+## Espada y arma láser (se encuentran, se recogen y se cuentan)
+
+- En la Luna hay **dos objetos recogibles**: la espada de energía y el arma láser (`world.js`). Nunca quedan sobre una
+  plataforma con asteroides. Al recogerlas se cuentan (`run.weapons`, HUD «LÁSER · 1/2») y la última recogida es la que
+  Sofía lleva en la mano, con animación propia de recoger.
+- Solo se usan con el traje de astronauta y fuera del agua; en las otras misiones el botón sigue siendo PATEAR.
+- Espada: tajo con alcance 100 (la patada llega a 64). Láser: proyectil que choca con muros y enemigos; el jefe que
+  embiste lo bloquea de frente.
+- Los cuadros sólidos de Sofía con arma/espada van en `assets/production/sofia_astro_armas/atlas.webp`; los efectos
+  (anillo, bola, proyectil, estallido, polvo, arco, rayos, iconos) van **aparte** en `assets/fx/v59_armas_ovni.webp`.
+
+## Botón del arma = joystick de puntería con mira
+
+Con arma en la mano, el botón PATEAR cambia a **LÁSER** o **ESPADA** (icono de retícula o de espada) y funciona como
+el stick derecho de un shooter táctil:
+
+- **Toque rápido**: un disparo/tajo con **autoapuntado** al enemigo visible más cercano (en cualquier dirección).
+- **Arrastrar**: aparece la **mira en el escenario** (trayectoria punteada hasta el primer muro + retícula). Mientras
+  se mantiene apuntado dispara en ráfaga al ritmo de recarga (0.42 s láser, 0.5 s espada). Apuntar hacia atrás voltea
+  a Sofía.
+- **Asistencia suave**: si la línea pasa a ≤ 14° de un enemigo, la mira se pega a él (candado con esquinas). A más de
+  eso no corrige: la puntería es del jugador.
+- **Cancelar**: regresar el dedo al centro y soltar no dispara.
+- Anillo de **recarga** alrededor del botón; perilla que sigue al pulgar; aro de alcance mientras se apunta.
+- Sin arrastrar, un marcador tenue indica qué enemigo tomaría el autoapuntado.
+- Teclado (X/U) y botón X del mando: autoapuntado al enemigo más cercano **delante** de Sofía (±50°) o recto.
+- **Mando**: la palanca derecha apunta y dispara en ráfaga mientras se inclina (zona muerta 45 %).
+- La espada usa la mira solo para elegir el lado y mostrar el abanico de alcance.
+- La mira se calcula en el núcleo (`game.js · solveAim`) y el dibujo usa ese mismo resultado: lo que se ve es hacia
+  donde sale el disparo.
+
+## OVNI
+
+- Enemigo volador nuevo en la Luna (`enemies.js · ovni`, 2 de vida): **avisa cargando** y dispara de lado, o un rayo
+  vertical si Sofía pasa por debajo. Hoja propia `assets/enemies/extra/ovni.webp`.
+
+## Doña Tóxica
+
+- Hoja nueva en las cinemáticas (`assets/cinematica/toxica_v59/`): reposo, furia, resopla, puños, combo y retratos de
+  radio. Cada línea puede llevar un **gesto** (`pose`) que se aplica solo a quien habla y se revierte después.
+- La escena de la sonrisa (`pc_apagon`) conserva el arte anterior; solo se incluyen los cuadros que se usan.
+
+## Otros
+
+- HUD: la fila de objetos ya no se ocultaba con armas pero sin objetos (antes la cuenta de armas quedaba invisible).
+- Recortes reproducibles en `tools/arte/v59/` (ver su `LEEME.md`).
+
+## QA
+
+- `node --test tests/*.test.js`: todas pasan (8 pruebas nuevas en `tests/armas_ovni_v59_3.test.js`, 2 de ellas de la
+  mira, y 1 del mando en `tests/v59_1_0.test.js`).
+- Integrado encima de V59.1.0 (Guadalajara y mando) y V59.2.0 (audio y texto grande), publicadas en `main` por otra
+  sesión mientras se hacía este trabajo.
+- Chromium con toques reales (CDP) en 844×390, 667×375 zurdo y 390×844: toque = autoapuntado, arrastre = mira y
+  ráfaga, candado sobre el OVNI, cancelar no dispara; sin errores de consola. HUD revisado también a 360×740.
+
+## Limitaciones conocidas
+
+- La pose de disparo de Sofía es horizontal: al apuntar en diagonal el proyectil sale en el ángulo correcto, pero el
+  brazo no se inclina (no hay cuadros de disparo hacia arriba/abajo).
+- Sin cuadros de saltar/dash/herida con arma: en esos estados se usa el traje de astronauta normal.
+- En PC no hay puntería con el mouse (solo autoapuntado con X/U).
+- La palanca derecha del mando solo se probó con un mando simulado (prueba automática), no con uno físico.
+- No probado: teléfono real, actualización de una PWA instalada, balance fino del OVNI, sonidos nuevos (usa los
+  existentes `shoot`/`kick`/`power`).

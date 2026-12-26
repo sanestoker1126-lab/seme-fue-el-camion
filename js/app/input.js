@@ -10,7 +10,7 @@
     const stick = { left: false, right: false, up: false, down: false, upSoft: false, downSoft: false };
     const edge = { jump: false, dash: false, kick: false, down: false, cats: false, pause: false };
     // V59.1.0 · Mando (Gamepad API, distribución estándar). Lo sostenido va aparte y se suma en snapshot().
-    const pad = { left: false, right: false, up: false, down: false, jump: false, active: false };
+    const pad = { left: false, right: false, up: false, down: false, jump: false, active: false, aim: null };
     const listeners = [];
     const on = (el, type, fn, o) => { el.addEventListener(type, fn, o); listeners.push([el, type, fn, o]); };
     const $ = (id) => document.getElementById(id);
@@ -32,11 +32,49 @@
     });
     on(window, 'keyup', (e) => { const k = KEYMAP[e.code]; if (k) held[k] = false; });
 
+    /* V59.3 · Botón del ARMA como joystick de puntería (estilo shooter de doble stick).
+       Solo cuando Sofía lleva arma en la Luna (body[data-weapon]); si no, PATEAR sigue siendo un botón normal.
+       · Toque rápido (sin arrastrar): un disparo/tajo con autoapuntado al enemigo más cercano.
+       · Arrastrar fuera de la zona muerta: aparece la mira en el escenario y dispara en ráfaga hacia ahí.
+       · Regresar el dedo al centro y soltar: cancela sin disparar. */
+    const aim = { pointer: null, out: false, wasOut: false, x: 0, y: 0, t0: 0, cx: 0, cy: 0, r: 40, el: null };
+    const armed = () => typeof document !== 'undefined' && !!(document.body && document.body.dataset && document.body.dataset.weapon);
+    function aimReset() {
+      aim.pointer = null; aim.out = aim.wasOut = false;
+      if (aim.el) { aim.el.classList.remove('aiming', 'aimOut'); aim.el.style.setProperty('--ax', '0px'); aim.el.style.setProperty('--ay', '0px'); }
+    }
+    function aimMove(e) {
+      const dx = e.clientX - aim.cx, dy = e.clientY - aim.cy, len = Math.hypot(dx, dy);
+      const max = aim.r * 1.15, k = len > max ? max / len : 1;
+      aim.el.style.setProperty('--ax', (dx * k).toFixed(1) + 'px'); aim.el.style.setProperty('--ay', (dy * k).toFixed(1) + 'px');
+      const out = len > aim.r * 0.42;                  // zona muerta: 42 % del radio del botón
+      if (out) { aim.x = dx / len; aim.y = dy / len; aim.wasOut = true; }
+      aim.out = out; aim.el.classList.toggle('aimOut', out);
+    }
     // Botones táctiles: captura de puntero y multitáctil.
     const buttons = Array.from(document.querySelectorAll('[data-key]'));
     for (const b of buttons) {
       const k = b.dataset.key;
+      if (k === 'kick') {
+        on(b, 'pointerdown', (e) => {
+          if (!armed()) return;
+          e.preventDefault(); e.stopImmediatePropagation();
+          try { b.setPointerCapture(e.pointerId); } catch (_) {}
+          const r = b.getBoundingClientRect();
+          Object.assign(aim, { pointer: e.pointerId, out: false, wasOut: false, t0: performance.now(), cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: r.width / 2, el: b });
+          b.classList.add('pressed', 'aiming'); b.setAttribute('aria-pressed', 'true');
+          if (opts.onActivity) opts.onActivity();
+        });
+        on(b, 'pointermove', (e) => { if (e.pointerId === aim.pointer) { e.preventDefault(); aimMove(e); } });
+        for (const t of ['pointerup', 'pointercancel']) on(b, t, (e) => {
+          if (e.pointerId !== aim.pointer) return;
+          e.stopImmediatePropagation();
+          if (t === 'pointerup' && !aim.wasOut && performance.now() - aim.t0 < 450) { edge.kick = true; edge.kickAuto = true; }
+          aimReset(); b.classList.remove('pressed'); b.setAttribute('aria-pressed', 'false');
+        });
+      }
       const press = (e) => {
+        if (k === 'kick' && armed()) return;          // lo atiende el joystick de puntería
         e.preventDefault();
         try { b.setPointerCapture(e.pointerId); } catch (_) { /* sin captura en algunos visores */ }
         if (!held[k]) { if (k === 'jump') edge.jump = true; if (k === 'dash') edge.dash = true; if (k === 'kick') edge.kick = true; if (k === 'down') edge.down = true; if (k === 'cats') edge.cats = true; }
@@ -44,7 +82,7 @@
         b.classList.add('pressed'); b.setAttribute('aria-pressed', 'true');
         if (opts.onActivity) opts.onActivity();
       };
-      const release = (e) => { if (e) e.preventDefault(); held[k] = false; b.classList.remove('pressed'); b.setAttribute('aria-pressed', 'false'); };
+      const release = (e) => { if (k === 'kick' && aim.pointer !== null) return; if (e) e.preventDefault(); held[k] = false; b.classList.remove('pressed'); b.setAttribute('aria-pressed', 'false'); };
       on(b, 'pointerdown', press);
       for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) on(b, t, release);
       on(b, 'contextmenu', (e) => e.preventDefault());
@@ -84,9 +122,9 @@
 
     function releaseAll() {
       for (const k in held) held[k] = false;
-      pad.left = pad.right = pad.up = pad.down = pad.jump = false;
+      pad.left = pad.right = pad.up = pad.down = pad.jump = false; pad.aim = null;
       for (const k in edge) edge[k] = false;
-      releaseStick();
+      releaseStick(); aimReset();
       for (const b of buttons) { b.classList.remove('pressed'); b.setAttribute('aria-pressed', 'false'); }
     }
     on(window, 'blur', releaseAll);
@@ -96,10 +134,12 @@
       const s = {
         left: held.left || stick.left || pad.left, right: held.right || stick.right || pad.right,
         jumpPressed: edge.jump, jumpHeld: held.jump || stick.up || pad.jump, dashPressed: edge.dash, kickPressed: edge.kick, downPressed: edge.down, catsPressed: edge.cats,
-        upHeld: held.up || stick.upSoft || pad.up, downHeld: held.down || stick.downSoft || pad.down   // V52: nadar
+        upHeld: held.up || stick.upSoft || pad.up, downHeld: held.down || stick.downSoft || pad.down,   // V52: nadar
+        aim: aim.out ? { x: aim.x, y: aim.y } : pad.aim ? { x: pad.aim.x, y: pad.aim.y } : null, aimAuto: !!edge.kickAuto     // V59.3: puntería del arma
       };
+      if ((aim.out || s.aim) && armed()) s.kickPressed = true;               // mantener apuntado = ráfaga al ritmo de recarga del arma
       if (s.left && s.right) { s.left = false; s.right = false; }
-      edge.jump = edge.dash = edge.kick = edge.down = edge.cats = false;
+      edge.jump = edge.dash = edge.kick = edge.down = edge.cats = edge.kickAuto = false;
       return s;
     }
     /* V59.1.0 · Mando. Se lee una vez por cuadro (main.js llama a poll aunque el juego esté en pausa o en un menú).
@@ -118,7 +158,7 @@
     }
     function poll(now = (typeof performance !== 'undefined' ? performance.now() : Date.now())) {
       const gp = readPad();
-      if (!gp) { padPrev = []; pad.left = pad.right = pad.up = pad.down = pad.jump = false; return; }
+      if (!gp) { padPrev = []; pad.left = pad.right = pad.up = pad.down = pad.jump = false; pad.aim = null; return; }
       const btn = (i) => { const x = gp.buttons[i]; return !!x && (x.pressed || x.value > 0.5); };
       const tap = (i) => btn(i) && !padPrev[i];
       const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
@@ -132,11 +172,11 @@
       const toxi = NS.ToxiPlayer && NS.ToxiPlayer.active;
       const key = (k) => { if (typeof document !== 'undefined' && typeof KeyboardEvent !== 'undefined') document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); };
       if (toxi) {
-        pad.left = pad.right = pad.up = pad.down = pad.jump = false;
+        pad.left = pad.right = pad.up = pad.down = pad.jump = false; pad.aim = null;
         if (tap(PAD.A)) key('Enter');
         else if (tap(PAD.B) || tap(PAD.START)) key('Escape');
       } else if (panel) {
-        pad.left = pad.right = pad.up = pad.down = pad.jump = false;
+        pad.left = pad.right = pad.up = pad.down = pad.jump = false; pad.aim = null;
         // Dirección con repetición al sostener (0,4 s y luego cada 0,14 s).
         const dir = up ? 'up' : down ? 'down' : left ? 'left' : right ? 'right' : null;
         if (dir !== navDir) { navDir = dir; navNext = now + 400; if (dir && opts.onPadNav) opts.onPadNav(dir); }
@@ -151,6 +191,9 @@
         if (!chase && tap(PAD.A)) edge.jump = true;
         if (tap(PAD.B) || tap(PAD.RB) || tap(PAD.RT)) edge.dash = true;
         if (tap(PAD.X)) edge.kick = true;
+        // V59.3 · Con arma en la Luna, la palanca DERECHA apunta (y dispara en ráfaga mientras se inclina), como en la pantalla.
+        const rx = gp.axes[2] || 0, ry = gp.axes[3] || 0, rl = Math.hypot(rx, ry);
+        pad.aim = !chase && armed() && rl > 0.45 ? { x: rx / rl, y: ry / rl } : null;
         if (tap(PAD.Y) || tap(PAD.LB)) edge.cats = true;
         const stickDown = ay > 0.74 && Math.abs(ax) < 0.4;
         if (tap(PAD.DOWN) || (stickDown && !padStickDown)) edge.down = true;
@@ -166,7 +209,7 @@
     function consumePause() { const p = edge.pause; edge.pause = false; return p; }
     function destroy() { for (const [el, t, fn, o] of listeners) el.removeEventListener(t, fn, o); listeners.length = 0; }
     /** Para QA: inyectar estados sin eventos del DOM. */
-    function inject(o) { Object.assign(held, o.held || {}); Object.assign(edge, o.edge || {}); }
+    function inject(o) { Object.assign(held, o.held || {}); Object.assign(edge, o.edge || {}); if ('aim' in o) { aim.out = !!o.aim; if (o.aim) { aim.x = o.aim.x; aim.y = o.aim.y; } } }
 
     return { snapshot, consumePause, releaseAll, destroy, inject, poll, held, edge, pad };
   }
