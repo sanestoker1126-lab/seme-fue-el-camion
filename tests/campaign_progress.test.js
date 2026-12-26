@@ -61,15 +61,18 @@ test('la meta de Espacio abre Parafalls y la campaña se recupera después de pr
   assert.equal(recovered.save.wins, 1);
 });
 
-test('Parafalls: recorrido continuo de tres páginas, dos paradas nuevas y victoria desde el inicio', () => {
+// V59.4: cinco tramos (la barranca más larga). La ruta la generó y validó un buscador con la física real; cada entrada
+// es un rango de fotogramas: dirección, salto (pulsado/sostenido) y BAJAR (pulsado/sostenido).
+test('Parafalls: recorrido continuo de cinco tramos, cuatro paradas nuevas y victoria desde el inicio', () => {
   let saved;
   const G = NS.Game.createGame({ save: { missions: { parafalls: 1 } }, onSave: s => { saved = JSON.stringify(s); } });
   G.setView(390, 844);
   G.newRun({ mission: 4, difficulty: 'normal', seed: 821 });
   const checkpoints = [G.checkpoint.scene], exits = new Set(), victories = [];
-  for (const {direction, frames, jump} of route) {
+  for (const {direction, frames, jump, holdJump, down, holdDown} of route) {
     for (let i = 0; i < frames; i++) {
-      G.step(dt, input({left: direction === 'left', right: direction === 'right', jumpPressed: !!jump && i === 0, jumpHeld: !!jump && i === 0}));
+      G.step(dt, input({left: direction === 'left', right: direction === 'right', jumpPressed: !!jump && i === 0, jumpHeld: !!(jump || holdJump),
+        downPressed: !!down && i === 0, downHeld: !!(down || holdDown)}));
       const scene = G.world.scenes[G.tramo];
       if (G.P.ground === scene.exitPlatform) exits.add(scene.index);
       for (const event of G.drainEvents()) {
@@ -78,8 +81,8 @@ test('Parafalls: recorrido continuo de tres páginas, dos paradas nuevas y victo
       }
     }
   }
-  assert.deepEqual([...exits], [0, 1, 2]);
-  assert.deepEqual(checkpoints, [0, 1, 2]);
+  assert.deepEqual([...exits], [0, 1, 2, 3, 4]);
+  assert.deepEqual(checkpoints, [0, 1, 2, 3, 4]);
   assert.equal(G.state, 'won');
   assert.equal(G.run.deaths, 0);
   assert.equal(G.run.lives, G.run.maxLives);
@@ -87,7 +90,7 @@ test('Parafalls: recorrido continuo de tres páginas, dos paradas nuevas y victo
   assert.equal(victories[0].summary.totalBosses, 0);
   assert.equal(victories[0].stars, 1);
   const restored = NS.Game.createGame({ save: JSON.parse(saved) });
-  assert.equal(restored.save.missions.parafalls, 3);
+  assert.equal(restored.save.missions.parafalls, 5);
   assert.equal(restored.save.wins, 1);
 });
 

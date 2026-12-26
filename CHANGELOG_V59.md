@@ -268,3 +268,87 @@ el stick derecho de un shooter táctil:
 - La palanca derecha del mando solo se probó con un mando simulado (prueba automática), no con uno físico.
 - No probado: teléfono real, actualización de una PWA instalada, balance fino del OVNI, sonidos nuevos (usa los
   existentes `shoot`/`kick`/`power`).
+
+# V59.4.0 · La barranca más larga y profundidad 2.5D en todos los mundos
+
+## Cascadas del Cielo: cinco tramos (antes tres)
+
+- Orden: EL DESCENSO INICIAL → LAS CASCADAS MEDIAS → **LA GARGANTA** → **EL FONDO DE LA BARRANCA** → LA PLATAFORMA
+  FINAL. Profundidad del mundo: 4 935 → 8 225 u (+67 %).
+- Los dos tramos nuevos usan las láminas 1 y 2 **espejadas** (no hay arte nuevo). El render voltea la lámina y sus
+  capas de atmósfera y follaje (`worldArt.flip`, temas `cascadas_01m` y `cascadas_02m`). Cada tramo tiene capítulo,
+  letrero, contrato y estilo propios.
+- La salida de cada tramo cae sobre la entrada del siguiente. La salida del Fondo es la repisa derecha (P02_16
+  espejada): desde la izquierda no hay forma de caer sobre la entrada de la Plataforma final.
+- Retos nuevos, en todos los tramos:
+  - **Tirolesas de bejuco** (6): una por tramo y dos en La Garganta. Desde el helipuerto y la repisa de arranque
+    basta con salir por la orilla para colgarse.
+  - **Losas de runa que se caen** (14): piedra con la franja de luz cian de las piedras del arte. Al pisarlas
+    parpadean, se agrietan y caen; reaparecen a los 2,8 s.
+  - **Piedra flotante** que sube y baja en El Fondo.
+- Arreglos de colisión sobre el arte (también en los tramos originales):
+  - Los **puentes colgantes pintados** de las láminas 2 y 3 se atravesaban. Ahora son tablones: se pisan y se bajan
+    con BAJAR, porque la ruta de siempre pasa por debajo.
+  - **15 islotes pintados** no tenían colisión (10 en la lámina 1 y 5 en la 2). Se midieron sobre el arte y ya se
+    pisan.
+
+## Profundidad 2.5D en Guadalajara, el submarino, el espacio y las cascadas
+
+El efecto de La Escuela (V58.8.41) llega a los demás mundos. Es solo dibujo: la física no cambia.
+
+- **Cámara viva**: si Sofía se queda quieta, la cámara se acerca hasta un 4 %. Además da un empujón y se inclina un
+  poco con el dash, la patada, los golpes y las caídas fuertes. Con un jefe cerca no se acerca. Bajo el agua no se
+  inclina.
+- **Luz y aire de cada mundo**:
+  - Guadalajara: bruma cálida y rayos de sol. En el tramo nocturno y con el contrato NOCHE no hay sol: la bruma es fría.
+  - Cascadas: rayos fríos, rocío y gotas que caen.
+  - Submarino: haces de luz que se apagan al bajar.
+  - Espacio: bruma violeta y polvo frío, sin rayos.
+- **Primer plano**:
+  - Guadalajara: papel picado, faroles y follaje.
+  - Cascadas: helechos y lianas.
+  - Submarino: helechos en la isla; algas y coral bajo el agua.
+  - Espacio: rocas y cristales.
+
+  Las piezas se abren alrededor de Sofía y de los enemigos (o se vuelven translúcidas si son delgadas).
+- **Sombras en la pared** solo en las cascadas, donde la lámina permite distinguir pared y cielo (también en las
+  láminas espejadas).
+- En **modo ligero** solo quedan la cámara y el primer plano. Con «reducir movimiento» no hay acercamiento,
+  inclinación ni vaivén.
+- **La Calzada** tiene su propio motor de persecución y no cambia.
+
+## QA
+
+- `node --test tests/*.test.js`: 205/205.
+- Pruebas nuevas:
+  - `tests/profundidad_25d_v59_4.test.js` (4): ejecuta el código real de la cámara.
+  - `tests/parafalls_v2.test.js`, reescrita para cinco tramos. Revisa el trazado sobre el arte, incluido el espejo. Con
+    la física real comprueba que se llega a las cinco salidas y los cuatro puntos de control, y que cada tirolesa,
+    cada losa y la piedra móvil son alcanzables. Solo cuenta dónde queda Sofía de pie y quieta, no el primer roce.
+- **Ruta completa nueva** (`tests/fixtures/parafalls-route.json`). La generó un buscador que juega con `G.step` real,
+  con guardianes, losas y tiempos. Si una acción falla, la prohíbe y vuelve a empezar. Resultado: victoria en 61 s
+  de juego, con los 5 puntos de control, las 5 salidas y 0 muertes. Esa ruta no usa tirolesas ni losas: son
+  opcionales.
+- Chromium:
+  - Capturas de los tramos espejados, las losas (sólida → tiembla → cae), la piedra móvil, los puentes y las
+    tirolesas, y de las piezas de primer plano de cada mundo.
+  - Sin errores de consola.
+- Costo de dibujo por cuadro (Chromium sin GPU, 844×390, comparado con V59.3.0):
+  - Espacio: 0,3 → 0,7 ms.
+  - Isla: 0,4 → 0,9 ms.
+  - Cascadas: 5,4 → 6,7 ms.
+  - Guadalajara de noche: 5,0 → 6,6 ms.
+  - Guadalajara de día: sin cambio (ya costaba ~8,5 ms).
+
+## Limitaciones conocidas
+
+- Los tramos nuevos repiten las láminas 1 y 2 en espejo. Quien conozca el nivel reconocerá el paisaje.
+- Algunas repisas del paquete original no coinciden del todo con el dibujo; por ejemplo, P02_12 queda unos 28 px
+  dentro de la piedra. No se tocaron: no forman parte de este cambio.
+- Para bajar de los puentes hay que usar BAJAR. Sin esa acción, el buscador con la física real también llega a las
+  cinco salidas y a los cuatro puntos de control; solo quedan fuera 3 repisas de la Plataforma final, las que están
+  debajo del puente.
+- No hay lianas para columpiarse en la barranca. No encontré un lugar en las láminas donde aportaran sin tapar una
+  repisa.
+- No probado: teléfono real ni el balance de dificultad con jugadores. El costo de dibujo en un teléfono lento
+  puede ser mayor que lo medido aquí.

@@ -329,8 +329,9 @@
      bicúbico y no se distinguen en pantalla (diferencia p99 = 2/255): cascadas medias 42–50 → 59 cuadros/s y el doble
      con CPU lenta. Las capas nítidas (estrellas, láminas pintadas, personajes) conservan el suavizado alto. */
   const WATERFALL_DIR = 'assets/scenes/waterfalls/parafalls_v2/';
-  const waterfallDepth = (page) => ({
-    dir: WATERFALL_DIR,
+  // V59.4: `flip` = la misma lámina en espejo (LA GARGANTA y EL FONDO DE LA BARRANCA); sus capas también se espejan.
+  const waterfallDepth = (page, flip) => ({
+    dir: WATERFALL_DIR, flip: !!flip,
     // Cada página conserva sus dos planos RGBA originales: atmósfera lenta y vegetación frontal ligeramente cercana.
     fx: [
       { f: 0.18, zone: [0, 1], soft: true, layers: [[`depth/atmosphere_0${page}.webp`, 0.65]] },
@@ -365,6 +366,7 @@
       above: '#1c2141', below: '#32455c'
     },
     cascadas_01: waterfallDepth(1), cascadas_02: waterfallDepth(2), cascadas_03: waterfallDepth(3),
+    cascadas_01m: waterfallDepth(1, true), cascadas_02m: waterfallDepth(2, true),
     // Escuela Benito Juárez (misión 1): tres láminas apiladas, sin capas de ambiente (sus capas de árboles
     // translúcidos se encimaban sobre la fachada y no aportaban).
     escuela: { dir: '', fx: [], above: '#2181c7', below: '#353c42' }
@@ -398,6 +400,7 @@
         const c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(first.naturalWidth / 2)); c.height = Math.max(1, Math.round(first.naturalHeight / 2));
         const x = c.getContext('2d');
+        if (cfg.flip) { x.translate(c.width, 0); x.scale(-1, 1); }
         ims.forEach((im, i) => { if (im) { x.globalAlpha = g.layers[i][1]; x.drawImage(im, 0, 0, c.width, c.height); } });
         return { canvas: c, f: g.f, near: !!g.near, zone: g.zone || null, tile: g.tile || 0, soft: !!g.soft };
       }).filter(Boolean);
@@ -480,7 +483,13 @@
         // Medio px de solape con la página siguiente (sin costura por redondeo), sin salirse de la imagen.
         const sy = (y1 - dy) / k, sh = Math.min(A.pageH - sy, (y2 - y1) / k + 0.5);
         const sourceScaleX = im.naturalWidth / A.width, sourceScaleY = im.naturalHeight / A.pageH;
-        if (sh > 0) ctx.drawImage(im, (x1 - dx) / k * sourceScaleX, sy * sourceScaleY,
+        if (sh > 0 && A.flip) {
+          // V59.4: lámina espejada: se toman las columnas simétricas y se dibujan volteadas en el mismo rectángulo.
+          ctx.save(); ctx.translate(x1 + x2, 0); ctx.scale(-1, 1);
+          ctx.drawImage(im, (A.width - (x2 - dx) / k) * sourceScaleX, sy * sourceScaleY,
+            (x2 - x1) / k * sourceScaleX, sh * sourceScaleY, x1, y1, x2 - x1, sh * k);
+          ctx.restore();
+        } else if (sh > 0) ctx.drawImage(im, (x1 - dx) / k * sourceScaleX, sy * sourceScaleY,
           (x2 - x1) / k * sourceScaleX, sh * sourceScaleY, x1, y1, x2 - x1, sh * k);
       }
       // Fundido del pie de la última lámina hacia su color de borde (sin corte recto sobre la salida).
@@ -803,25 +812,34 @@
     return best === Infinity ? y + 38 : best;
   }
   const ZIP_COLORS = { cable: ['#1d1a17', '#c9d2d8'], tendedero: ['#efe6d2', '#ffffff'], alga: ['#2f8f63', '#8ff0b8'], anclaje: ['#355a7a', '#9ee7ff'],
-    cuerda: ['#7a5432', '#d8b98a'] };
+    cuerda: ['#7a5432', '#d8b98a'], bejuco: ['#3f6b25', '#a6d86a'] };
   function drawZips(G, V, T) {
     for (const z of G.world.zips || []) {
       const x1 = Math.min(z.ax, z.bx), x2 = Math.max(z.ax, z.bx);
       if (x2 < V.x1 - 30 || x1 > V.x2 + 30 || z.by < V.y1 - 30 || z.ay > V.y2 + 240) continue;
       // V58.1: la cadena del barco ya está pintada (y la cuerda se ata al mirador y a una palmera): sin postes de metal;
       // en la pintada solo se ven las señales de sentido, tenues.
-      const painted = !!z.painted, rope = z.look === 'cuerda';
+      const painted = !!z.painted, vine = z.look === 'bejuco', rope = z.look === 'cuerda' || vine;
       if (!painted) {
         if (z.poleA === undefined) { z.poleA = poleBase(G.world, z.ax, z.ay); z.poleB = poleBase(G.world, z.bx, z.by); }
         const [c1, c2] = ZIP_COLORS[z.look] || ZIP_COLORS.cable;
-        if (rope) for (const [x, y] of [[z.ax, z.ay], [z.bx, z.by]]) { circle(x, y, 4.5, '#5a3b22'); circle(x, y, 2.2, '#c79a5e'); }
+        // V59.4 · bejuco de la barranca: amarrado a una estaca de madera con un nudo de hojas en cada punta.
+        if (vine) for (const [x, y] of [[z.ax, z.ay], [z.bx, z.by]]) {
+          fillRR(x - 3, y - 6, 6, 26, 2, '#5a3b22'); fillRect(x - 1, y - 6, 2, 26, '#9a6a3e', 0.7);
+          circle(x - 6, y - 3, 6, '#2f8f3e', 0.92); circle(x + 6, y - 5, 7, '#3fae4f', 0.92); circle(x, y - 8, 5, '#58c25e', 0.9);
+        }
+        else if (rope) for (const [x, y] of [[z.ax, z.ay], [z.bx, z.by]]) { circle(x, y, 4.5, '#5a3b22'); circle(x, y, 2.2, '#c79a5e'); }
         else for (const [x, y, yb] of [[z.ax, z.ay, z.poleA], [z.bx, z.by, z.poleB]]) {
           fillRect(x - 3, y - 8, 6, yb - y + 8, '#2c3138'); fillRect(x - 1, y - 8, 2, yb - y + 8, '#8a929c', 0.55);
           fillRect(x - 9, y - 10, 18, 4, '#2c3138'); circle(x, y, 4.2, '#c9d2d8'); circle(x, y, 1.8, '#2c3138');
         }
         line(z.ax, z.ay, z.bx, z.by, c1, 1, rope ? 3.2 : 2.6);
         line(z.ax, z.ay - 1, z.bx, z.by - 1, c2, 0.55, 1);
-        if (rope) for (let s = 8; s < z.len - 6; s += 9) { const px = z.ax + z.ux * s, py = z.ay + z.uy * s; line(px - 2, py - 1.5, px + 2, py + 1.5, '#4a2f1b', 0.6, 1); }
+        if (vine) for (let s = 18, k = 0; s < z.len - 14; s += 23, k++) {
+          const px = z.ax + z.ux * s, py = z.ay + z.uy * s, sw = Math.sin(T * 1.8 + k) * 1.5, side = k % 2 ? 1 : -1;
+          ellipse(px + side * 4, py + 3 + sw, 5, 2.4, k % 3 ? '#4fb85a' : '#2f8f3e', 0.9);
+        }
+        else if (rope) for (let s = 8; s < z.len - 6; s += 9) { const px = z.ax + z.ux * s, py = z.ay + z.uy * s; line(px - 2, py - 1.5, px + 2, py + 1.5, '#4a2f1b', 0.6, 1); }
       }
       // Señales de sentido que avanzan por el cable.
       for (let s = ((T * 70) % 80) + 20; s < z.len - 20; s += 80) {
@@ -956,6 +974,16 @@
       fillRR(x + 2, y, w - 4, 20, 4, c); fillRect(x + 2, y, w - 4, 3, '#f4efe4');
       for (let sx = x + 10; sx < x + w - 10; sx += 18) fillRect(sx, y + 6, 8, 9, '#f6c344', 0.75);
       circle(x + 14, y + 23, 5, '#101418'); circle(x + w - 14, y + 23, 5, '#101418'); circle(x + 14, y + 23, 2, '#8b969c'); circle(x + w - 14, y + 23, 2, '#8b969c');
+      return;
+    }
+    if (look === 'roca') {
+      // V59.4 · Piedra flotante de la barranca: islote con pasto, raíces colgando y el brillo azul de su franja.
+      ellipse(x + w / 2, y + 30, w * 0.4, 4, '#06202c', 0.2);
+      fillRR(x, y + 2, w, 16, 6, '#5d666e'); tri(x + 6, y + 16, x + w - 6, y + 16, x + w / 2, y + 34, '#454d55');
+      fillRR(x + 5, y + 10, w - 10, 3, 1.5, '#7ff3ff', 0.7);
+      fillRR(x - 2, y - 2, w + 4, 7, 3.5, '#5fbf3a'); for (let gx = x + 3; gx < x + w - 2; gx += 7) tri(gx - 3, y + 1, gx + 3, y + 1, gx, y - 5, '#86dd4c', 0.95);
+      line(x + w * 0.3, y + 16, x + w * 0.27, y + 30 + Math.sin(T * 2) * 2, '#3d7a2a', 0.8, 1.6);
+      line(x + w * 0.7, y + 16, x + w * 0.74, y + 27 + Math.sin(T * 2 + 1) * 2, '#3d7a2a', 0.8, 1.6);
       return;
     }
     // Sin aspecto propio o sin imagen: la tarima de siempre.
@@ -1565,6 +1593,18 @@
   let SHADOW25 = null;   // pasada de sombras sobre la pared: drawPlayer/drawCompanion dibujan solo su silueta desplazada
   const school25 = (G) => !!(G.world && G.world.schoolMission && G.P && G.state !== 'menu');
   const rnd25 = (i, j = 0) => hash(i * 7 + 3, j * 13 + 5) / 997;
+  /* V59.4 · El 2.5D de La Escuela llega a los demás mundos (solo render; la física no cambia): misma cámara viva,
+     luz y bruma propias de cada mundo y un primer plano con piezas de su paisaje. La Calzada tiene su propio motor
+     (persecución) y no entra aquí. `near`: piezas cercanas y su peso; `rays`: color de los rayos (null = sin rayos). */
+  const DEPTH25 = {
+    guadalajara: { haze: [255, 226, 190, 0.13], rays: '255,226,170', rayA: 0.14, dust: '#ffe6b8', near: [['follaje', 0.38], ['papel', 0.34], ['poste', 0.28]] },
+    cascadas: { haze: [214, 240, 255, 0.15], rays: '236,250,255', rayA: 0.15, mist: 0.12, dust: '#e9fbff', near: [['helecho', 0.55], ['liana', 0.45]] },
+    // La isla (primer tramo) está sobre el agua: follaje tropical; abajo, algas y coral.
+    submarino: { haze: [120, 210, 255, 0.12], rays: '170,235,255', rayA: 0.17, dust: null, noRoll: true, near: [['alga', 0.6], ['coral', 0.4]], nearAt: { 0: [['helecho', 1]] } },
+    espacial: { haze: [150, 140, 255, 0.1], rays: null, dust: '#cfe6ff', near: [['roca', 0.55], ['cristal', 0.45]] }
+  };
+  const theme25 = (G) => (G.missionId === 'parafalls' ? 'cascadas' : DEPTH25[G.missionId] ? G.missionId : null);
+  const world25 = (G) => !!(G.world && G.P && G.state !== 'menu' && !G.world.schoolMission && theme25(G));
   function cam25(G, T) {
     const C = CAM25, P = G.P;
     let dt = T - C.t; C.t = T;
@@ -1627,7 +1667,9 @@
     }
     if (!m) return 1;
     const k = sc.scale * A.px, dx = sc.x0 - (A.x0 || 0) * k;
-    const i = Math.max(0, Math.min(m.GW - 1, Math.floor((x - dx) / (A.width * k) * m.GW)));
+    let u = (x - dx) / (A.width * k);
+    if (A.flip) u = 1 - u;   // V59.4: lámina espejada (Cascadas del Cielo)
+    const i = Math.max(0, Math.min(m.GW - 1, Math.floor(u * m.GW)));
     const j = Math.max(0, Math.min(m.GH - 1, Math.floor((y - sc.startY) / (A.pageH * k) * m.GH)));
     return m[j * m.GW + i];
   }
@@ -1655,7 +1697,8 @@
     ctx.drawImage(c, dx - f * sx, dy - f * sy, c.width * f * sx, c.height * f * sy);
   }
   function shadowCfg(G, C) {
-    const sc = G.world.scenes[G.tramo], rain = !G.room && sc && sc.index === 2;
+    if (!G.world.schoolMission && (G.room || theme25(G) !== 'cascadas')) return null;   // V59.4: solo donde hay pared que detectar
+    const sc = G.world.scenes[G.tramo], rain = !G.room && sc && sc.index === 2 && !!G.world.schoolMission;
     const a = (G.room ? 0.22 : rain ? 0.13 : 0.26) * (G.room ? 1 : C.wall);
     if (a < 0.02) return null;
     return G.room ? { dx: 4, dy: 3, a } : rain ? { dx: 3, dy: 3, a } : { dx: 6, dy: 4, a };
@@ -1704,20 +1747,7 @@
         lx.fillStyle = 'rgba(126,143,165,0.06)'; lx.fillRect(V.x1, V.y1, V.x2 - V.x1, hgt);
         mistBands(lx, V, T, 0.92, 0.2, 760, 1);   // lluvia: bancos de neblina detrás de la acción
       } else {
-        // Rayos de sol desde arriba a la izquierda, un poco más cerca que la fachada (paralaje 1,12): bajan hasta el
-        // 80 % del cuadro y se desvanecen; brillan y se apagan según la altura, así cada piso tiene su luz.
-        const par = 1.12, span = 540, slope = 0.34, base = cx * (1 - par), len = hgt * 0.8, yb = V.y1 + len;
-        const i0 = Math.floor((V.x1 - base - slope * len - 260) / span), i1 = Math.ceil((V.x2 - base + 60) / span);
-        for (let i = i0; i <= i1; i++) {
-          const r = rnd25(i), w = 60 + r * 90, x = base + i * span + r * 160;
-          const lift = (y) => Math.max(0, Math.sin(y / 640 + i * 2.1 + T * 0.12)) * (0.6 + 0.4 * Math.sin(T * 0.5 + i));
-          const a0 = 0.17 * lift(V.y1), a1 = 0.17 * lift(V.y1 + len * 0.5);
-          if (a0 + a1 < 0.01) continue;
-          const xb = x + slope * len, g = lx.createLinearGradient(0, V.y1, 0, yb);
-          g.addColorStop(0, `rgba(255,238,196,${a0.toFixed(3)})`); g.addColorStop(0.5, `rgba(255,238,196,${a1.toFixed(3)})`); g.addColorStop(1, 'rgba(255,238,196,0)');
-          lx.fillStyle = g; lx.beginPath();
-          lx.moveTo(x, V.y1); lx.lineTo(x + w, V.y1); lx.lineTo(xb + w * 1.5, yb); lx.lineTo(xb, yb); lx.closePath(); lx.fill();
-        }
+        sunRays(lx, V, T, cx, hgt, '255,238,196', 0.17);
       }
       blitLight(rain ? 1 : 0.8);
     }
@@ -1731,6 +1761,53 @@
       const r1 = rnd25(gx * 5 + m, gy), r2 = rnd25(gy * 3 + m, gx + 11);
       const x = gx * S + r1 * S + Math.sin(T * 0.4 + r2 * 9) * 14, y = gy * S + r2 * S + Math.sin(T * 0.3 + r1 * 7) * 10;
       ctx.globalAlpha = 0.18 + 0.3 * Math.max(0, Math.sin(T * 1.3 + r1 * 20));
+      ctx.fillRect(x, y, 1.6, 1.6);
+    }
+    ctx.globalAlpha = 1;
+  }
+  /* Rayos de sol desde arriba a la izquierda, un poco más cerca que el fondo (paralaje 1,12): bajan hasta el 80 % del
+     cuadro y se desvanecen; brillan y se apagan según la altura, así cada piso tiene su luz. `col` = 'r,g,b'. */
+  function sunRays(lx, V, T, cx, hgt, col, A) {
+    const par = 1.12, span = 540, slope = 0.34, base = cx * (1 - par), len = hgt * 0.8, yb = V.y1 + len;
+    const i0 = Math.floor((V.x1 - base - slope * len - 260) / span), i1 = Math.ceil((V.x2 - base + 60) / span);
+    for (let i = i0; i <= i1; i++) {
+      const r = rnd25(i), w = 60 + r * 90, x = base + i * span + r * 160;
+      const lift = (y) => Math.max(0, Math.sin(y / 640 + i * 2.1 + T * 0.12)) * (0.6 + 0.4 * Math.sin(T * 0.5 + i));
+      const a0 = A * lift(V.y1), a1 = A * lift(V.y1 + len * 0.5);
+      if (a0 + a1 < 0.01) continue;
+      const xb = x + slope * len, g = lx.createLinearGradient(0, V.y1, 0, yb);
+      g.addColorStop(0, `rgba(${col},${a0.toFixed(3)})`); g.addColorStop(0.5, `rgba(${col},${a1.toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`);
+      lx.fillStyle = g; lx.beginPath();
+      lx.moveTo(x, V.y1); lx.lineTo(x + w, V.y1); lx.lineTo(xb + w * 1.5, yb); lx.lineTo(xb, yb); lx.closePath(); lx.fill();
+    }
+  }
+  // V59.4 · ¿Tramo de noche en Guadalajara? (el nivel nocturno o el contrato NOCHE): sin sol, bruma fría.
+  const night25 = (G, sc) => theme25(G) === 'guadalajara' && (/noche/.test(sc.def.id || '') ||
+    !!(G.run && G.run.contract && G.run.contract.mod === 'noche' && G.run.contract.scene === G.tramo));
+  /* V59.4 · Fondo 2.5D de los demás mundos: bruma de distancia, rayos (sol en Guadalajara y en la barranca, haces de
+     luz bajo el agua que se apagan al bajar), neblina de las cascadas y polvo o gotas en el aire. */
+  function drawWorldDepth25(G, V, T) {
+    const th = theme25(G), D = DEPTH25[th], sc = G.world.scenes[G.tramo];
+    if (!D || !sc || qScale < 0.8) return;   // modo ligero: solo la cámara y el primer plano
+    const night = night25(G, sc), hgt = V.y2 - V.y1, cx = G.cam.x + G.view.w / 2, lx = lightLayer();
+    const [r, g, b, a] = night ? [36, 54, 104, 0.18] : D.haze;
+    const hz = lx.createLinearGradient(0, V.y1, 0, V.y1 + hgt * 0.62);
+    hz.addColorStop(0, `rgba(${r},${g},${b},${a})`); hz.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    lx.fillStyle = hz; lx.fillRect(V.x1, V.y1, V.x2 - V.x1, hgt * 0.62);
+    let rayA = D.rayA || 0;
+    // Bajo el mar la luz se apaga con la profundidad (la isla, arriba, conserva el sol entero).
+    if (th === 'submarino' && sc.index > 0) rayA *= 1 - 0.8 * Math.min(1, Math.max(0, (G.P.y - sc.startY) / sc.drawH));
+    if (D.rays && !night && rayA > 0.01) sunRays(lx, V, T, cx, hgt, D.rays, rayA);
+    if (D.mist) mistBands(lx, V, T, 0.9, D.mist, 900, 3);   // rocío de las cascadas, detrás de la acción
+    blitLight(D.mist ? 1 : 0.8);
+    const dust = night ? null : D.dust;
+    if (!dust) return;
+    const S = 240, gx0 = Math.floor(V.x1 / S), gx1 = Math.floor(V.x2 / S), gy0 = Math.floor(V.y1 / S), gy1 = Math.floor(V.y2 / S);
+    ctx.fillStyle = dust;
+    for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) for (let m = 0; m < 2; m++) {
+      const r1 = rnd25(gx * 5 + m, gy), r2 = rnd25(gy * 3 + m, gx + 11);
+      const x = gx * S + r1 * S + Math.sin(T * 0.4 + r2 * 9) * 14, y = gy * S + r2 * S + Math.sin(T * 0.3 + r1 * 7) * 10 + (th === 'cascadas' ? (T * 22 + r1 * 240) % 240 - 120 : 0);
+      ctx.globalAlpha = 0.16 + 0.28 * Math.max(0, Math.sin(T * 1.3 + r1 * 20));
       ctx.fillRect(x, y, 1.6, 1.6);
     }
     ctx.globalAlpha = 1;
@@ -1764,7 +1841,9 @@
   function nearArt(kind) {
     if (NEAR_ART[kind]) return NEAR_ART[kind];
     const c = document.createElement('canvas'), x = c.getContext('2d');
-    if (kind === 'follaje') {
+    if (kind === 'follaje' || kind === 'helecho') {
+      // V59.4: «helecho» = la misma rama con verdes tropicales más vivos (Cascadas del Cielo).
+      const trop = kind === 'helecho';
       // Rama con hojas en punta, a 0,7 px por unidad (al ampliarse queda apenas desenfocada, no una mancha).
       c.width = 220; c.height = 180;
       const blobs = [[118, 92, 58], [78, 112, 40], [160, 104, 40], [112, 52, 40], [154, 60, 30], [70, 74, 30], [190, 132, 24], [40, 136, 18]];
@@ -1778,7 +1857,7 @@
         x.lineWidth = w0 * 0.45; x.beginPath(); x.moveTo(70, 124 + dy); x.quadraticCurveTo(110, 146 + dy, 164, 128 + dy); x.stroke();
         x.beginPath(); x.moveTo(96, 106 + dy); x.quadraticCurveTo(104, 70 + dy, 136, 50 + dy); x.stroke();
       }
-      const PAL = ['#132619', '#17301f', '#1c3925', '#21432b', '#284f31', '#2f5a35'];
+      const PAL = trop ? ['#0f2c1c', '#143a23', '#1a4a2b', '#215a33', '#2a6b3b', '#337b42'] : ['#132619', '#17301f', '#1c3925', '#21432b', '#284f31', '#2f5a35'];
       const leaf = (px, py, len, wid, ang, col) => {
         x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = col; x.beginPath();
         x.moveTo(-len / 2, 0); x.quadraticCurveTo(0, -wid, len / 2, 0); x.quadraticCurveTo(0, wid, -len / 2, 0); x.fill();
@@ -1789,7 +1868,7 @@
         if (!inBlob(px, py)) continue;
         const depth = Math.min(1, Math.hypot(px - 118, py - 92) / 70);          // centro oscuro, orilla más clara
         const lit = py < 92 - (px - 118) * 0.5 && rnd25(i, 3) < 0.5;             // arriba a la izquierda le da el sol
-        const col = lit ? ['#46733a', '#5a8742', '#6e9a4a'][Math.floor(rnd25(i, 4) * 3)] : PAL[Math.min(PAL.length - 1, Math.floor(depth * 3 + rnd25(i, 5) * 3))];
+        const col = lit ? (trop ? ['#4f9a3e', '#64b04a', '#7cc256'] : ['#46733a', '#5a8742', '#6e9a4a'])[Math.floor(rnd25(i, 4) * 3)] : PAL[Math.min(PAL.length - 1, Math.floor(depth * 3 + rnd25(i, 5) * 3))];
         leaf(px, py, 13 + rnd25(i, 7) * 9, 3.4 + rnd25(i, 8) * 2.2, rnd25(i, 6) * Math.PI * 2, col);
       }
     } else if (kind === 'columna') {
@@ -1807,11 +1886,79 @@
       x.fillRect(0, 60, 200, 7);                                                        // solera de abajo
       x.fillStyle = '#20345f'; x.fillRect(0, 6, 200, 9);                                // pasamanos
       x.fillStyle = '#5574b0'; x.fillRect(0, 6, 200, 2.5);                              // brillo del pasamanos
+    } else if (kind === 'poste') {
+      // V59.4 · Guadalajara: farol de hierro con su luz cálida.
+      c.width = 40; c.height = 400;
+      x.fillStyle = '#141820'; x.fillRect(16, 60, 8, 340); x.fillRect(10, 384, 20, 16);
+      x.fillStyle = '#2b3340'; x.fillRect(17, 60, 2, 330);
+      x.fillStyle = '#141820'; x.fillRect(6, 30, 28, 6); x.fillRect(9, 36, 22, 26); x.fillRect(14, 22, 12, 8);
+      const gl = x.createRadialGradient(20, 48, 2, 20, 48, 20); gl.addColorStop(0, 'rgba(255,214,140,0.95)'); gl.addColorStop(1, 'rgba(255,170,80,0)');
+      x.fillStyle = gl; x.fillRect(0, 26, 40, 44); x.fillStyle = '#ffe2a6'; x.fillRect(13, 40, 14, 16);
+    } else if (kind === 'papel') {
+      // V59.4 · Guadalajara: tira de papel picado (banderitas de colores caladas) colgando de un cordel.
+      c.width = 420; c.height = 90;
+      const sag = (t) => 10 + Math.sin(t * Math.PI) * 18;
+      x.strokeStyle = '#2a2420'; x.lineWidth = 2; x.beginPath(); for (let px = 0; px <= 420; px += 10) { const y = sag(px / 420); px ? x.lineTo(px, y) : x.moveTo(px, y); } x.stroke();
+      const cols = ['#c2185b', '#f9a825', '#2e7d32', '#0288d1', '#ef6c00', '#7b1fa2'];
+      for (let i = 0, px = 14; px < 400; px += 38, i++) {
+        const y = sag((px + 15) / 420);
+        x.fillStyle = cols[i % cols.length]; x.beginPath(); x.moveTo(px, y); x.lineTo(px + 30, y); x.lineTo(px + 30, y + 40); x.lineTo(px + 22, y + 46); x.lineTo(px + 15, y + 40); x.lineTo(px + 8, y + 46); x.lineTo(px, y + 40); x.closePath(); x.fill();
+        x.globalCompositeOperation = 'destination-out';
+        for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(px + 7 + (k % 3) * 8, y + 12 + Math.floor(k / 3) * 14, 2.6, 0, Math.PI * 2); x.fill(); }
+        x.globalCompositeOperation = 'source-over';
+      }
+      x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,8,20,0.35)'; x.fillRect(0, 0, 420, 90); x.globalCompositeOperation = 'source-over';   // en sombra: está cerca
+    } else if (kind === 'liana') {
+      // V59.4 · Cascadas: bejuco que cuelga desde arriba con hojas.
+      c.width = 70; c.height = 700;
+      x.strokeStyle = '#1d3a1c'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath();
+      for (let y = 0; y <= 700; y += 10) { const px = 35 + Math.sin(y / 90) * 12; y ? x.lineTo(px, y) : x.moveTo(px, y); } x.stroke();
+      for (let y = 20; y < 690; y += 26) {
+        const px = 35 + Math.sin(y / 90) * 12, side = (y / 26) % 2 ? 1 : -1;
+        x.fillStyle = ['#183d20', '#215230', '#2c6a3a'][Math.floor(rnd25(y, 3) * 3)];
+        x.save(); x.translate(px, y); x.rotate(side * 0.9); x.beginPath(); x.ellipse(side * 10, 0, 12, 5, 0, 0, Math.PI * 2); x.fill(); x.restore();
+      }
+    } else if (kind === 'alga') {
+      // V59.4 · Submarino: alga gigante que sube desde el fondo.
+      c.width = 80; c.height = 900;
+      for (const [ox, col, wd] of [[30, '#0f3a2c', 9], [50, '#14513a', 7]]) {
+        x.strokeStyle = col; x.lineWidth = wd; x.lineCap = 'round'; x.beginPath();
+        for (let y = 900; y >= 0; y -= 12) { const px = ox + Math.sin(y / 110 + ox) * 10; y === 900 ? x.moveTo(px, y) : x.lineTo(px, y); } x.stroke();
+        for (let y = 860; y > 30; y -= 48) { const px = ox + Math.sin(y / 110 + ox) * 10; x.fillStyle = col; x.beginPath(); x.ellipse(px + 10, y, 14, 5, -0.5, 0, Math.PI * 2); x.fill(); }
+      }
+    } else if (kind === 'coral') {
+      // V59.4 · Submarino: coral cercano, oscuro por la distancia a la luz.
+      c.width = 220; c.height = 170;
+      x.lineCap = 'round';
+      const branch = (bx, by, ang, len, wd, d) => {
+        if (d > 4 || len < 8) return;
+        const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
+        x.lineWidth = wd; x.beginPath(); x.moveTo(bx, by); x.lineTo(ex, ey); x.stroke();
+        branch(ex, ey, ang - 0.45 - rnd25(d, len | 0) * 0.3, len * 0.72, wd * 0.7, d + 1);
+        branch(ex, ey, ang + 0.4 + rnd25(len | 0, d) * 0.3, len * 0.7, wd * 0.7, d + 1);
+      };
+      x.strokeStyle = '#4a1a33'; branch(70, 170, -1.7, 46, 14, 0); x.strokeStyle = '#5c2340'; branch(150, 170, -1.45, 40, 12, 0);
+      x.fillStyle = '#2a1426'; x.beginPath(); x.ellipse(110, 168, 110, 16, 0, 0, Math.PI * 2); x.fill();
+    } else if (kind === 'roca' || kind === 'cristal') {
+      // V59.4 · Espacio: roca lunar con borde de luz violeta, o racimo de cristales con filo cian.
+      c.width = 240; c.height = 200;
+      if (kind === 'roca') {
+        x.fillStyle = '#15132a'; x.beginPath(); x.moveTo(0, 200); x.lineTo(10, 90); x.lineTo(60, 40); x.lineTo(120, 60); x.lineTo(170, 20); x.lineTo(230, 80); x.lineTo(240, 200); x.closePath(); x.fill();
+        x.strokeStyle = 'rgba(180,156,255,0.6)'; x.lineWidth = 3; x.beginPath(); x.moveTo(10, 90); x.lineTo(60, 40); x.lineTo(120, 60); x.lineTo(170, 20); x.lineTo(230, 80); x.stroke();
+        x.fillStyle = '#0d0b1d'; for (const [px, py, pr] of [[80, 120, 18], [160, 100, 12], [120, 160, 10]]) { x.beginPath(); x.arc(px, py, pr, 0, Math.PI * 2); x.fill(); }
+      } else {
+        for (const [px, w, hgt, ang] of [[70, 34, 150, -0.25], [120, 42, 190, 0.05], [170, 30, 130, 0.3], [40, 22, 90, -0.5]]) {
+          x.save(); x.translate(px, 200); x.rotate(ang);
+          x.fillStyle = '#1b1640'; x.beginPath(); x.moveTo(-w / 2, 0); x.lineTo(-w / 2, -hgt * 0.75); x.lineTo(0, -hgt); x.lineTo(w / 2, -hgt * 0.75); x.lineTo(w / 2, 0); x.closePath(); x.fill();
+          x.fillStyle = 'rgba(133,246,237,0.55)'; x.beginPath(); x.moveTo(-w / 2, -hgt * 0.75); x.lineTo(0, -hgt); x.lineTo(-w / 6, -hgt * 0.7); x.lineTo(-w / 2 + 3, 0); x.lineTo(-w / 2, 0); x.closePath(); x.fill();
+          x.restore();
+        }
+      }
     }
     // Columna y barandal: media resolución (bordes suaves al ampliarse, como fuera de foco). El follaje ya está a
     // 0,7 px/u y conserva la forma de las hojas.
     let h = c;
-    if (kind !== 'follaje') {
+    if (kind !== 'follaje' && kind !== 'helecho') {
       h = document.createElement('canvas'); h.width = Math.ceil(c.width / 2); h.height = Math.ceil(c.height / 2);
       h.getContext('2d').drawImage(c, 0, 0, h.width, h.height);
     }
@@ -1819,7 +1966,9 @@
     return h;
   }
   const nearSets = new WeakMap();
-  function nearProps(W) {
+  // V59.4: `near` = piezas del mundo y su peso (DEPTH25); sin él, las de La Escuela.
+  const pickNear = (near, r) => { let acc = 0; for (const [k, w] of near) { acc += w; if (r < acc) return k; } return near[near.length - 1][0]; };
+  function nearProps(W, near) {
     let L = nearSets.get(W);
     if (L) return L;
     L = [];
@@ -1828,7 +1977,8 @@
     for (const sc of W.scenes) {
       let side = sc.index % 2 ? 1 : -1;
       for (let y = sc.startY + (sc.index === 0 ? 720 : 320); y < Math.min(sc.endY - 120, end); y += 470 + rnd25(n, 9) * 330, n++) {   // la toma inicial (el letrero de la escuela) queda limpia
-        const r = rnd25(n, 4), kind = r < 0.56 ? 'follaje' : r < 0.82 ? 'columna' : 'barandal';
+        const nr = near && ((near.at && near.at[sc.index]) || near.list);
+        const r = rnd25(n, 4), kind = nr ? pickNear(nr, r) : r < 0.56 ? 'follaje' : r < 0.82 ? 'columna' : 'barandal';
         L.push({ kind, y, side, j: rnd25(n, 6) });
         side = -side;
       }
@@ -1861,34 +2011,49 @@
     ctx.drawImage(cutCv, 0, 0, pw, ph, x, y, w, h);
     ctx.globalAlpha = 1;
   }
+  // Cómo entra cada pieza: `edge` desde la orilla, `tall` de arriba a abajo, `hang` cuelga, `rise` sube del fondo,
+  // `rail` cruza en horizontal. Las delgadas (`thin`) se vuelven translúcidas al cruzar a alguien (no se recortan).
+  const NEAR_LAST = [];
+  const NEAR_KIND = { follaje: ['edge', 240], helecho: ['edge', 250], coral: ['edge', 230], roca: ['edge', 260], cristal: ['edge', 210],
+    columna: ['tall', 44, 1000, 1], poste: ['tall', 40, 1000, 1], liana: ['hang', 64, 760, 1], alga: ['rise', 76, 880, 1],
+    barandal: ['rail', 400], papel: ['rail', 430] };
+  // V58.8.41 La Escuela; V59.4 también los demás mundos (piezas de DEPTH25, sin polvo bajo el agua ni de noche).
   function drawSchoolNear(G, V, T) {
-    const W = G.world, P = G.P, v = G.view, B = W.bounds;
+    const W = G.world, P = G.P, v = G.view, B = W.bounds, D = W.schoolMission ? null : DEPTH25[theme25(G)];
     const cx = G.cam.x + v.w / 2, cy = G.cam.y + v.h / 2, half = v.w / 2, s = Math.max(0.45, Math.min(1, v.w / 836));
     const ref = (B.x1 + B.x2) / 2, shift = (ref - cx) * NEAR_P;   // paralaje horizontal del plano cercano
     // Lo que nunca debe quedar escondido: Sofía y los enemigos vivos cercanos. Donde una pieza los cruza se abre un
     // hueco suave alrededor de ellos (la pieza sigue completa en lo demás, no se vuelve un fantasma entero).
     const keep = [[P.x, P.y - 6, 74]];
     for (const f of W.foes) if (!f.dead && inView(V, f.x - 60, f.y - 60, f.x + 60, f.y + 60)) keep.push([f.x, f.y, Math.max(46, (Math.max(f.w || 40, f.h || 40)) * 0.75)]);
+    NEAR_LAST.length = 0;
     const narrow = v.w < 520, q0 = ctx.imageSmoothingQuality;
     ctx.imageSmoothingQuality = 'low';   // piezas desenfocadas: el bicúbico no aporta y cuesta el triple
-    for (const it of nearProps(W)) {
-      if (narrow && it.kind === 'barandal') continue;
+    for (const it of nearProps(W, D && { list: D.near, at: D.nearAt })) {
+      const [lay, bw, bh, thin] = NEAR_KIND[it.kind];
+      if (narrow && lay === 'rail') continue;
       const im = nearArt(it.kind);
       let w, h, x, y = cy + (it.y - cy) * NEAR_P;
-      if (it.kind === 'follaje') {
-        w = 240 * s * NEAR_P * (0.85 + it.j * 0.3); h = w * im.height / im.width;
+      if (lay === 'edge') {
+        w = bw * s * NEAR_P * (0.85 + it.j * 0.3); h = w * im.height / im.width;
         x = cx + shift + it.side * (half + w * 0.12) - w / 2;   // la rama entra desde la orilla
-      } else if (it.kind === 'columna') {
-        w = 44 * s * NEAR_P; h = 1000 * NEAR_P;
-        x = cx + shift + it.side * half * (0.8 + it.j * 0.16) - w / 2; y -= h / 2;
+      } else if (lay !== 'rail') {
+        w = bw * s * NEAR_P; h = bh * NEAR_P;
+        x = cx + shift + it.side * half * (0.8 + it.j * 0.16) - w / 2;
+        if (lay !== 'tall') x += Math.sin(T * 0.6 + it.j * 6) * 6 * (REDUCED && REDUCED.matches ? 0 : 1);   // se mece
+        if (lay === 'hang') y -= h * 0.9; else if (lay === 'rise') y -= h * 0.1; else y -= h / 2;
       } else {
-        w = 400 * s * NEAR_P; h = w * im.height / im.width;
+        w = bw * s * NEAR_P; h = w * im.height / im.width;
         x = cx + shift + it.side * (half - w * 0.32) - w / 2;
       }
-      if (it.kind !== 'columna') y -= h / 2;
+      if (lay === 'edge' || lay === 'rail') y -= h / 2;
       if (!inView(V, x, y, x + w, y + h)) continue;
+      NEAR_LAST.push({ kind: it.kind, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });   // para QA
       const holes = keep.filter(([hx, hy, hr]) => hx + hr > x && hx - hr < x + w && hy + hr > y && hy - hr < y + h);
-      const flip = it.kind !== 'columna' && it.side > 0;
+      const flip = !thin && it.side > 0;
+      if (thin && it.kind !== 'columna') {   // V59.4: postes, lianas y algas: como la columna, translúcidos al cruzar
+        ctx.globalAlpha = holes.length ? 0.4 : 0.92; ctx.drawImage(im, x, y, w, h); ctx.globalAlpha = 1; continue;
+      }
       if (holes.length && it.kind !== 'columna' && qScale >= 0.8) drawNearCut(im, x, y, w, h, flip, holes, 0.92);
       else {
         ctx.globalAlpha = holes.length ? 0.4 : 0.92;   // la columna es delgada: al cruzar, se vuelve translúcida
@@ -1899,10 +2064,11 @@
     ctx.globalAlpha = 1; ctx.imageSmoothingQuality = q0;
     if (qScale < 0.8) return;
     const sc = W.scenes[G.tramo];
-    if (sc && sc.index === 2) return;   // con lluvia, sin motas de polvo
+    if (W.schoolMission && sc && sc.index === 2) return;   // con lluvia, sin motas de polvo
+    if (D && (!D.dust || (sc && night25(G, sc)))) return;   // V59.4: bajo el agua y de noche, sin polvo cercano
     // Polvo cercano: motas grandes y desenfocadas que flotan delante (paralaje 1,35).
     const S = 330, par = 1.35, ox = cx * (1 - par), oy = cy * (1 - par);
-    ctx.fillStyle = '#fff1cf';
+    ctx.fillStyle = D ? D.dust : '#fff1cf';
     for (let gx = Math.floor((V.x1 - ox) / S); gx <= Math.floor((V.x2 - ox) / S); gx++) for (let gy = Math.floor((V.y1 - oy) / S); gy <= Math.floor((V.y2 - oy) / S); gy++) {
       const r1 = rnd25(gx, gy + 40), r2 = rnd25(gy, gx + 70);
       if (r1 > 0.55) continue;
@@ -2158,13 +2324,15 @@
     if (p.gone) {
       // Hueco con contorno punteado: aquí reaparecerá la teja.
       const k = Math.min(1, (p.crT || 0) / NS.CONFIG.crumble.respawn);
-      ctx.globalAlpha = 0.18 + 0.3 * k; ctx.strokeStyle = '#ffd3a8'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+      ctx.globalAlpha = 0.18 + 0.3 * k; ctx.strokeStyle = p.look === 'runa' ? '#9ff0ff' : '#ffd3a8'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
       ctx.strokeRect(p.x1, p.y - 2, w, 9); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      if (p.look === 'runa') { if (k > 0.82) drawRuneSlab(p, t, 0, false, (k - 0.82) / 0.18 * 0.8); return; }
       if (k > 0.82) drawSkinned('tiles_b', p.x1, p.x2, p.y, SKIN_H.crumble, (k - 0.82) / 0.18 * 0.8);
       return;
     }
     const shaking = p.crState === 'shake';
     const jit = shaking ? Math.sin(t * 70 + p.x1) * 1.6 : 0;
+    if (p.look === 'runa') { drawRuneSlab(p, t, jit, shaking); return; }
     if (p.look === 'coral') {
       fillRR(p.x1 + jit, p.y, w, 12, 5, '#d1527f'); fillRect(p.x1 + jit + 3, p.y, w - 6, 3, '#ffb3c8');
       if (shaking) for (let i = 0; i < 3; i++) circle(p.x1 + w * (0.2 + i * 0.3), p.y + 14 + ((t * 60 + i * 7) % 10), 1.6, '#ffd3e0', 0.8);
@@ -2179,6 +2347,28 @@
       line(cx + 5 + jit, p.y + 7, cx + 2 + jit, p.y + 12, '#3a1a10', shaking ? 0.95 : 0.55, 1.1);
     }
     if (shaking) for (let i = 0; i < 3; i++) circle(p.x1 + w * (0.2 + i * 0.3), p.y + 12 + ((t * 60 + i * 7) % 10), 1.4, '#c98a64', 0.8);
+  }
+
+  /* V59.4 · Losa de runa (Cascadas del Cielo): piedra flotante con la franja de luz cian de las piedras del arte.
+     Sólida: grietas tenues. Al pisarla: la luz parpadea, las grietas se encienden y suelta polvo; luego cae. */
+  function drawRuneSlab(p, t, jit, shaking, fade = 1) {
+    const w = p.x2 - p.x1, x = p.x1 + jit, y = p.y, F = fade, cx0 = x + w / 2;
+    ellipse(cx0, y + 40, w * 0.36, 4, '#06202c', 0.2 * F);                     // sombra sobre la bruma
+    // Cuerpo de roca: losa con la base en punta (como los islotes pintados), tres tonos de piedra.
+    ctx.globalAlpha = F; ctx.fillStyle = '#4a535c'; ctx.beginPath();
+    ctx.moveTo(x, y + 4); ctx.lineTo(x + w, y + 4); ctx.lineTo(x + w - 7, y + 18); ctx.lineTo(cx0 + w * 0.16, y + 30);
+    ctx.lineTo(cx0, y + 34); ctx.lineTo(cx0 - w * 0.18, y + 28); ctx.lineTo(x + 6, y + 17); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#353c44'; ctx.beginPath(); ctx.moveTo(cx0, y + 12); ctx.lineTo(x + w - 7, y + 18); ctx.lineTo(cx0 + w * 0.16, y + 30); ctx.lineTo(cx0, y + 34); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    fillRR(x - 1, y, w + 2, 8, 3, '#7d8891', F); fillRect(x + 3, y, w - 6, 2, '#b7c2c9', F);
+    const glow = (shaking ? 0.45 + 0.45 * Math.abs(Math.sin(t * 22)) : 0.85) * F;
+    fillRR(x + 2, y + 9, w - 4, 3, 1.5, '#7ff3ff', glow);                       // franja de runa (como las piedras del arte)
+    fillRR(x, y + 7, w, 7, 3, '#38c8ff', glow * 0.3);
+    for (let cx = x + 10; cx < x + w - 6; cx += 16) {
+      line(cx, y + 1, cx + 4, y + 7, shaking ? '#bff8ff' : '#232a30', (shaking ? 0.95 : 0.5) * F, 1.2);
+      line(cx + 4, y + 14, cx + 1, y + 24, shaking ? '#bff8ff' : '#232a30', (shaking ? 0.9 : 0.4) * F, 1);
+    }
+    if (shaking) for (let i = 0; i < 4; i++) circle(x + w * (0.15 + i * 0.23), y + 26 + ((t * 70 + i * 9) % 16), 1.6, '#cfe3ea', 0.8);
   }
 
   function drawBelt(p, t) {
@@ -4308,10 +4498,12 @@
     // V58.8.41: cámara 2.5D de La Escuela. El acercamiento (z ≥ 1) es alrededor de Sofía, así lo visible siempre
     // cabe en V (el recorte sigue valiendo); la inclinación gira alrededor del centro y exige el acercamiento justo
     // para que las esquinas no asomen fuera de la lámina.
-    const s25 = school25(G), C25 = s25 ? cam25(G, T) : null;
+    // V59.4: la misma cámara en los demás mundos (w25); bajo el agua no se inclina (la luz del mar va por filas).
+    const s25 = school25(G), w25 = !s25 && world25(G), C25 = s25 || w25 ? cam25(G, T) : null;
     if (C25) {
       const P = G.P, px = P.x * k0 + ox, py = (P.y - 8) * k0 + oy;
       roll = qScale >= 0.8 ? C25.roll : 0;
+      if (w25 && DEPTH25[theme25(G)].noRoll) roll = 0;
       let need = 1;
       if (roll) {
         need = 1 + Math.abs(roll) * Math.max(ch / (2 * Math.max(1, Math.min(px, cw - px))), cw / (2 * Math.max(1, Math.min(py, ch - py))));
@@ -4333,6 +4525,7 @@
     }
     if (!G.room) { if (depth) drawCracks(G, V, T); else drawBackdrop(G, V); drawStreet(G, V, T); drawToxiAtmosphere(G, V, T); }
     if (s25 && !G.room) drawSchoolDepth(G, V, T);
+    if (w25 && !G.room) drawWorldDepth25(G, V, T);
     drawWorldFinish(G,V);
     for (const r of W.rooms) drawRoomBackground(r, V, T);
     drawWaters(G, V, false);
@@ -4378,6 +4571,7 @@
     drawAbyssMatter(G,V,T,true);
     drawSchoolAtmosphere(G,V,T);
     if (s25 && !G.room) drawSchoolNear(G, V, T);
+    if (w25 && !G.room) drawSchoolNear(G, V, T);   // V59.4: primer plano del mundo (piezas de DEPTH25)
     drawContractFx(G, T, WM);
     if (debug) drawDebug(G);
     if (G.transition) {
@@ -4463,5 +4657,5 @@
 
   NS.Render = { init, resize, draw, preload, entryArt, enterWorld, setQuality, setOptions, image, ready, outfitFor, NINA, NINA_DIR, NINA_VARIANT_DIR, COMPANIONS, COMPANIONS_SUB, PAINTERS,
     BACKDROPS, DEPTH_ART, backdropUrls, depthUrls, castUrls, secretUrls, enemyExt, COMPANIONS_SPACE, parafallsRobloxUrls: () => PARAFALLS_ROBLOX_URLS.slice(), toggleDebug: () => (debug = !debug), get debug() { return debug; },
-    props25: (G) => (G && G.world ? nearProps(G.world).slice() : []) };   // V58.8.41: para QA del primer plano
+    near25: () => NEAR_LAST.slice(), props25: (G) => (G && G.world ? nearProps(G.world, G.world.schoolMission || !DEPTH25[theme25(G)] ? null : { list: DEPTH25[theme25(G)].near, at: DEPTH25[theme25(G)].nearAt }).slice() : []) };   // V58.8.41: para QA del primer plano
 })(typeof globalThis !== 'undefined' ? globalThis : window);

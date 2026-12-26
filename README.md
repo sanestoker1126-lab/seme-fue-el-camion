@@ -20,11 +20,20 @@ Controles en pantalla (táctil) y teclado. Se instala como app (PWA) y funciona 
 **Paquete para jugar**: `bash tools/empaquetar.sh` arma `Se_Me_Fue_El_Camion_V<versión>.zip`. Lleva solo lo que usa
 el juego y un `LEEME.txt` con instrucciones. En GitHub: Actions → «Empaquetar juego completo» → Run workflow.
 
-> **Versión principal: V59** en `main` (`js/core/config.js` → 59.3.0). V59 continúa la línea V58.8.x
+> **Versión principal: V59** en `main` (`js/core/config.js` → 59.4.0). V59 continúa la línea V58.8.x
 > (compilación **V58.8.23 · Santuario de Poseidón**, ver `ENTREGA_V58_8_23.md`, hasta V58.8.43). El número salta a
 > 59 para quedar por encima de la antigua V58.9 (`release/v58.9.33-unificado`), que ya está contenida en `main`.
 > Las secciones «V58.9» y anteriores de este archivo son historia; lo nuevo desde V58.8.24 está en
 > `CHANGELOG_V58_8_24.md` y `CHANGELOG_V59.md`.
+
+## Novedades V59.4.0 · La barranca más larga y profundidad 2.5D
+
+- **Cascadas del Cielo** pasa de 3 a **5 tramos**: LA GARGANTA y EL FONDO DE LA BARRANCA (láminas espejadas), con
+  tirolesas de bejuco, losas de runa que se caen y una piedra flotante. Además, los puentes colgantes y 15 islotes
+  pintados ya se pisan.
+- La **profundidad 2.5D** de La Escuela llega a Guadalajara, al submarino, al espacio y a las cascadas: cámara viva,
+  luz y bruma de cada mundo y piezas en primer plano. La física no cambia.
+- Detalle, QA y limitaciones en `CHANGELOG_V59.md`.
 
 ## Novedades V59.3.0 · Armas de la Luna y botón de puntería
 
@@ -181,7 +190,7 @@ Opciones incluye **Aspecto de Sofía** (original / uniforme / rosa).
 node --test tests/*.test.js
 ```
 
-Versión de desarrollo: **V59.3.0** en `main` (`js/core/config.js` → 59.3.0), rama principal.
+Versión de desarrollo: **V59.4.0** en `main` (`js/core/config.js` → 59.4.0), rama principal.
 
 ## V54 · Submarino y Espacio ampliados
 

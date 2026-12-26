@@ -855,6 +855,8 @@
     const mv = (q) => ({ x1: X(q.x1), x2: X(q.x2), y: Y(q.y), range: rnd(q.range * K), vertical: q.vertical, speed: q.speed, look: q.look });
     o.movers = (T.movers || []).map(mv);
     o.pigeons = (T.pigeons || []).map(mv);
+    // V59.4: losas que se caen sobre el arte pintado (se dibujan; px del arte, y = línea de los pies).
+    o.crumbles = (T.crumbles || []).map((q) => ({ x1: X(q[0]), x2: X(q[1]), y: Y(q[2]), look: q[3] || null }));
     o.bouncers = (T.bouncers || []).map((q) => ({ x1: X(q[0]), x2: X(q[1]), y: Y(q[2]), look: q[3], painted: true }));
     // Una cadena pintada en el arte (curva) es tirolesa: el cable físico es su recta de mejor ajuste y no se dibuja encima.
     o.zips = (T.zips || []).map((z) => ({ x1: X(z.x1), y1: Y(z.y1), x2: X(z.x2), y2: Y(z.y2), look: z.look, painted: z.look === 'cadena' }));
@@ -881,6 +883,7 @@
     }
     for (const c of T.cracks || []) for (const f of [0.3, 0.7]) gems.push([(c[0] + c[1]) / 2, c[2] + (c[3] - c[2]) * f]);
     for (const q of (T.movers || []).concat(T.pigeons || [])) gems.push([(q.x1 + q.x2) / 2, q.y - 34]);
+    for (const q of T.crumbles || []) gems.push([(q[0] + q[1]) / 2, q[2] - 26]);
     for (const g of T.extraGems || []) gems.push(g);
     o.gems = gems.map(([x, y]) => ({ x: X(x), y: Y(y) }));
     return o;
@@ -996,31 +999,76 @@
   const PARAFALLS_DIR = 'assets/scenes/waterfalls/parafalls_v2/';
   const PARAFALLS_DATA = NS.PARAFALLS_DATA;
   const PARAFALLS_SCALE = 1.2;
-  const WATERFALL_CHECKPOINTS = { 1: { id: 'P01_01', x: 165 }, 2: { id: 'P02_01', x: 150 }, 3: { id: 'P03_02', x: 740 } };
-  const WATERFALL_EXITS = { 1: { id: 'P01_13', x: 430 }, 2: { id: 'P02_17', x: 740 }, 3: { id: 'P03_15', x: 468 } };
-  const WATERFALL_POSTS = new Set(['P01_04', 'P01_07', 'P02_02', 'P02_10', 'P03_01', 'P03_10']);
-  function waterfallTrace(page) {
-    const offset = (page - 1) * PARAFALLS_DATA.sceneHeight;
-    const cp = WATERFALL_CHECKPOINTS[page], ex = WATERFALL_EXITS[page];
+  /* V59.4 · La barranca más larga: cinco tramos. Las láminas 1 y 2 se repiten ESPEJADAS (LA GARGANTA y EL FONDO DE
+     LA BARRANCA) entre las cascadas medias y la plataforma final; cada tramo trae sus propios retos sobre el arte:
+     tirolesas de bejuco (`zips`), losas de runa que se caen (`crumbles`), lianas (`ropes`) y piedras flotantes que van
+     y vienen (`movers`). `islands`: islotes que SÍ están pintados en la lámina y no tenían colisión (medidos sobre el
+     arte; si se ve, se pisa). Todo en px de la lámina ORIGINAL: el espejo se aplica al construir el tramo. La salida de
+     cada tramo cae sobre la entrada del siguiente (ver tests/parafalls_v2.test.js, alcanzable con la física real). */
+  const WATERFALL_ISLANDS = {
+    1: [[342, 417, 508], [480, 544, 490], [297, 390, 609], [401, 474, 628], [400, 482, 836], [502, 582, 822], [602, 679, 816],
+      [365, 449, 1016], [261, 358, 1042], [142, 255, 1069]],
+    2: [[470, 528, 368], [315, 435, 694], [288, 388, 1004], [302, 412, 1138], [374, 473, 1351]],
+    3: []
+  };
+  // Puentes colgantes pintados: tablones (se pisan y se atraviesan con BAJAR; debajo sigue la ruta de siempre).
+  const WATERFALL_BRIDGES = {
+    2: [[349, 375, 790], [375, 555, 802], [555, 624, 790]],
+    3: [[300, 400, 1053], [400, 560, 1064], [560, 660, 1053]]
+  };
+  const WATERFALL_TRAMOS = [
+    { id: 'parafalls_1', page: 1, label: 'EL DESCENSO INICIAL', story: 18, start: ['P01_01', 165], exit: ['P01_13', 430],
+      posts: ['P01_04', 'P01_07'],
+      zips: [{ x1: 405, y1: 80, x2: 770, y2: 252 }],
+      crumbles: [[396, 456, 1456], [468, 528, 1462], [540, 600, 1468]] },
+    { id: 'parafalls_2', page: 2, label: 'LAS CASCADAS MEDIAS', story: 19, start: ['P02_01', 150], exit: ['P02_17', 740],
+      posts: ['P02_02', 'P02_10'],
+      zips: [{ x1: 395, y1: 60, x2: 650, y2: 262 }],
+      crumbles: [[495, 555, 1395], [555, 615, 1430]] },
+    { id: 'parafalls_garganta', page: 1, flip: true, label: 'LA GARGANTA', story: 23, start: ['P01_01', 165], exit: ['P01_13', 430],
+      posts: ['P01_04', 'P01_09'],
+      zips: [{ x1: 405, y1: 80, x2: 770, y2: 252 }, { x1: 545, y1: 815, x2: 300, y2: 990 }],
+      crumbles: [[148, 208, 690], [202, 262, 760], [396, 456, 1456], [468, 528, 1462], [540, 600, 1468]] },
+    { id: 'parafalls_fondo', page: 2, flip: true, label: 'EL FONDO DE LA BARRANCA', story: 24, start: ['P02_01', 150], exit: ['P02_16', 120],
+      posts: ['P02_02', 'P02_14'],
+      zips: [{ x1: 395, y1: 60, x2: 650, y2: 262 }],
+      crumbles: [[435, 495, 985], [465, 525, 1050], [495, 555, 1395], [555, 615, 1430]],
+      movers: [{ x1: 401, x2: 471, y: 1210, range: 0, vertical: 70, speed: 0.9 }] },
+    { id: 'parafalls_3', page: 3, label: 'LA PLATAFORMA FINAL', story: 20, start: ['P03_02', 740], exit: ['P03_15', 468],
+      posts: ['P03_01', 'P03_10'],
+      zips: [{ x1: 600, y1: 95, x2: 380, y2: 285 }] }
+  ];
+  function waterfallTrace(t) {
+    const page = t.page, offset = (page - 1) * PARAFALLS_DATA.sceneHeight, Wd = PARAFALLS_DATA.sceneWidth;
+    const fx = (x) => (t.flip ? Wd - x : x), span = (x1, x2) => (t.flip ? [Wd - x2, Wd - x1] : [x1, x2]);
+    const posts = new Set(t.posts || []);
     const surfaces = PARAFALLS_DATA.platforms.filter((p) => p.page === page).map((p) => {
-      const opts = { guardianPost: WATERFALL_POSTS.has(p.id) };
-      if (p.id === cp.id) { opts.start = true; opts.startX = cp.x; }
-      if (p.id === ex.id) opts.exit = true;
-      return [p.x, p.x + p.w, p.y - offset, opts];
+      const opts = { guardianPost: posts.has(p.id), src: p.id };
+      if (p.id === t.start[0]) { opts.start = true; opts.startX = fx(t.start[1]); opts.guardianPost = false; }
+      if (p.id === t.exit[0]) opts.exit = true;
+      return [...span(p.x, p.x + p.w), p.y - offset, opts];
     });
+    for (const q of WATERFALL_ISLANDS[page] || []) surfaces.push([...span(q[0], q[1]), q[2], { island: true }]);
     surfaces.sort((a, b) => a[2] - b[2] || a[0] - b[0]);
-    return { surfaces, exitX: ex.x };
+    const planks = (WATERFALL_BRIDGES[page] || []).map((q) => [...span(q[0], q[1]), q[2]]);
+    const zips = (t.zips || []).map((z) => ({ x1: fx(z.x1), y1: z.y1, x2: fx(z.x2), y2: z.y2, look: 'bejuco' }));
+    const crumbles = (t.crumbles || []).map((q) => [...span(q[0], q[1]), q[2], 'runa']);
+    const ropes = (t.ropes || []).map((r) => Object.assign({}, r, { x: fx(r.x), look: r.look || 'liana' }));
+    const movers = (t.movers || []).map((q) => Object.assign({}, q, { x1: span(q.x1, q.x2)[0], x2: span(q.x1, q.x2)[1], look: 'roca' }));
+    return { surfaces, planks, zips, crumbles, ropes, movers, exitX: fx(t.exit[1]) };
   }
-  const WATERFALL_ART = (page) => Object.freeze({ dir: PARAFALLS_DIR, width: PARAFALLS_DATA.sceneWidth,
+  const WATERFALL_ART = (t) => Object.freeze({ dir: PARAFALLS_DIR, width: PARAFALLS_DATA.sceneWidth,
     height: PARAFALLS_DATA.sceneHeight, pageH: PARAFALLS_DATA.sceneHeight, px: PARAFALLS_SCALE,
-    pages: [`scene_0${page}.webp`] });
-  const WATERFALL_MAPS = [1, 2, 3].map((page) => buildPaintedMap('parafalls_' + page, waterfallTrace(page), WATERFALL_ART(page)));
-  const WATERFALL_LEVELS = WATERFALL_MAPS.map((map, i) => ({
-    id: 'parafalls_' + (i + 1), label: ['EL DESCENSO INICIAL', 'LAS CASCADAS MEDIAS', 'LA PLATAFORMA FINAL'][i],
-    file: PARAFALLS_DIR + `scene_0${i + 1}.webp`, map, art: 'painted', stairsPainted: true, seamlessPainted: true,
-    tint: 0xffffff, wash: 0x11374a, shade: 0.02, theme: 'cascadas_0' + (i + 1), room: 'gruta',
-    storyIndex: 18 + i, sideWidth: 0, foes: [], obstacles: [], foeBudget: 0, obstacleBudget: 0, sideFoes: 0, isNew: true
-  }));
+    pages: [`scene_0${t.page}.webp`], flip: !!t.flip, page: t.page });
+  const WATERFALL_MAPS = WATERFALL_TRAMOS.map((t) => buildPaintedMap(t.id, waterfallTrace(t), WATERFALL_ART(t)));
+  const WATERFALL_LEVELS = WATERFALL_MAPS.map((map, i) => {
+    const t = WATERFALL_TRAMOS[i];
+    return {
+      id: t.id, label: t.label, file: PARAFALLS_DIR + `scene_0${t.page}.webp`, map, art: 'painted', stairsPainted: true, seamlessPainted: true,
+      tint: 0xffffff, wash: 0x11374a, shade: 0.02, theme: 'cascadas_0' + t.page + (t.flip ? 'm' : ''), room: 'gruta', page: t.page, flip: !!t.flip,
+      storyIndex: t.story, sideWidth: 0, foes: [], obstacles: [], foeBudget: 0, obstacleBudget: 0, sideFoes: 0, isNew: true
+    };
+  });
 
   /* ============ V58.1 · Escuela Benito Juárez (paquete «Plataformas alineadas V3») ============
      Tres ilustraciones verticales de la escuela (aulas superiores → patio → conserjería y entrada), una por nivel de la

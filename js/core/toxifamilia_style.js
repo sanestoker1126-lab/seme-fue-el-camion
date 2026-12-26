@@ -30,6 +30,8 @@
     submarino_fosa:      { tag:'EL ABISMO DE POSEIDÓN', accent:'#77f3da', edge:'#ffd36a', haze:'#041f33', motif:'bubbles', intensity:0.72 },
     parafalls_1:         { tag:'CASCADAS DEL CIELO', accent:'#8fe8ff', edge:'#ffd36a', haze:'#10384b', motif:'spores', intensity:0.45 },
     parafalls_2:         { tag:'CASCADAS DEL CIELO', accent:'#8fe8ff', edge:'#ff9ad6', haze:'#10384b', motif:'spores', intensity:0.48 },
+    parafalls_garganta:  { tag:'LA GARGANTA', accent:'#9ff0ff', edge:'#ffb36a', haze:'#0d3142', motif:'spores', intensity:0.5 },
+    parafalls_fondo:     { tag:'EL FONDO DE LA BARRANCA', accent:'#8fffd6', edge:'#ff9ad6', haze:'#0a2b3a', motif:'spores', intensity:0.54 },
     parafalls_3:         { tag:'LA PLATAFORMA FINAL', accent:'#ffe08a', edge:'#8fe8ff', haze:'#10384b', motif:'spores', intensity:0.5 }
   };
   const ENEMIES = {

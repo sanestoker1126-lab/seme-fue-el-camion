@@ -53,7 +53,10 @@
     { title: 'CASCADAS DEL CIELO · TRAMO MEDIO', line: 'La ruta baja entre cascadas y plataformas de piedra. La bandera señala el siguiente punto seguro.', driver: 'La corriente cae entre los acantilados.' },
     { title: 'CASCADAS DEL CIELO · LLEGADA', line: 'Sigue las repisas visibles hasta la plataforma circular de llegada.', driver: 'El agua se abre alrededor de la plataforma final.' },
     {title:'LA CIUDAD HUNDIDA',line:'Bucea junto a la casa-piña, cruza las brechas de los puentes de coral y baja hacia las cúpulas.',driver:'Las corrientes empujan entre las ruinas.'},
-    {title:'EL ABISMO',line:'Baja junto a la estatua de Poseidón y los barcos hundidos hasta su santuario: él guarda la escotilla de rescate.',driver:'Un tridente brilla en la oscuridad.'}
+    {title:'EL ABISMO',line:'Baja junto a la estatua de Poseidón y los barcos hundidos hasta su santuario: él guarda la escotilla de rescate.',driver:'Un tridente brilla en la oscuridad.'},
+    // V59.4 · Cascadas del Cielo: dos tramos más en la barranca (23 y 24).
+    { title: 'CASCADAS DEL CIELO · LA GARGANTA', line: 'La barranca se cierra entre paredes de agua. Cruza las tirolesas de bejuco y no te quedes quieta en las losas de runa: se caen.', driver: 'El eco del agua llega desde muy abajo.' },
+    { title: 'CASCADAS DEL CIELO · EL FONDO DE LA BARRANCA', line: 'Lo más hondo de la barranca: lianas, piedras que flotan y van y vienen, y losas que ceden. La plataforma final ya brilla abajo.', driver: 'La neblina sube desde el fondo.' }
   ];
 
   /* Objetos perdidos: uno por tramo, en su zona inferior. */
@@ -96,7 +99,8 @@
       'FONDO MARINO: USA ↓ PARA BUCEAR. LAS PIRAÑAS ATACAN SOLO EN AGUA Y AVISAN ANTES.',
       'ESTACIÓN ORBITAL: LOS DRONES MARCAN SU DISPARO; ESQUIVA O ROMPE EL PLASMA CON DASH.',
       'CASCADAS DEL CIELO', 'CASCADAS DEL CIELO', 'CASCADAS DEL CIELO',
-      'CIUDAD HUNDIDA: BUCEA POR LAS BRECHAS DE LOS PUENTES.', 'EL ABISMO: ESQUIVA EL TRIDENTE Y CONTRAATACA.'
+      'CIUDAD HUNDIDA: BUCEA POR LAS BRECHAS DE LOS PUENTES.', 'EL ABISMO: ESQUIVA EL TRIDENTE Y CONTRAATACA.',
+      'LA GARGANTA: SALTA BAJO EL BEJUCO PARA COLGARTE. LAS LOSAS CON RUNAS SE CAEN.', 'EL FONDO: COLUMPIATE EN LA LIANA Y SUELTA AL FRENTE.'
     ],
     // V58 · Letreros de la parada intermedia (inicio de la mitad nueva de cada nivel).
     mid: [

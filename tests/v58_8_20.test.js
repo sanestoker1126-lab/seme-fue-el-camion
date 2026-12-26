@@ -20,7 +20,7 @@ test('apertura escolar: fondo local, actores con pasos y franja de suelo',()=>{
  assert.equal(s.id,'esc_aula_inicio');assert.ok(s.cast.every(a=>a.anim&&a.anim.some(step=>step.to!=null)));
  const [w,h,x1,x2,y]=m.CONTACTS[s.id];assert.ok(x1>=0&&x2<=w&&x2>x1&&y>0&&y<h);
 });
-test('selector DOM: 5 mundos + misión especial (28 paradas) habilitados y seleccionables desde guardado nuevo',()=>{
+test('selector DOM: 5 mundos + misión especial (30 paradas) habilitados y seleccionables desde guardado nuevo',()=>{
  const nodes=new Map(), calls=[];
  function element(){return {children:[],dataset:{},style:{},set innerHTML(v){this.children=[];this.html=v},get innerHTML(){return this.html},appendChild(x){this.children.push(x)},addEventListener(){},setAttribute(){}}}
  global.document={getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)},createElement:element,querySelectorAll(){return []},addEventListener(){}};
@@ -37,6 +37,6 @@ test('selector DOM: 5 mundos + misión especial (28 paradas) habilitados y selec
    const stops=nodes.get('tramos').children;counts.push(stops.length);
    stops.forEach((s,t)=>{assert.equal(s.disabled,false);s.onclick();assert.deepEqual(calls.at(-1),[m,t]);});
   });
-  assert.deepEqual(counts,[3,13,5,3,1,3]);assert.equal(calls.length,28);assert.deepEqual(G.save,before);
+  assert.deepEqual(counts,[3,13,5,3,1,5]);assert.equal(calls.length,30);assert.deepEqual(G.save,before);
  }finally{delete global.document;}
 });

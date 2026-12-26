@@ -72,6 +72,11 @@
       why: 'Los niños guardianes dejaron cristales en las repisas. Junta treinta para abrir el primer paso.' },
     parafalls_2: { main: { type: 'contrarreloj', t: 75 }, bonus: { type: 'cristales', n: 30 }, mod: 'viento',
       why: 'El viento de las cascadas empuja. Baja al punto seguro antes de que la neblina lo cubra.' },
+    // V59.4 · Los dos tramos nuevos de la barranca: sus cristales están sobre las tirolesas y las losas que se caen.
+    parafalls_garganta: { main: { type: 'cristales', n: 30 }, bonus: { type: 'intacto' }, mod: null,
+      why: 'En la garganta los cristales cuelgan sobre las tirolesas y las losas de runa. Junta treinta sin quedarte quieta.' },
+    parafalls_fondo: { main: { type: 'contrarreloj', t: 90 }, bonus: { type: 'cristales', n: 30 }, mod: 'viento',
+      why: 'El viento sube desde el fondo de la barranca. Baja hasta la salida antes de que la neblina la tape.' },
     parafalls_3: { main: { type: 'cristales', n: 25 }, bonus: { type: 'intacto' }, mod: null,
       why: 'La plataforma final se enciende con cristales. Junta veinticinco para activar el portal.' }
   };

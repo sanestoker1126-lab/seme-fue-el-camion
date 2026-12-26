@@ -102,9 +102,10 @@ test('el guardián de bloques patrulla, avisa y solo causa contacto al cargar en
 });
 
 test('Parafalls sitúa la meta en la repisa circular y recupera una caída por debajo', () => {
-  const G=N.Game.createGame({});G.newRun({mission:4,startTramo:2});
+  const last=N.LEVELS.MISSIONS[4].levels.length-1;   // V59.4: la plataforma final es el último de cinco tramos
+  const G=N.Game.createGame({});G.newRun({mission:4,startTramo:last});
   const w=G.world,p=G.P,gate=w.portal;
-  assert.equal(gate.plat,w.scenes[2].exitPlatform);assert.ok(w.goal.y2< w.street.y1);
+  assert.equal(gate.plat,w.scenes[last].exitPlatform);assert.ok(w.goal.y2< w.street.y1);
   p.x=gate.x+120;p.y=w.street.y1-p.h/2;p.ground=w.street;p.vy=0;
   G.step(1/60,input());
   assert.equal(p.ground,gate.plat);assert.equal(G.state,'playing');
